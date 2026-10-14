@@ -87,7 +87,7 @@
     "@turf/boolean-point-in-polygon": "^7.4.0",
     "@turf/helpers": "^7.4.0",
     "better-sqlite3": "^13.0.3",
-    "express": "^5.1.0",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.1",
     "helmet": "^8.3.0",
     "papaparse": "^5.7.0",
