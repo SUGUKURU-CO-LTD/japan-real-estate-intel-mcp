@@ -79,15 +79,15 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@google-cloud/bigquery": "^9.2.0",
-    "@google/genai": "^2.28.0",
+    "@google-cloud/bigquery": "^9.3.0",
+    "@google/genai": "^2.30.0",
     "@modelcontextprotocol/ext-apps": "^2.0.3",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@sentry/node": "^11.6.0",
+    "@sentry/node": "^11.8.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
     "@turf/helpers": "^7.4.0",
     "better-sqlite3": "^13.0.3",
-    "express": "^5.1.0",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.1",
     "helmet": "^8.3.0",
     "papaparse": "^5.7.0",
@@ -98,7 +98,7 @@
     "suncalc": "^2.1.1",
     "topojson-client": "^3.1.0",
     "xlsx": "^0.18.5",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
