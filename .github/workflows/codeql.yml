@@ -26,7 +26,7 @@ jobs:
           languages: javascript-typescript
           queries: security-and-quality
 
-      - uses: pnpm/action-setup@v6.0.9
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7
         with:
