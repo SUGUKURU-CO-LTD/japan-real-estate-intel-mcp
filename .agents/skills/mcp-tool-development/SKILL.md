@@ -4,60 +4,34 @@ description: Guidelines and step-by-step instructions for adding or modifying MC
 ---
 # MCP Tool Development Skill
 
-Use this skill when you need to add, modify, or debug MCP tools in this codebase.
+Use this skill when adding, modifying, or debugging MCP tools in this codebase.
 
-## Step-by-Step Tool Creation Workflow
+## Architecture Notes (`@modelcontextprotocol/server` v2 + `@modelcontextprotocol/ext-apps`)
 
-1. **Define Schema**:
-   Open `src/schemas.ts` and define the input Zod schema and output TypeScript type:
-   ```typescript
-   export const MyNewToolInput = z.object({
-     prefecture: z.string().describe('Target prefecture name in JA or EN'),
-     // ... other parameters
-   });
-   export type MyNewToolInput = z.infer<typeof MyNewToolInput>;
-   export type MyNewToolOutput = {
-     // ... output structure
-   };
-   ```
+- Official SDK imports:
+  - Server primitives: `McpServer`, `ResourceTemplate`, `completable` from `@modelcontextprotocol/server`
+  - UI App tools/resources: `registerAppTool`, `registerAppResource`, `RESOURCE_MIME_TYPE` from `@modelcontextprotocol/ext-apps/server`
+  - Client/InMemory test harness: `Client`, `InMemoryTransport` from `@modelcontextprotocol/client`
+- Note: Prefer keeping the consolidated **16-tool** surface (`analyze_area`, `check_zoning`, `forecast_market_trend`, etc.) rather than proliferating single-purpose tools unless specifically requested.
 
-2. **Implement Logic**:
-   Create a new file in `src/tools/my_new_tool.ts`:
-   ```typescript
-   import type { MyNewToolInput, MyNewToolOutput } from '../schemas.js';
-   import { resolvePrefecture } from '../prefecture/resolver.js';
-   import { getLoader } from '../data-loaders/index.js';
+## Step-by-Step Tool Creation / Modification Workflow
 
-   export async function myNewTool(input: MyNewToolInput): Promise<MyNewToolOutput> {
-     const prefKey = resolvePrefecture(input.prefecture);
-     const loader = getLoader(prefKey);
-     // ... logic
-     return { ... };
-   }
-   ```
+1. **Define Schema (`src/schemas.ts`)**:
+   Declare both Zod input (`*Input`) and output (`*Output`) schemas. Prefer `outputModeField` (`'compact'` default | `'full'`) when returning large Markdown reports.
 
-3. **Register Tool**:
-   Open `src/server.ts` and register the tool:
-   - Import the tool implementation and its input schema.
-   - Register it with `server.tool` inside `createServer()` using `withErrorHandling`.
-   ```typescript
-   server.tool(
-     'my_new_tool',
-     'Description of what the tool does in both Japanese and English.',
-     MyNewToolInput,
-     (args) => withErrorHandling('my_new_tool', args.prefecture, async () => {
-       const result = await myNewTool(args);
-       return {
-         content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
-         structuredContent: result,
-       };
-     })
-   );
-   ```
+2. **Implement Logic (`src/tools/<tool_name>.ts` or `src/analysis/<module>.ts`)**:
+   - Always resolve prefectures via `resolvePrefecture()` and load datasets through `getLoader(prefKey)`.
+   - Include `attribution: ATTRIBUTION`.
+   - Use `.js` extensions on all local ESM imports and structured `logger` from `../logger.js` (`no-console`).
 
-4. **Add Tests**:
-   Create `tests/my_new_tool.test.ts` or add tests in existing test suite under `tests/`. Use Vitest:
-   - Run `npm run test` to verify.
+3. **Register in `src/server.ts`**:
+   - Use `registerAppTool` when the tool renders an inline widget or the dashboard UI (`_meta: { ui: { resourceUri: DASHBOARD_URI } }`), or `server.registerTool` for pure data tools (`search`, `fetch`).
+   - Supply `title`, bilingual `description` (`"English description. | 日本語説明。"`), `inputSchema`, `outputSchema`, `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), and wrap execution with `withErrorHandling(...)` + `applyOutputMode(...)`.
 
-5. **Lint and Format**:
-   Run `npm run lint` and `npm run format`.
+4. **Update Access Tiers & Registry Metadata**:
+   - Add the tool name to `FREE_TOOLS` or `ALL_TOOLS` in `src/tiers.ts`.
+   - Keep `_meta["io.modelcontextprotocol.registry/publisher-provided"].tools` in `server.json` (`2025-12-11` schema) synchronized with the runtime tool list.
+
+5. **Add Tests & Validate**:
+   - Update `tests/output_schemas.test.ts` and add unit tests under `tests/`.
+   - Run `pnpm run lint`, `pnpm run lint:eslint`, and `pnpm run test`.

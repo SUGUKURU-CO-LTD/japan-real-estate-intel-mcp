@@ -1,13 +1,16 @@
 import { moduleLogger } from '../logger.js';
 import type { ForecastDemographicShiftInput, ForecastDemographicShiftOutput, DemographicForecastYear } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
+import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 
 const log = moduleLogger('demographic_forecast');
 
 export async function forecastDemographicShift(input: ForecastDemographicShiftInput): Promise<ForecastDemographicShiftOutput> {
   log.info({ prefecture: input.prefecture, city: input.city, neighborhood: input.neighborhood }, 'Forecasting demographic shift');
 
-  const loader = getLoader(input.prefecture);
+  const prefKey = resolvePrefecture(input.prefecture);
+  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loader = getLoader(prefKey);
 
   // Default projection base values (for fallbacks)
   let pop2020 = 100000;
@@ -125,12 +128,11 @@ export async function forecastDemographicShift(input: ForecastDemographicShiftIn
   }
 
   const markdownReport = `# エリア10年後人流・人口動態将来予測レポート
-\`Premium Mode: Pro/Enterprise Tier Activated\`
 
 ---
 
 ## 📍 エリア概要
-- **対象地域**: ${input.prefecture} ${input.city} ${input.neighborhood ?? ''}
+- **対象地域**: ${prefDisplay} ${input.city} ${input.neighborhood ?? ''}
 - **成長区分**: **${growthCategoryJa}** (\`${growthCategory}\`)
 
 ---

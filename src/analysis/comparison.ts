@@ -4,7 +4,7 @@ import type {
   PrefectureScore,
 } from '../schemas.js';
 import { getLoader } from '../data-loaders/index.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolvePrefecture } from '../prefecture/resolver.js';
 import { computeRisk } from './risk_score.js';
 import { geocode } from '../data/geocode.js';
 import { ATTRIBUTION } from '../data/attribution.js';
@@ -12,6 +12,14 @@ import { ATTRIBUTION } from '../data/attribution.js';
 const DEFAULT_AREAS: Record<string, string> = {
   aichi: '名古屋市中区',
   tokyo: '千代田区',
+  osaka: '大阪市北区',
+  fukuoka: '福岡市博多区',
+  hokkaido: '札幌市中央区',
+  kanagawa: '横浜市西区',
+  kyoto: '京都市中京区',
+  hyogo: '神戸市中央区',
+  saitama: 'さいたま市大宮区',
+  chiba: '千葉市中央区',
 };
 
 function defaultArea(prefKey: string): string {
@@ -195,25 +203,37 @@ export function buildComparisonOutput(
   // sort by investmentScore desc
   const sorted = [...raws].sort((a, b) => b.investmentScore - a.investmentScore);
 
-  const scores: PrefectureScore[] = sorted.map((r, idx) => ({
-    prefecture: r.displayName,
-    prefectureKey: r.prefKey,
-    area: r.area,
-    capabilities: getLoader(r.prefKey).capabilities,
-    metrics: {
-      price: r.price,
-      priceChangeRate: r.priceChangeRate,
-      riskScore: r.riskScore,
-      humanFlowScore: r.humanFlowScore,
-      educationScore: r.educationScore,
-      corporateScore: r.corporateScore,
-      transportScore: r.transportScore,
-      commercialScore: r.commercialScore,
-      medicalScore: r.medicalScore,
-      investmentScore: r.investmentScore,
-    },
-    rank: idx + 1,
-  }));
+  const scores: PrefectureScore[] = sorted.map((r, idx) => {
+    const caps = getLoader(r.prefKey).capabilities;
+    return {
+      prefecture: r.displayName,
+      prefectureKey: r.prefKey,
+      area: r.area,
+      capabilities: {
+        humanFlow: caps.humanFlow,
+        education: caps.education,
+        corporate: caps.corporate,
+        crime: caps.crime,
+        plateau: caps.plateau,
+        transport: caps.transport,
+        commercial: caps.commercial,
+        medical: caps.medical,
+      },
+      metrics: {
+        price: r.price,
+        priceChangeRate: r.priceChangeRate,
+        riskScore: r.riskScore,
+        humanFlowScore: r.humanFlowScore,
+        educationScore: r.educationScore,
+        corporateScore: r.corporateScore,
+        transportScore: r.transportScore,
+        commercialScore: r.commercialScore,
+        medicalScore: r.medicalScore,
+        investmentScore: r.investmentScore,
+      },
+      rank: idx + 1,
+    };
+  });
 
   const ranking = sorted.map((r, idx) => ({
     rank: idx + 1,

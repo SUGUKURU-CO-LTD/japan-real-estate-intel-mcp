@@ -2,11 +2,10 @@ import type {
   DiscoverOpportunitiesInput,
   DiscoverOpportunitiesOutput,
   OpportunityCard,
-  OpportunitySignalType,
   OpportunityUiAction,
   FreshTransactionSignal,
 } from '../schemas.js';
-import type { OpportunityDataProvider, CityMetrics } from '../analysis/opportunity_provider.js';
+import type { OpportunityDataProvider } from '../analysis/opportunity_provider.js';
 import { LocalCsvProvider } from '../analysis/opportunity_provider.js';
 import { tryFetchMlitFreshness } from '../analysis/external_freshness.js';
 import type { FreshSignalMap } from '../analysis/external_freshness.js';
@@ -29,12 +28,12 @@ export interface DiscoverOpportunitiesDeps {
   provider?: OpportunityDataProvider;
 }
 
-function buildUiActions(city: string, goal: string): OpportunityUiAction[] {
+function buildUiActions(city: string, _goal: string): OpportunityUiAction[] {
   return [
-    { label: '深掘り', tool: 'cross_analyze_real_estate_market', args: { area: city } },
-    { label: 'What-if', tool: 'scenario_what_if', args: { area: city } },
+    { label: '深掘り', tool: 'analyze_area', args: { area: city } },
+    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { city } },
     { label: 'レポート', tool: 'generate_area_report', args: { area: city } },
-    { label: '地図', tool: 'open_dashboard', args: { area: city, mode: 'map' } },
+    { label: '地図', tool: 'open_map_dashboard', args: { area: city } },
   ];
 }
 
@@ -138,8 +137,8 @@ export async function discoverOpportunitiesTool(
   const summary = `${prefDisplay}の${cities.length}市区町村を${goalLabel[input.goal] ?? input.goal}目的でスキャンし、上位${cards.length}件の機会を検出しました。`;
 
   const nextActions = [
-    `上位エリアを cross_analyze_real_estate_market で詳細分析`,
-    `scenario_what_if でリスクシナリオを試算`,
+    `上位エリアを analyze_area で詳細分析`,
+    `forecast_market_trend で地価・人口推移を予測`,
     `generate_area_report でレポート出力`,
   ];
 

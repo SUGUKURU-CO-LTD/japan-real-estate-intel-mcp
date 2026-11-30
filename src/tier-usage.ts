@@ -37,7 +37,7 @@ export function getToolCallUsage(tier: Tier, clientId?: string): { count: number
   let count = 0;
   try {
     count = getClientUsage(key, month);
-  } catch (err) {
+  } catch {
     // Graceful fallback to in-memory for testing or if DB is offline
     const state = usageByClient.get(key);
     count = state?.month === month ? state.count : 0;
@@ -84,7 +84,7 @@ export function resetToolCallUsageForTests(): void {
   usageByClient.clear();
   try {
     resetClientUsageForTests();
-  } catch (err) {
+  } catch {
     // Ignore if DB not ready
   }
 }

@@ -3,7 +3,8 @@
 実行チェックリストとコピペ文面のハブ。計画の詳細は Cursor 計画「知名度・採用拡大計画」を参照。
 
 **Registry 名:** `io.github.sugukurukabe/japan-real-estate-intel-mcp`  
-**npm:** `@sugukuru/japan-real-estate-intel-mcp@6.15.2`  
+**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.1.0`  
+**統合提出キット:** [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md)  
 **検索確認:** https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel  
 **デモ（Freeのみ）:** [free-demo-prompts.md](./free-demo-prompts.md)
 
@@ -29,7 +30,7 @@
 | 7 | 技術記事（日） | [blog/registry-publish-story-ja.md](./blog/registry-publish-story-ja.md) |
 | 8 | 技術記事（英） / Show HN | [blog/registry-publish-story-en.md](./blog/registry-publish-story-en.md) |
 | 9 | GitHub Profile README | [github-profile-readme.md](./github-profile-readme.md) |
-| 10 | v6.15.2 告知 | [release-announcement-v6.15.2.md](./release-announcement-v6.15.2.md) |
+| 10 | v8.1.0 リリースノート | [releases/v8.1.0.md](./releases/v8.1.0.md) |
 
 ---
 
@@ -37,12 +38,11 @@
 
 | # | タスク | ドキュメント | 状態 |
 |---|--------|--------------|------|
-| 11 | 名古屋フォロー配布 | [nagoya-pitch-followup.md](./nagoya-pitch-followup.md) | [ ] |
-| 12 | 匿名事例 | [customer-stories.md](./customer-stories.md) | [ ] |
-| 13 | OpenAI Apps | [openai-apps-submission.md](./openai-apps-submission.md) | [ ] |
-| 14 | Pro 社内デモ | [pro-demo-setup.md](./pro-demo-setup.md) | [x] 手順 |
-| 15 | Free 月間上限 | `src/tier-usage.ts` | [x] 実装 |
-| 16 | 共演アウトリーチ | [partner-outreach-template.md](./partner-outreach-template.md) | [ ] |
+| 11 | Claude Connectors Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#3-claude-connectors-directoryanthropic) | [ ] |
+| 12 | OpenAI Apps Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#4-openai-apps-directory--chatgpt-apps) | [ ] |
+| 13 | Pro 社内デモ | [pro-demo-setup.md](./pro-demo-setup.md) | [x] 手順 |
+| 14 | Free 月間上限 | `src/tier-usage.ts` | [x] 実装 |
+| 15 | 共演アウトリーチ | [partner-outreach-template.md](./partner-outreach-template.md) | [ ] |
 
 ---
 

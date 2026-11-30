@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getLoader, listAvailable } from '../src/data-loaders/index.js';
 import { resolvePrefecture, isKnownPrefecture } from '../src/prefecture/resolver.js';
-import { crossAnalyze } from '../src/tools/cross_analyze_real_estate_market.js';
+import { crossAnalyze } from '../src/analysis/cross_analyze.js';
 
 // ── Saitama Tests ─────────────────────────────────────────────────────────────
 

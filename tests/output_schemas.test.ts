@@ -1,16 +1,8 @@
 /**
- * End-to-end outputSchema validation.
- *
- * Wires a real MCP Client to the server over an InMemoryTransport pair so that
- * `tools/call` goes through the SDK's actual `validateToolOutput()` step —
- * the same runtime check a Claude/ChatGPT client hits. Unlike unit tests that
- * call analysis functions or tool handlers directly, this catches a mismatch
- * between the declared `outputSchema` and the real `structuredContent` shape
- * (e.g. a required field the schema expects but the handler never sets).
+ * End-to-end outputSchema validation across all 16 registered tools via SDK v2 Client + InMemoryTransport.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { createServer } from '../src/server.js';
 
 let client: Client;
@@ -26,61 +18,22 @@ afterAll(async () => {
   await client.close();
 });
 
-// Minimal valid arguments per tool — chosen from each Zod input schema's
-// required fields (everything else uses schema defaults).
 const TOOL_ARGS: Record<string, Record<string, unknown>> = {
   search: { query: '名古屋' },
   fetch: { id: 'area:aichi:名古屋市中区' },
-  search_area_candidates: { query: '名古屋' },
-  cross_analyze_real_estate_market: {
+  analyze_area: {
+    prefecture: '愛知県',
     area: '名古屋市中区',
+    focus: 'balanced',
     propertyType: 'mixed',
-    timeRange: '3y',
   },
   assess_property_risk: { address: '名古屋市中区栄3丁目' },
-  assess_family_friendly_score: { area: '名古屋市中区' },
-  predict_corporate_demand: { area: '名古屋市中区' },
   generate_area_report: { area: '名古屋市中区', purpose: 'investment' },
+  open_map_dashboard: { prefecture: '愛知県', area: '名古屋市中区', layer: 'land_price' },
   compare_prefectures: { prefectures: ['愛知県', '東京都'] },
-  drill_down_local_analysis: { city: '名古屋市中村区' },
   evaluate_store_location: { city: '名古屋市中村区', storeType: 'cafe' },
-  simulate_landscape_impact: { lat: 35.1815, lng: 136.9066 },
-  assess_exterior_visuals: { city: '名古屋市中村区' },
-  analyze_commute_accessibility: { city: '名古屋市中村区' },
-  forecast_land_price_trend: { city: '名古屋市中村区' },
-  scenario_what_if: { city: '名古屋市中村区', scenario: 'new_station' },
-  portfolio_optimizer: {
-    targets: [
-      { prefecture: '愛知県', city: '名古屋市中区', propertyType: 'residential', budgetManYen: 5000 },
-      { prefecture: '愛知県', city: '名古屋市中村区', propertyType: 'commercial', budgetManYen: 8000 },
-    ],
-  },
-  simulate_aichi_future: { city: '名古屋市中村区' },
-  analyze_renovation_yield: { ward: '中区', chochou: '栄三丁目', buildingAge: 25, floorArea: 60 },
-  get_future_timeline: { ward: '中区' },
-  get_chochou_profile: { ward: '中区' },
-  recommend_renovation_targets: {},
-  generate_contract_support_package: { ward: '中区', buildingAge: 25, floorArea: 60, price: 30000000 },
-  assess_contract_risk: { ward: '中区', proposedTerms: { financing_contingency: true } },
-  get_zoning_info: { area: '名古屋市中区' },
-  get_vacancy_stats: {},
-  get_population_outlook: {},
-  get_real_estate_macro_snapshot: { includeExternalSeries: false },
-  // UI-rendering-only tools (registerAppTool) — still declare an outputSchema
-  // and must be verified like every other tool, not skipped.
-  open_dashboard: {},
-  quick_visual_summary: {},
-  discover_opportunities: {},
-  composite_value_score: { area: '名古屋市中区' },
-  detect_arbitrage_signals: {},
-  review_purchase_recommendation: { city: '名古屋市中区', askingPrice: 30000000 },
-  simulate_leveraged_cashflow: {
-    city: '名古屋市中区',
-    askingPrice: 30000000,
-    annualRent: 1800000,
-    loan: { interestRatePct: 1.5 },
-  },
-  optimize_portfolio_allocation: {
+  forecast_market_trend: { prefecture: '愛知県', city: '名古屋市中村区', horizon: '5y' },
+  optimize_portfolio: {
     properties: [
       {
         name: 'テスト物件A',
@@ -90,9 +43,18 @@ const TOOL_ARGS: Record<string, Record<string, unknown>> = {
         annualRentJpy: 1800000,
         propertyType: 'residential',
       },
+      {
+        name: 'テスト物件B',
+        prefecture: '東京都',
+        city: '新宿区',
+        purchasePriceJpy: 50000000,
+        annualRentJpy: 2500000,
+        propertyType: 'commercial',
+      },
     ],
   },
-  audit_zoning_compliance: {
+  check_zoning: {
+    prefecture: '愛知県',
     city: '名古屋市中区',
     proposedUse: 'residential',
     proposedHeightM: 10,
@@ -102,19 +64,48 @@ const TOOL_ARGS: Record<string, Record<string, unknown>> = {
     siteAreaSqm: 150,
     frontRoadWidthM: 6,
   },
-  forecast_demographic_shift: { city: '名古屋市中区' },
+  discover_opportunities: { prefecture: '愛知県', goal: 'investment', limit: 3 },
+  get_real_estate_macro_snapshot: { includeExternalSeries: false },
+  detect_arbitrage_signals: { prefecture: '愛知県' },
+  review_purchase_recommendation: { city: '名古屋市中区', askingPrice: 30000000 },
+  simulate_leveraged_cashflow: {
+    city: '名古屋市中区',
+    askingPrice: 30000000,
+    annualRent: 1800000,
+    loan: { interestRatePct: 1.5 },
+  },
 };
 
-describe('outputSchema end-to-end validation (real MCP dispatch, all 38 tools)', () => {
+describe('outputSchema end-to-end validation (all 16 consolidated tools)', () => {
+  it('registers exact 16 tools', async () => {
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(16);
+    expect(tools.map((t) => t.name).sort()).toEqual(Object.keys(TOOL_ARGS).sort());
+  });
+
   for (const [name, args] of Object.entries(TOOL_ARGS)) {
     it(`${name}: structuredContent matches its declared outputSchema`, async () => {
       const result = await client.callTool({ name, arguments: args });
       const content = result.content as { type: string; text?: string }[] | undefined;
-      const errorText =
-        result.isError && Array.isArray(content) ? content[0]?.text ?? '' : '';
+      const errorText = result.isError && Array.isArray(content) ? (content[0]?.text ?? '') : '';
       expect(errorText).not.toContain('Output validation error');
       expect(errorText).not.toContain('利用できません');
       expect(result.structuredContent).toBeDefined();
     });
   }
+
+  it('output_mode=compact returns short summary text while keeping structuredContent', async () => {
+    const result = await client.callTool({
+      name: 'analyze_area',
+      arguments: {
+        prefecture: '愛知県',
+        area: '名古屋市中区',
+        output_mode: 'compact',
+      },
+    });
+    const text = ((result.content as Array<{ text?: string }>) ?? [])[0]?.text ?? '';
+    expect(text.length).toBeGreaterThan(10);
+    expect(text.length).toBeLessThan(300);
+    expect(result.structuredContent).toBeDefined();
+  });
 });

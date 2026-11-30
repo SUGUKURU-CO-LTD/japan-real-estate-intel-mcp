@@ -55,7 +55,7 @@ jobs:
       - name: Package
         run: |
           tar -czf japan-real-estate-intel-mcp-${{ github.ref_name }}.tar.gz \
-            dist/ data/ ui/ package.json README.md LICENSE
+            dist/ data/ ui/ assets/ config/ server.json package.json README.md LICENSE
 
       - name: Resolve release notes path
         id: notes

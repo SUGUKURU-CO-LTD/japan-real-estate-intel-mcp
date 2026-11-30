@@ -2,7 +2,7 @@ import type { GenerateReportInput, GenerateReportOutput } from '../schemas.js';
 import { resolvePrefecture } from '../prefecture/resolver.js';
 import { getPopulationForCity } from '../data/loader.js';
 import { getLoader } from '../data-loaders/index.js';
-import { crossAnalyze } from './cross_analyze_real_estate_market.js';
+import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { generateMarkdownReport } from '../analysis/report.js';
 import { markdownToPdfBase64 } from '../export/pdf.js';
 import type { TransactionComparable } from '../export/pdf.js';
@@ -166,7 +166,6 @@ export async function generateAreaReport(
   const branding = {
     companyName: input.companyName,
     agentName: input.agentName,
-    agentLogoBase64: input.agentLogoBase64,
     disclaimer: input.disclaimer,
     footerContact: input.footerContact,
   };

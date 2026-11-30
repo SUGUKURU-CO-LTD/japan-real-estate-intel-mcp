@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getLoader } from '../src/data-loaders/index.js';
-import { drillDownLocalAnalysis } from '../src/tools/drill_down_local_analysis.js';
+import { buildLocalDrillDown as drillDownLocalAnalysis } from '../src/analysis/local_drilldown.js';
 
 describe('Neighborhood data loading', () => {
   it('Aichi loader returns neighborhood records', () => {

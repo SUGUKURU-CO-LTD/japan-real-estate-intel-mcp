@@ -1,5 +1,4 @@
 import type {
-  CompositeValueScoreInput,
   CompositeAxisScore,
   CompositeValueScoreOutput,
 } from '../schemas.js';
@@ -7,11 +6,9 @@ import type { CityMetrics } from './opportunity_provider.js';
 import { LocalCsvProvider } from './opportunity_provider.js';
 import { computeRiskComponent, computeTransportComponent } from './opportunity.js';
 import { computeTriangulationForCity } from './price_triangulation.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import type { VacancyRecord, PopulationProjectionRecord } from '../data-loaders/types.js';
 import { ATTRIBUTION } from '../data/attribution.js';
-import { generateCompositeNarrative } from './gemini_narrative.js';
 
 interface AxisWeights {
   landPrice: number;
@@ -297,8 +294,6 @@ export function computeCompositeValueScore(
     }));
   peersWithZ.sort((a, b) => b.compositeScore - a.compositeScore);
   const peerComparison = [...peersWithZ.slice(0, 3), ...peersWithZ.slice(-3)].slice(0, 6);
-
-  const prefDisplay = getPrefectureDisplayName(prefKey);
 
   return {
     compositeScore,

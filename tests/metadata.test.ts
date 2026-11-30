@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 describe('cross-file version consistency', () => {
   const root = resolve(import.meta.dirname, '..');
@@ -52,32 +52,19 @@ describe('cross-file version consistency', () => {
     expect(pkgJson.homepage).toMatch(/^https:\/\//);
   });
 
-  it('server.json tools array includes composite_value_score', () => {
-    expect(serverJson.tools).toContain('composite_value_score');
-  });
-
-  it('server.json tools array includes v6.13.0 tools', () => {
-    expect(serverJson.tools).toContain('get_zoning_info');
-    expect(serverJson.tools).toContain('get_vacancy_stats');
-    expect(serverJson.tools).toContain('get_population_outlook');
-  });
-
-  it('server.json tools array includes v6.15.0 detect_arbitrage_signals', () => {
-    expect(serverJson.tools).toContain('detect_arbitrage_signals');
-  });
-
-  it('server.json tools array includes get_real_estate_macro_snapshot', () => {
-    expect(serverJson.tools).toContain('get_real_estate_macro_snapshot');
-  });
-
-  it('server.json tools array matches runtime-exposed App / domain tools (38)', () => {
-    expect(Array.isArray(serverJson.tools)).toBe(true);
-    expect(serverJson.tools).toContain('quick_visual_summary');
-    expect(serverJson.tools).toContain('review_purchase_recommendation');
-    expect(serverJson.tools).toContain('simulate_leveraged_cashflow');
-    expect(serverJson.tools).toContain('optimize_portfolio_allocation');
-    expect(serverJson.tools).toContain('audit_zoning_compliance');
-    expect(serverJson.tools).toContain('forecast_demographic_shift');
-    expect(serverJson.tools.length).toBe(38);
+  it('server.json publisher-provided tools array matches the 16 consolidated tools', () => {
+    expect(serverJson.tools).toBeUndefined();
+    const tools = serverJson._meta?.['io.modelcontextprotocol.registry/publisher-provided']?.tools;
+    expect(Array.isArray(tools)).toBe(true);
+    expect(tools).toHaveLength(16);
+    expect(tools).toContain('analyze_area');
+    expect(tools).toContain('open_map_dashboard');
+    expect(tools).toContain('forecast_market_trend');
+    expect(tools).toContain('optimize_portfolio');
+    expect(tools).toContain('check_zoning');
+    expect(tools).toContain('detect_arbitrage_signals');
+    expect(tools).toContain('get_real_estate_macro_snapshot');
+    expect(tools).toContain('review_purchase_recommendation');
+    expect(tools).toContain('simulate_leveraged_cashflow');
   });
 });

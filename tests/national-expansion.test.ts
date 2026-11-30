@@ -5,7 +5,7 @@ import {
   getPrefectureDisplayName,
   isKnownPrefecture,
 } from '../src/prefecture/resolver.js';
-import { crossAnalyze } from '../src/tools/cross_analyze_real_estate_market.js';
+import { crossAnalyze } from '../src/analysis/cross_analyze.js';
 import { assessPropertyRisk } from '../src/tools/assess_property_risk.js';
 
 // ── Parameterised test data for all 5 new prefectures + Osaka ─────────────────

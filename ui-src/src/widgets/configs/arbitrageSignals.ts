@@ -4,6 +4,7 @@ export const arbitrageSignalsWidget: WidgetConfig = {
   toolName: 'detect_arbitrage_signals',
   title: '価格アービトラージ検出',
   icon: '💹',
+  summaryPath: 'dataMethodologyNote',
   kpis: [
     { label: 'スキャン都市数', path: 'scannedCities', format: 'number' },
     { label: '検出シグナル数', path: 'items.length', format: 'number' },

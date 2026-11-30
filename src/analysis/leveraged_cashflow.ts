@@ -63,7 +63,7 @@ function annualPaymentEqualPayment(
 
 function publicDashboardDeepLink(searchParams: string): string {
   const base = (process.env.MCP_PUBLIC_URL ?? 'https://realestate-mcp.jp').replace(/\/$/, '');
-  return `${base}/ui/dashboard.html?${searchParams}`;
+  return `${base}/dashboard.html?${searchParams}`;
 }
 
 function computeIrr(cashflows: number[]): number | null {

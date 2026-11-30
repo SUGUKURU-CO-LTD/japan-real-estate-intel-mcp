@@ -29,9 +29,11 @@ realestate-mcp.jp, www.realestate-mcp.jp {
         reverse_proxy mcp:3100
     }
 
-    # MCP endpoint
+    # MCP endpoint (flush immediately for Streamable HTTP SSE streams)
     handle /mcp* {
-        reverse_proxy mcp:3100
+        reverse_proxy mcp:3100 {
+            flush_interval -1
+        }
     }
 
     log {

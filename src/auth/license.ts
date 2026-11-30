@@ -155,7 +155,7 @@ export async function verifyLicenseKey(
     }
 
     // Server responded with non-200 (e.g. explicitly rejected / invalid license key)
-    const errBody = (await response.json().catch(() => ({}))) as any;
+    const errBody = (await response.json().catch(() => ({}))) as { description?: string };
     log.warn(
       { status: response.status, error: errBody },
       'Online license verification explicitly rejected',

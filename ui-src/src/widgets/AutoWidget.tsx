@@ -1,27 +1,54 @@
-import { formatValue, getByPath, type WidgetConfig } from './types';
+import { formatValue, getByPath, type FieldFormat, type WidgetConfig } from './types';
 
-function toneClass(tone: WidgetConfig['kpis'][number]['tone'], value: unknown): string {
+export function toneClass(
+  tone: WidgetConfig['kpis'][number]['tone'],
+  value: unknown,
+  format?: FieldFormat,
+): string {
   if (tone === 'neutral' || tone === undefined || typeof value !== 'number') return '';
+  if (format === 'percent') {
+    if (tone === 'good-high') return value >= 2 ? 'tone-good' : value >= 0 ? 'tone-mid' : 'tone-bad';
+    return value <= 10 ? 'tone-good' : value <= 25 ? 'tone-mid' : 'tone-bad';
+  }
+  if (format === 'number') {
+    if (tone === 'good-high') return value >= 1.5 ? 'tone-good' : value >= 1.0 ? 'tone-mid' : 'tone-bad';
+    return value <= 0 ? 'tone-good' : value <= 1.0 ? 'tone-mid' : 'tone-bad';
+  }
+  if (format === 'currency-jpy') {
+    if (tone === 'good-high') return value > 0 ? 'tone-good' : value === 0 ? 'tone-mid' : 'tone-bad';
+    return value <= 0 ? 'tone-good' : 'tone-bad';
+  }
   if (tone === 'good-high') return value >= 70 ? 'tone-good' : value >= 40 ? 'tone-mid' : 'tone-bad';
   return value <= 30 ? 'tone-good' : value <= 60 ? 'tone-mid' : 'tone-bad';
 }
 
-/**
- * ツール結果を`WidgetConfig`宣言に基づいて汎用的に描画するコンポーネント。
- * 個別ツールごとにチャートコンポーネントを書く代わりに、宣言的な設定
- * (KPIフィールド・リストフィールド)だけで見栄えの良いカードUIを生成する。
- *
- * Generic renderer that draws a tool result according to its `WidgetConfig`
- * declaration. Instead of hand-writing a bespoke chart component per tool,
- * a declarative config (KPI fields, list fields) produces a polished card UI.
- *
- * Perender generik yang menggambar hasil tool berdasarkan deklarasi
- * `WidgetConfig`. Alih-alih menulis komponen chart khusus per tool,
- * konfigurasi deklaratif (field KPI, field daftar) menghasilkan UI kartu.
- */
-export function AutoWidget({ config, data }: { config: WidgetConfig; data: Record<string, unknown> }) {
-  const summary = config.summaryPath ? (getByPath(data, config.summaryPath) as string | undefined) : undefined;
-  const badge = config.badgePath ? (getByPath(data, config.badgePath) as string | undefined) : undefined;
+export function AutoWidget({
+  config,
+  data,
+}: {
+  config: WidgetConfig;
+  data: Record<string, unknown>;
+}) {
+  if (data.__isError === true) {
+    return (
+      <div className="rei-widget rei-widget-error" role="alert">
+        <div className="rei-widget-header">
+          <span className="rei-widget-icon">⚠️</span>
+          <h3>{config.title} — エラー</h3>
+        </div>
+        <p className="rei-widget-error-text">
+          {String(data.errorMessage ?? 'ツールの実行に失敗しました。')}
+        </p>
+      </div>
+    );
+  }
+
+  const summary = config.summaryPath
+    ? (getByPath(data, config.summaryPath) as string | undefined)
+    : undefined;
+  const badge = config.badgePath
+    ? (getByPath(data, config.badgePath) as string | undefined)
+    : undefined;
 
   return (
     <div className="rei-widget">
@@ -40,7 +67,7 @@ export function AutoWidget({ config, data }: { config: WidgetConfig; data: Recor
             return (
               <div className="rei-widget-kpi" key={kpi.path}>
                 <span className="rei-widget-kpi-label">{kpi.label}</span>
-                <span className={`rei-widget-kpi-value ${toneClass(kpi.tone, value)}`}>
+                <span className={`rei-widget-kpi-value ${toneClass(kpi.tone, value, kpi.format)}`}>
                   {formatValue(value, kpi.format)}
                 </span>
               </div>

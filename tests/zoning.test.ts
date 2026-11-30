@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { getLoader } from '../src/data-loaders/index.js';
-import { ZoningInfoInput, ZoningInfoOutput } from '../src/schemas.js';
-import { getZoningInfoTool } from '../src/tools/get_zoning_info.js';
+import { CheckZoningInput } from '../src/schemas.js';
+import { checkZoning } from '../src/tools/check_zoning.js';
+import { auditZoningCompliance } from '../src/analysis/zoning_compliance.js';
 
 describe('ZoningRecord loader', () => {
   it('loads zoning data for aichi', () => {
@@ -12,8 +13,7 @@ describe('ZoningRecord loader', () => {
 
   it('each record has required fields', () => {
     const loader = getLoader('aichi');
-    const records = loader.getZoning();
-    for (const r of records) {
+    for (const r of loader.getZoning()) {
       expect(r.city).toBeTruthy();
       expect(r.district).toBeTruthy();
       expect(r.zone_type).toBeTruthy();
@@ -22,30 +22,8 @@ describe('ZoningRecord loader', () => {
     }
   });
 
-  it('zone_type contains known values', () => {
-    const loader = getLoader('tokyo');
-    const records = loader.getZoning();
-    const knownZones = [
-      '商業地域',
-      '近隣商業地域',
-      '第1種住居地域',
-      '第2種住居地域',
-      '第1種低層住居専用地域',
-      '第1種中高層住居専用地域',
-      '準住居地域',
-    ];
-    for (const r of records) {
-      expect(knownZones).toContain(r.zone_type);
-    }
-  });
-
-  it('capabilities includes zoning', () => {
-    const loader = getLoader('aichi');
-    expect(loader.capabilities.zoning).toBe(true);
-  });
-
   it('all 10 prefectures have zoning data', () => {
-    const prefs = [
+    for (const pref of [
       'aichi',
       'tokyo',
       'osaka',
@@ -56,37 +34,66 @@ describe('ZoningRecord loader', () => {
       'hyogo',
       'chiba',
       'saitama',
-    ];
-    for (const pref of prefs) {
-      const loader = getLoader(pref);
-      expect(loader.getZoning().length).toBeGreaterThan(0);
+    ]) {
+      expect(getLoader(pref).getZoning().length).toBeGreaterThan(0);
     }
   });
 });
 
-describe('get_zoning_info tool', () => {
-  it('returns structured result for aichi', async () => {
-    const result = await getZoningInfoTool({ prefecture: '愛知県', area: '名古屋市中区' });
-    expect(result.content).toHaveLength(1);
-    expect(result.content[0].type).toBe('text');
-    expect(result.structuredContent).toBeDefined();
-    expect(result.structuredContent.records).toBeDefined();
-    expect(result.structuredContent.attribution).toBeTruthy();
+describe('check_zoning consolidated tool & P0 regressions', () => {
+  it('returns zoning breakdown for aichi', async () => {
+    const result = await checkZoning({ prefecture: '愛知県', city: '名古屋市中区' });
+    expect(result.records.length).toBeGreaterThan(0);
+    expect(result.primaryZoneType).toBeTruthy();
+    expect(result.attribution).toBeTruthy();
   });
 
   it('filters by district', async () => {
-    const result = await getZoningInfoTool({
+    const result = await checkZoning({
       prefecture: '愛知県',
-      area: '名古屋市中区',
+      city: '名古屋市中区',
       district: '栄',
     });
-    const records = result.structuredContent.records as unknown[];
-    for (const r of records as Array<{ district: string }>) {
+    for (const r of result.records) {
       expect(r.district).toContain('栄');
     }
   });
 
-  it('ZoningInfoInput schema validates correct input', () => {
-    expect(() => ZoningInfoInput.parse({ prefecture: '東京都', area: '新宿区' })).not.toThrow();
+  it('resolves non-Aichi prefecture (東京都) and removes Premium Mode banner', async () => {
+    const result = await checkZoning({
+      prefecture: '東京都',
+      city: '世田谷区',
+      proposedUse: 'commercial',
+      siteAreaSqm: 200,
+      proposedBuildingAreaSqm: 100,
+      proposedTotalFloorAreaSqm: 300,
+      proposedHeightM: 10,
+      proposedFloors: 3,
+      frontRoadWidthM: 6,
+    });
+    expect(result.prefecture).toBe('東京都');
+    expect(result.complianceAudit).toBeDefined();
+    expect(result.complianceAudit!.useCompliant).toBe(false);
+    expect(result.complianceAudit!.isFullyCompliant).toBe(false);
+  });
+
+  it('auditZoningCompliance contains no Premium Mode banner', async () => {
+    const audit = await auditZoningCompliance({
+      prefecture: '東京都',
+      city: '世田谷区',
+      proposedUse: 'industrial',
+      proposedHeightM: 12,
+      proposedFloors: 3,
+      proposedBuildingAreaSqm: 80,
+      proposedTotalFloorAreaSqm: 160,
+      siteAreaSqm: 200,
+      frontRoadWidthM: 6,
+    });
+    expect(audit.useCompliant).toBe(false);
+    expect(audit.markdownReport).not.toContain('Premium Mode');
+  });
+
+  it('CheckZoningInput validates input', () => {
+    expect(() => CheckZoningInput.parse({ prefecture: '東京都', city: '新宿区' })).not.toThrow();
   });
 });

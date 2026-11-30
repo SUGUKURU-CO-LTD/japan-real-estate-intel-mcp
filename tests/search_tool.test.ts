@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mcpSearch } from '../src/tools/search.js';
+import { mcpFetch } from '../src/tools/fetch.js';
 import { searchCatalog, resetCatalog, catalogSize } from '../src/search/index.js';
+import { buildCatalog } from '../src/search/catalog.js';
 
 describe('search tool', () => {
   beforeEach(() => {
@@ -66,6 +68,20 @@ describe('search tool', () => {
     const res = mcpSearch({ query: '東京' });
     for (const r of res.results) {
       expect(r.url).toMatch(/^https?:\/\/.+\/r\//);
+    }
+  });
+
+  it('every catalog entry resolves cleanly via mcpFetch (including future:* and neighborhood:*)', () => {
+    const entries = buildCatalog();
+    expect(entries.length).toBeGreaterThan(20);
+    expect(entries.some((e) => e.id.startsWith('future:'))).toBe(true);
+    expect(entries.some((e) => e.id.startsWith('tool:'))).toBe(true);
+
+    for (const entry of entries) {
+      const fetched = mcpFetch({ id: entry.id });
+      expect(fetched.title, `Failed fetch title for ${entry.id}`).not.toBe('Unknown');
+      expect(fetched.title, `Failed tool lookup for ${entry.id}`).not.toBe('Unknown tool');
+      expect(fetched.text.length, `Empty fetch body for ${entry.id}`).toBeGreaterThan(20);
     }
   });
 });

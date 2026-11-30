@@ -7,35 +7,26 @@ import type { OptimizePortfolioInput, AuditZoningComplianceInput, ForecastDemogr
 
 // ── Tier access control tests ──────────────────────────────────────────────
 
-describe('Premium tool tier restrictions', () => {
-  it('free tier blocks optimize_portfolio_allocation', () => {
-    expect(isToolAllowed('free', 'optimize_portfolio_allocation')).toBe(false);
+describe('Tier access controls for consolidated tools', () => {
+  it('free tier allows forecast_market_trend and check_zoning', () => {
+    expect(isToolAllowed('free', 'forecast_market_trend')).toBe(true);
+    expect(isToolAllowed('free', 'check_zoning')).toBe(true);
   });
 
-  it('free tier blocks audit_zoning_compliance', () => {
-    expect(isToolAllowed('free', 'audit_zoning_compliance')).toBe(false);
+  it('free tier blocks optimize_portfolio', () => {
+    expect(isToolAllowed('free', 'optimize_portfolio')).toBe(false);
   });
 
-  it('free tier blocks forecast_demographic_shift', () => {
-    expect(isToolAllowed('free', 'forecast_demographic_shift')).toBe(false);
+  it('pro tier allows optimize_portfolio, forecast_market_trend, and check_zoning', () => {
+    expect(isToolAllowed('pro', 'optimize_portfolio')).toBe(true);
+    expect(isToolAllowed('pro', 'forecast_market_trend')).toBe(true);
+    expect(isToolAllowed('pro', 'check_zoning')).toBe(true);
   });
 
-  it('pro tier allows optimize_portfolio_allocation', () => {
-    expect(isToolAllowed('pro', 'optimize_portfolio_allocation')).toBe(true);
-  });
-
-  it('pro tier allows forecast_demographic_shift', () => {
-    expect(isToolAllowed('pro', 'forecast_demographic_shift')).toBe(true);
-  });
-
-  it('pro tier blocks audit_zoning_compliance (enterprise only)', () => {
-    expect(isToolAllowed('pro', 'audit_zoning_compliance')).toBe(false);
-  });
-
-  it('enterprise tier allows all premium tools', () => {
-    expect(isToolAllowed('enterprise', 'optimize_portfolio_allocation')).toBe(true);
-    expect(isToolAllowed('enterprise', 'audit_zoning_compliance')).toBe(true);
-    expect(isToolAllowed('enterprise', 'forecast_demographic_shift')).toBe(true);
+  it('enterprise tier allows all consolidated tools', () => {
+    expect(isToolAllowed('enterprise', 'optimize_portfolio')).toBe(true);
+    expect(isToolAllowed('enterprise', 'check_zoning')).toBe(true);
+    expect(isToolAllowed('enterprise', 'forecast_market_trend')).toBe(true);
   });
 });
 

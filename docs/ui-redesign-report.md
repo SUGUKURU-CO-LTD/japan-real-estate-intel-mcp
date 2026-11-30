@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archive Notice (pre-v8.0.0):** This report documents an earlier UI pass before v8.0.0 unified inline widgets and 2D GSI maps into a single React/Vite MCP Apps bundle (`ui/dashboard.html`). See [README.md](../README.md) for current architecture.
+
 # MCP App Widgets UI Redesign Report
 
 This document reports the verification results for the redesigned 2D and 3D MCP App widgets in the `japan-real-estate-intel-mcp` repository.

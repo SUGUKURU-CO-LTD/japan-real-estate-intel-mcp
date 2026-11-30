@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { crossAnalyze } from '../src/tools/cross_analyze_real_estate_market.js';
+import { crossAnalyze } from '../src/analysis/cross_analyze.js';
 import { assessPropertyRisk } from '../src/tools/assess_property_risk.js';
 import { generateAreaReport } from '../src/tools/generate_area_report.js';
-import { openDashboard } from '../src/tools/open_dashboard.js';
-import { assessFamilyFriendlyScore } from '../src/tools/assess_family_friendly_score.js';
-import { predictCorporateDemand } from '../src/tools/predict_corporate_demand.js';
+import { openMapDashboard } from '../src/tools/open_map_dashboard.js';
+import { analyzeArea } from '../src/tools/analyze_area.js';
 import { resolvePrefecture } from '../src/prefecture/resolver.js';
 import { getLoader, listAvailable } from '../src/data-loaders/index.js';
 
@@ -162,30 +161,32 @@ describe('generateAreaReport (Tokyo)', () => {
   });
 });
 
-describe('assessFamilyFriendlyScore (Tokyo - v4.0)', () => {
-  it('returns result with valid scores', () => {
-    const result = assessFamilyFriendlyScore({
+describe('analyzeArea family & corporate focus (Tokyo)', () => {
+  it('returns valid family-focused analysis for 世田谷区', async () => {
+    const result = await analyzeArea({
       prefecture: '東京都',
       area: '世田谷区',
-      childAge: 'all',
+      focus: 'family',
+      propertyType: 'residential',
+      output_mode: 'compact',
     });
 
-    expect(result.overallScore).toBeGreaterThanOrEqual(0);
-    expect(result.overallScore).toBeLessThanOrEqual(100);
+    expect(result.compositeScore).toBeGreaterThanOrEqual(0);
+    expect(result.compositeScore).toBeLessThanOrEqual(100);
+    expect(result.summary).toContain('東京都');
   });
-});
 
-describe('predictCorporateDemand (Tokyo - v4.0)', () => {
-  it('returns result with corporate data', () => {
-    const result = predictCorporateDemand({
+  it('returns valid corporate-focused analysis for 千代田区', async () => {
+    const result = await analyzeArea({
       prefecture: '東京都',
       area: '千代田区',
+      focus: 'corporate',
       propertyType: 'office',
-      includeCommuteAnalysis: true,
+      output_mode: 'compact',
     });
 
-    expect(result.demandScore).toBeGreaterThanOrEqual(0);
-    expect(result.demandScore).toBeLessThanOrEqual(100);
+    expect(result.investmentScore).toBeGreaterThanOrEqual(0);
+    expect(result.investmentScore).toBeLessThanOrEqual(100);
     expect(result.summary).toContain('東京都');
   });
 });
@@ -208,10 +209,10 @@ describe('Stub loader for unsupported prefectures', () => {
   });
 });
 
-describe('openDashboard (Tokyo)', () => {
+describe('openMapDashboard (Tokyo)', () => {
   it('returns tokyo prefecture key', () => {
-    const result = openDashboard({ prefecture: '東京都', area: '渋谷区', layer: 'land_price' });
-    expect(result.prefecture).toBe('tokyo');
+    const result = openMapDashboard({ prefecture: '東京都', area: '渋谷区', layer: 'land_price' });
+    expect(result.prefKey).toBe('tokyo');
     expect(result.area).toBe('渋谷区');
   });
 });

@@ -1,8 +1,8 @@
 {
   "name": "@sugukuru/japan-real-estate-intel-mcp",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "packageManager": "pnpm@10.33.0",
-  "description": "Japan real estate intelligence connector - land price, transactions, population, zoning, vacancy, population projection, disaster risk, human flow, education, corporate location cross-analysis (10 prefectures: Aichi/Tokyo/Osaka/Fukuoka/Hokkaido/Kanagawa/Kyoto/Hyogo/Chiba/Saitama)",
+  "description": "Japan real estate intelligence MCP server & MCP Apps connector - 16 tools covering land price, zoning, disaster risk, leveraged cashflow, market forecast, and multi-prefecture comparison across 10 major prefectures",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -15,6 +15,7 @@
     "ui",
     "assets",
     "config",
+    "server.json",
     "LICENSE",
     "README.md"
   ],
@@ -32,7 +33,7 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "tsc --noEmit",
-    "lint:eslint": "eslint src/ tests/",
+    "lint:eslint": "eslint src/ ui-src/src/ tests/",
     "format": "prettier --write src/ tests/",
     "format:check": "prettier --check src/ tests/",
     "data:fetch": "tsx scripts/fetch-real-data.ts",
@@ -58,18 +59,21 @@
     "hazard",
     "investment",
     "rosenka",
-    "arbitrage"
+    "arbitrage",
+    "mcp-apps",
+    "zoning",
+    "cashflow"
   ],
   "author": "sugukuru",
   "license": "AGPL-3.0-only",
   "mcpName": "io.github.sugukurukabe/japan-real-estate-intel-mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/sugukurukabe/japan-real-estate-intel-mcp.git"
+    "url": "https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp.git"
   },
   "homepage": "https://realestate-mcp.jp",
   "bugs": {
-    "url": "https://github.com/sugukurukabe/japan-real-estate-intel-mcp/issues"
+    "url": "https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/issues"
   },
   "private": false,
   "publishConfig": {
@@ -79,14 +83,16 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@google-cloud/bigquery": "^9.6.1",
     "@google/genai": "^3.6.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/core": "^2.4.0",
+    "@modelcontextprotocol/express": "^2.0.2",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sentry/node": "^11.16.0",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@sentry/node": "^11.20.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
     "@turf/helpers": "^7.4.0",
-    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
@@ -95,10 +101,11 @@
     "pino": "^10.4.0",
     "prom-client": "^15.1.3",
     "stripe": "^23.2.0",
-    "suncalc": "^2.1.4",
     "topojson-client": "^3.1.0",
-    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^13.2.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -110,9 +117,7 @@
     "@types/pdfkit": "^0.17.7",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/suncalc": "^1.9.2",
     "@types/supertest": "^7.2.1",
-    "@types/three": "^0.187.0",
     "@types/topojson-client": "^3.1.5",
     "@typescript-eslint/eslint-plugin": "^8.72.2",
     "@typescript-eslint/parser": "^8.72.2",
@@ -129,9 +134,8 @@
     "react-dom": "^19.3.1",
     "sharp": "^0.35.5",
     "supertest": "^7.3.2",
-    "three": "^0.187.0",
     "tsx": "^4.23.15",
-    "typescript": ">=6.0.2 <7.1.0",
+    "typescript": "^6.0.2",
     "vite": "^8.3.8",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.0"

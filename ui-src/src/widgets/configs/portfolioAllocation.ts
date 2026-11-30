@@ -1,7 +1,7 @@
 import type { WidgetConfig } from '../types';
 
 export const portfolioAllocationWidget: WidgetConfig = {
-  toolName: 'optimize_portfolio_allocation',
+  toolName: 'optimize_portfolio',
   title: 'ポートフォリオ最適化',
   icon: '📈',
   summaryPath: 'optimizationStrategyJa',

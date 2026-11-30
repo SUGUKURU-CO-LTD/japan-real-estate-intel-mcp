@@ -2,7 +2,7 @@
  * Minimal CSV export utilities (RFC 4180 quoting) for tabular tool results
  * that don't warrant a full XLSX workbook (see src/export/excel.ts for those).
  */
-import type { PortfolioOptimizerOutput } from '../schemas.js';
+import type { OptimizePortfolioOutput } from '../schemas.js';
 
 function csvEscape(value: unknown): string {
   const s = value === null || value === undefined ? '' : String(value);
@@ -22,35 +22,23 @@ function toCsv(headers: string[], rows: unknown[][]): string {
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
-/** Convert portfolio_optimizer's per-asset allocation table to CSV. */
-export function portfolioOptimizerToCsv(result: PortfolioOptimizerOutput): string {
+/** Convert optimize_portfolio's per-property analysis table to CSV. */
+export function optimizePortfolioToCsv(result: OptimizePortfolioOutput): string {
   const headers = [
-    '都道府県',
-    '市区町村',
-    '物件種別',
-    '予算(万円)',
-    '配分(%)',
-    '期待年率リターン(%)',
-    'リスクスコア',
-    '流動性スコア',
-    '現在の㎡単価(円)',
-    '強み',
-    '弱み',
-    '推奨',
+    '物件名',
+    '表面利回り(%)',
+    '災害リスクスコア',
+    '予測地価CAGR(%)',
+    'リスク調整後リターン',
+    '推奨アクション',
   ];
-  const rows = result.assets.map((a) => [
-    a.prefecture,
-    a.city,
-    a.propertyType,
-    a.budgetManYen,
-    a.allocationPct,
-    a.expectedAnnualReturnPct,
-    a.riskScore,
-    a.liquidityScore,
-    a.currentPricePerSqm ?? '-',
-    a.strengthSummary,
-    a.weaknessSummary,
-    a.recommendation,
+  const rows = result.items.map((item) => [
+    item.name,
+    item.currentYield,
+    item.hazardRiskScore,
+    item.landPriceTrendCagr,
+    item.riskAdjustedReturnScore,
+    item.actionRecommendation,
   ]);
   return toCsv(headers, rows);
 }

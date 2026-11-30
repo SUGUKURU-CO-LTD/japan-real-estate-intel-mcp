@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { comparePrefectures } from '../src/tools/compare_prefectures.js';
-import { ComparePrefecturesInput, ComparePrefecturesOutput } from '../src/schemas.js';
+import { ComparePrefecturesInput } from '../src/schemas.js';
 
 describe('compare_prefectures', () => {
   it('rejects fewer than 2 prefectures', () => {

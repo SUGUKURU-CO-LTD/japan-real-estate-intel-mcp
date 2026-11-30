@@ -109,7 +109,7 @@ docker compose exec mcp npm run data:fetch:all
 > 本サーバーは Claude 公式ディレクトリ向けに **認証不要（authless）の公開コネクタ** として動作します。OAuth は実装していません。Pro/Enterprise 機能はライセンスキー（`X-License-Key` ヘッダー、ECDSA署名オフライン検証）で解放します。
 
 **生成アーティファクト（レポート/CSV/Excel）** (`rei_sqlite:/app/db/artifacts`):
-- `generate_area_report` の PDF、`compare_prefectures` の Excel、`portfolio_optimizer` の CSV などは `resource_link` として返却され、`ARTIFACT_TTL_HOURS`（デフォルト24時間）で自動削除されます
+- `generate_area_report` の PDF、`compare_prefectures` の Excel (`.xlsx`)、`optimize_portfolio` の CSV などは `resource_link` として返却され、`ARTIFACT_TTL_HOURS`（デフォルト24時間）で自動削除されます
 - `docker-compose.yml` は `ARTIFACT_DIR=/app/db/artifacts` を明示的に設定し、メタデータDB（`artifacts.sqlite`、デフォルトで既に `/app/db` 配下）とファイル本体を同じ named volume 内に置くことで、コンテナ再作成後もTTL内のダウンロードリンクが有効なままになるようにしています
 - バックアップ/復元は不要（TTLで自然に消える設計）ですが、必要な場合は `docker compose cp mcp:/app/db/artifacts ./backup/`
 

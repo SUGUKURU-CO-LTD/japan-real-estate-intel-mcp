@@ -1,11 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import {
-  completePrefecture,
-  completeArea,
-  searchAreaCandidates,
-} from '../src/completion/area-completion.js';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { isCompletable } from '@modelcontextprotocol/server';
+import { completePrefecture, completeArea } from '../src/completion/area-completion.js';
 import { createServer } from '../src/server.js';
-import { isCompletable } from '@modelcontextprotocol/sdk/server/completable.js';
 
 describe('Completion primitive', () => {
   describe('completePrefecture', () => {
@@ -57,15 +54,20 @@ describe('Completion primitive', () => {
     });
   });
 
-  describe('searchAreaCandidates', () => {
-    it('provides tool-call friendly area candidates', () => {
-      const result = searchAreaCandidates({ prefecture: '東京都', query: 'しんじゅく' });
-      expect(result.prefecture).toBe('東京都');
-      expect(result.candidates).toContain('新宿区');
-    });
-  });
+  describe('MCP SDK v2 client.complete & server prompt integration', () => {
+    let client: Client;
 
-  describe('server prompt integration', () => {
+    beforeAll(async () => {
+      const server = createServer('enterprise');
+      client = new Client({ name: 'completion-test', version: '1.0.0' });
+      const [ct, st] = InMemoryTransport.createLinkedPair();
+      await Promise.all([server.connect(st), client.connect(ct)]);
+    });
+
+    afterAll(async () => {
+      await client.close();
+    });
+
     it('prompt argument schemas are completable', () => {
       const server = createServer();
       const prompts = (
@@ -85,9 +87,12 @@ describe('Completion primitive', () => {
 
       const shape = investmentReport.argsSchema!.shape;
       expect(shape).toBeDefined();
-
-      expect(isCompletable(shape!['prefecture'])).toBe(true);
-      expect(isCompletable(shape!['area'])).toBe(true);
+      const unwrap = (s: unknown) =>
+        s && typeof (s as { unwrap?: () => unknown }).unwrap === 'function'
+          ? (s as { unwrap: () => unknown }).unwrap()
+          : s;
+      expect(isCompletable(unwrap(shape!['prefecture']))).toBe(true);
+      expect(isCompletable(unwrap(shape!['area']))).toBe(true);
     });
 
     it('completions capability is registered', () => {
@@ -101,19 +106,25 @@ describe('Completion primitive', () => {
       }
     });
 
-    it('search_area_candidates tool is registered for direct tool-call discovery', () => {
-      const server = createServer();
-      const tools = (
-        server as unknown as {
-          _registeredTools: Map<string, unknown> | Record<string, unknown>;
-        }
-      )._registeredTools;
+    it('completes prompt prefecture and area over InMemoryTransport', async () => {
+      const prefRes = await client.complete({
+        ref: { type: 'ref/prompt', name: 'investment_report' },
+        argument: { name: 'prefecture', value: '東' },
+      });
+      expect(prefRes.completion.values).toContain('東京都');
 
-      const hasTool =
-        tools instanceof Map
-          ? tools.has('search_area_candidates')
-          : Object.prototype.hasOwnProperty.call(tools, 'search_area_candidates');
-      expect(hasTool).toBe(true);
+      const areaRes = await client.complete({
+        ref: { type: 'ref/prompt', name: 'investment_report' },
+        argument: { name: 'area', value: '新宿' },
+        context: { arguments: { prefecture: '東京都' } },
+      });
+      expect(areaRes.completion.values).toContain('新宿区');
+    });
+
+    it('completes resource template variables when registered', async () => {
+      const templates = await client.listResourceTemplates();
+      const uris = templates.resourceTemplates.map((t) => t.uriTemplate);
+      expect(uris).toContain('realestate://land-price/{prefecture}/{area}');
     });
   });
 });

@@ -98,6 +98,8 @@ export async function detectArbitrageSignals(
     scannedCities: cities.length,
     items: limitedItems,
     benchmark: BENCHMARK,
+    dataMethodologyNote:
+      'バンドル済み路線価データは公示地価×0.80を基準とした推計ベンチマークを含みます（MLIT_API_KEY設定かつincludeLive=true時は最新取引価格をライブ取得）。',
     markdownReport,
     dataYear: latestDataYear,
     liveDataUsed,

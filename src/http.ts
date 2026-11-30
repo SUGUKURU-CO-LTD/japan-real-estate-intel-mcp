@@ -4,8 +4,10 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { hostHeaderValidation, originValidation } from '@modelcontextprotocol/express';
 import { createServer } from './server.js';
+import { mcpFetch } from './tools/fetch.js';
 import { moduleLogger } from './logger.js';
 import { randomUUID } from 'node:crypto';
 import { registerStripeWebhookRoutes } from './billing/stripe-webhook.js';
@@ -56,6 +58,109 @@ const app: Express = express();
 // Trust the first proxy (Caddy) so req.ip / rate-limit sees the real client IP
 app.set('trust proxy', 1);
 
+const DEFAULT_ALLOWED_HOSTS = [
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  'realestate-mcp.jp',
+  'www.realestate-mcp.jp',
+];
+const EXTRA_ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const EXTRA_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const ALLOWED_HOSTS = [...new Set([...DEFAULT_ALLOWED_HOSTS, ...EXTRA_ALLOWED_HOSTS])];
+
+const hostValidationMiddleware = hostHeaderValidation(ALLOWED_HOSTS);
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (
+    process.env.K_SERVICE &&
+    extractHostName(String(req.headers.host ?? '')).endsWith('.run.app')
+  ) {
+    next();
+    return;
+  }
+  hostValidationMiddleware(req, res, next);
+});
+
+const localOriginGuard = originValidation([
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  'inspector.modelcontextprotocol.io',
+  ...EXTRA_ALLOWED_ORIGINS,
+]);
+
+function publicOriginGuard(req: Request, res: Response, next: NextFunction): void {
+  const originHeader = req.headers.origin;
+  if (!originHeader) {
+    next();
+    return;
+  }
+  try {
+    const parsed = new URL(originHeader);
+    const hostname = parsed.hostname.toLowerCase();
+    const isAllowedLocal = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname);
+    const isExtra = EXTRA_ALLOWED_ORIGINS.some(
+      (allowed) => allowed === originHeader || allowed.toLowerCase() === hostname,
+    );
+    if (
+      parsed.protocol === 'https:' ||
+      isAllowedLocal ||
+      ALLOWED_HOSTS.includes(hostname) ||
+      (Boolean(process.env.K_SERVICE) && hostname.endsWith('.run.app')) ||
+      isExtra
+    ) {
+      next();
+      return;
+    }
+  } catch {
+    // Invalid Origin URL falls through to 403
+  }
+  res.status(403).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: `Forbidden Origin header: ${originHeader}` },
+    id: null,
+  });
+}
+
+function extractHostName(rawHost: string): string {
+  const lower = rawHost.trim().toLowerCase();
+  if (lower.startsWith('[')) {
+    const closeIdx = lower.indexOf(']');
+    return closeIdx >= 0 ? lower.slice(0, closeIdx + 1) : lower;
+  }
+  return lower.split(':')[0] ?? '';
+}
+
+// Context-aware Origin check + CORS headers for browser-hosted MCP clients (Claude, ChatGPT, Inspector)
+app.use('/mcp', (req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Accept, mcp-session-id, mcp-protocol-version, Last-Event-ID, X-License-Key, X-Api-Key, Authorization',
+  );
+  res.setHeader('Access-Control-Expose-Headers', 'mcp-session-id, mcp-protocol-version');
+
+  const hostName = extractHostName(String(req.headers.host ?? ''));
+  const guard = ['localhost', '127.0.0.1', '[::1]'].includes(hostName)
+    ? localOriginGuard
+    : publicOriginGuard;
+
+  guard(req, res, () => {
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+});
+
 // ── X-Request-ID ────────────────────────────────────────────────────────────
 app.use((req: Request, res: Response, next: NextFunction) => {
   const id = (req.headers['x-request-id'] as string) || randomUUID();
@@ -73,33 +178,22 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: [
-            "'self'",
-            "'unsafe-inline'",
-            'https://unpkg.com',
-            'https://cdnjs.cloudflare.com',
-            'https://cdn.jsdelivr.net',
-          ],
-          styleSrc: [
-            "'self'",
-            "'unsafe-inline'",
-            'https://unpkg.com',
-            'https://cdnjs.cloudflare.com',
-            'https://cdn.jsdelivr.net',
-          ],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: [
             "'self'",
             'data:',
+            'https://tile.openstreetmap.org',
             'https://*.tile.openstreetmap.org',
-            'https://*.basemaps.cartocdn.com',
-            'https://api.qrserver.com',
+            'https://cyberjapandata.gsi.go.jp',
           ],
           connectSrc: [
             "'self'",
+            'https://tile.openstreetmap.org',
             'https://*.tile.openstreetmap.org',
-            'https://*.basemaps.cartocdn.com',
+            'https://cyberjapandata.gsi.go.jp',
           ],
-          fontSrc: ["'self'", 'https://cdnjs.cloudflare.com'],
+          fontSrc: ["'self'"],
         },
       },
       frameguard: { action: 'sameorigin' },
@@ -145,11 +239,10 @@ app.get('/', (_req, res) => res.redirect('/dashboard.html'));
 
 // Optional API key authentication (applied AFTER static files so dashboard is public)
 function isPublicPath(p: string): boolean {
-  if (p === '/health' || p === '/' || p === '/sw.js' || p === '/manifest.webmanifest') return true;
+  if (p === '/health' || p === '/') return true;
   if (
     p.startsWith('/dashboard') ||
     p.startsWith('/icons/') ||
-    p.startsWith('/data/') ||
     p.startsWith('/assets/') ||
     // Unguessable UUID is the access-control boundary here (like a Stripe
     // Checkout session link) — same rationale as /api/license below.
@@ -224,10 +317,20 @@ app.get('/artifacts/:id/:filename', (req: Request, res: Response) => {
   res.send(artifact.data);
 });
 
+app.get('/r/:id', (req: Request, res: Response) => {
+  const id = decodeURIComponent(String(req.params.id ?? ''));
+  const result = mcpFetch({ id });
+  if (result.title === 'Unknown' || result.title === 'Unknown tool') {
+    res.status(404).json({ error: 'Resource not found', id });
+    return;
+  }
+  res.json(result);
+});
+
 // ── Session management ─────────────────────────────────────────────────────
 
 interface SessionEntry {
-  transport: StreamableHTTPServerTransport;
+  transport: NodeStreamableHTTPServerTransport;
   lastActivity: number;
   timer: NodeJS.Timeout;
 }
@@ -309,7 +412,7 @@ app.post('/mcp', async (req, res) => {
 
   if (!entry) {
     const newId = randomUUID();
-    const transport = new StreamableHTTPServerTransport({
+    const transport = new NodeStreamableHTTPServerTransport({
       sessionIdGenerator: () => newId,
     });
     const timer = setTimeout(() => {
@@ -397,7 +500,7 @@ app.get('/health', (_req, res) => {
   mcpActiveSessions.set(sessions.size);
   res.json({
     status: 'ok',
-    version: '8.0.0',
+    version: '8.1.0',
     sessions: sessions.size,
     uptime_s: Math.round(process.uptime()),
   });

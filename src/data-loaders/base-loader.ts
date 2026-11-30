@@ -12,6 +12,19 @@ import type {
   VacancyRecord,
   PopulationProjectionRecord,
   RosenkaRecord,
+  LandPriceRecord,
+  TransactionRecord,
+  PopulationRecord,
+  EarthquakeRecord,
+  HumanFlowRecord,
+  SchoolDistrictRecord,
+  CorporateLocationRecord,
+  CrimeStatsRecord,
+  PlateauBuildingRecord,
+  TransportRecord,
+  CommercialFacilityRecord,
+  MedicalFacilityRecord,
+  NeighborhoodRecord,
 } from './types.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -104,22 +117,22 @@ export abstract class BaseLoader implements PrefectureLoader {
     return minDist < 0.15 ? closest : undefined;
   }
 
-  abstract getLandPrices(): import('./types.js').LandPriceRecord[];
-  abstract getTransactions(): import('./types.js').TransactionRecord[];
-  abstract getPopulation(): import('./types.js').PopulationRecord[];
-  abstract getEarthquakeData(): import('./types.js').EarthquakeRecord[];
+  abstract getLandPrices(): LandPriceRecord[];
+  abstract getTransactions(): TransactionRecord[];
+  abstract getPopulation(): PopulationRecord[];
+  abstract getEarthquakeData(): EarthquakeRecord[];
   abstract getFloodZones(): FeatureCollection;
   abstract getLandslideZones(): FeatureCollection;
   abstract getMunicipalities(): FeatureCollection;
-  abstract getHumanFlow(): import('./types.js').HumanFlowRecord[];
-  abstract getSchoolDistricts(): import('./types.js').SchoolDistrictRecord[];
-  abstract getCorporateLocations(): import('./types.js').CorporateLocationRecord[];
-  abstract getCrimeStats(): import('./types.js').CrimeStatsRecord[];
-  abstract getPlateauBuildings(): import('./types.js').PlateauBuildingRecord[];
-  abstract getTransport(): import('./types.js').TransportRecord[];
-  abstract getCommercialFacilities(): import('./types.js').CommercialFacilityRecord[];
-  abstract getMedicalFacilities(): import('./types.js').MedicalFacilityRecord[];
-  abstract getNeighborhoods(): import('./types.js').NeighborhoodRecord[];
+  abstract getHumanFlow(): HumanFlowRecord[];
+  abstract getSchoolDistricts(): SchoolDistrictRecord[];
+  abstract getCorporateLocations(): CorporateLocationRecord[];
+  abstract getCrimeStats(): CrimeStatsRecord[];
+  abstract getPlateauBuildings(): PlateauBuildingRecord[];
+  abstract getTransport(): TransportRecord[];
+  abstract getCommercialFacilities(): CommercialFacilityRecord[];
+  abstract getMedicalFacilities(): MedicalFacilityRecord[];
+  abstract getNeighborhoods(): NeighborhoodRecord[];
 
   getZoning(): ZoningRecord[] {
     return this.loadCsv('zoning.csv');

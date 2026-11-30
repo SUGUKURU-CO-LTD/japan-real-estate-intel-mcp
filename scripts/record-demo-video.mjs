@@ -29,21 +29,21 @@ async function main() {
   await page.waitForTimeout(3000);
 
   // Dismiss quickstart if visible
-  const close = page.locator('button:has-text("閉じる")').first();
+  const close = page.locator('#close-quickstart-btn, button:has-text("閉じる")').first();
   if (await close.isVisible({ timeout: 2000 }).catch(() => false)) {
     await close.click();
   }
 
-  // Cycle map layers for visual motion
-  for (const label of ['災害', '人流', '地価']) {
-    await page.getByRole('button', { name: label }).click().catch(() => {});
-    await page.waitForTimeout(4000);
+  // Cycle current 6 map layers for visual motion
+  for (const layer of ['flood_risk', 'population', 'transport', 'commercial_facilities', 'medical_facilities', 'land_price']) {
+    await page.locator(`.layer-btn[data-layer="${layer}"]`).click().catch(() => {});
+    await page.waitForTimeout(3500);
   }
 
   // Comparison mode toggle
-  await page.locator('#comparison-toggle').click().catch(() => {});
+  await page.locator('#mode-toggle-bar [data-mode="comparison"]').click().catch(() => {});
   await page.waitForTimeout(5000);
-  await page.locator('#comparison-toggle').click().catch(() => {});
+  await page.locator('#mode-toggle-bar [data-mode="investment"]').click().catch(() => {});
   await page.waitForTimeout(3000);
 
   const video = page.video();

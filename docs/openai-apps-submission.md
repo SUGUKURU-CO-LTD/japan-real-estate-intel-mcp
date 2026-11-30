@@ -21,12 +21,12 @@
 | フィールド | 値 |
 |------------|-----|
 | App name | Japan Real Estate Intel |
-| Short description | Cross-analyze Japanese real estate across 10 prefectures via MCP. |
+| Short description | Cross-analyze Japanese real estate across 10 prefectures via MCP (16 tools + inline UI widgets). |
 | MCP server URL | `https://realestate-mcp.jp/mcp` |
 | Privacy policy | https://realestate-mcp.jp/privacy-policy.html |
 | Terms of service | https://realestate-mcp.jp/terms.html |
 | Logo | `assets/logo-512.png`（512×512） |
-| Screenshots | `docs/screenshots/` 内 5 枚 |
+| Screenshots | `docs/screenshots/` 内 4 枚 (`dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png`, `inline-widget.png`) |
 
 ---
 
@@ -35,21 +35,20 @@
 [test-prompts.md](./test-prompts.md) から **Free で動く** 3 本を選ぶ:
 
 1. `discover_opportunities`（愛知・investment）
-2. `get_future_timeline`（ward=中区）
-3. `detect_arbitrage_signals`（aichi）
+2. `forecast_market_trend`（prefecture=愛知県, city=名古屋市中区, horizon=5y）
+3. `detect_arbitrage_signals`（prefecture=愛知県）
 
-**注意:** PDF・`generate_area_report` は Pro。審査用プロンプトに含めない。
+**注意:** PDF・`generate_area_report`・`compare_prefectures` 等は Pro（全16ツール: Free 10 / Pro 6）。審査用プロンプトには Free ツールのみを含める。
 
 ---
 
-## 4. CSP / ドメイン（ダッシュボード連携時）
+## 4. CSP / ドメイン（MCP Apps インラインウィジェット・2D地図連携時）
 
-OpenAI が要求する場合:
+OpenAI が要求する場合（`src/server.ts` の `DASHBOARD_CSP` 準拠 — 全JS/CSSはバンドル済みで外部CDN不要）:
 
+- `cyberjapandata.gsi.go.jp`
 - `tile.openstreetmap.org`
-- `unpkg.com`
-- `cdnjs.cloudflare.com`
-- `basemaps.cartocdn.com`
+- `*.tile.openstreetmap.org`
 - `realestate-mcp.jp`
 
 ---

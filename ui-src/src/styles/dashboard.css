@@ -5,13 +5,16 @@
 }
 
 :root {
-  /* Default: Dark Theme variables */
-  --bg: #0f141c;
-  --surface: #171d2b;
-  --surface-2: #21293a;
-  --border: #2e3b52;
-  --text: #f0f4fa;
-  --text-muted: #94a3b8;
+  /* MCP Apps host CSS token integration with dark defaults */
+  --bg: var(--color-background-primary, #0f141c);
+  --surface: var(--color-background-secondary, #171d2b);
+  --surface-2: var(--color-background-tertiary, #21293a);
+  --bg-secondary: var(--color-background-secondary, #171d2b);
+  --border: var(--color-border-primary, #2e3b52);
+  --border-color: var(--color-border-primary, #2e3b52);
+  --text: var(--color-text-primary, #f0f4fa);
+  --text-color: var(--color-text-primary, #f0f4fa);
+  --text-muted: var(--color-text-secondary, #94a3b8);
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --danger: #ef4444;
@@ -19,16 +22,20 @@
   --success: #10b981;
   --radius: 10px;
   --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --font-sans: var(--font-sans-host, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', sans-serif);
 }
 
 /* Explicit data-theme selectors */
 [data-theme="dark"] {
-  --bg: #0f141c;
-  --surface: #171d2b;
-  --surface-2: #21293a;
-  --border: #2e3b52;
-  --text: #f0f4fa;
-  --text-muted: #94a3b8;
+  --bg: var(--color-background-primary, #0f141c);
+  --surface: var(--color-background-secondary, #171d2b);
+  --surface-2: var(--color-background-tertiary, #21293a);
+  --bg-secondary: var(--color-background-secondary, #171d2b);
+  --border: var(--color-border-primary, #2e3b52);
+  --border-color: var(--color-border-primary, #2e3b52);
+  --text: var(--color-text-primary, #f0f4fa);
+  --text-color: var(--color-text-primary, #f0f4fa);
+  --text-muted: var(--color-text-secondary, #94a3b8);
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --danger: #ef4444;
@@ -39,12 +46,15 @@
 }
 
 [data-theme="light"] {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-muted: #64748b;
+  --bg: var(--color-background-primary, #f8fafc);
+  --surface: var(--color-background-secondary, #ffffff);
+  --surface-2: var(--color-background-tertiary, #f1f5f9);
+  --bg-secondary: var(--color-background-secondary, #ffffff);
+  --border: var(--color-border-primary, #e2e8f0);
+  --border-color: var(--color-border-primary, #e2e8f0);
+  --text: var(--color-text-primary, #0f172a);
+  --text-color: var(--color-text-primary, #0f172a);
+  --text-muted: var(--color-text-secondary, #64748b);
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --danger: #dc2626;
@@ -57,12 +67,15 @@
 /* Fallback if data-theme is not explicitly set, but prefers-color-scheme matches */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-2: #f1f5f9;
-    --border: #e2e8f0;
-    --text: #0f172a;
-    --text-muted: #64748b;
+    --bg: var(--color-background-primary, #f8fafc);
+    --surface: var(--color-background-secondary, #ffffff);
+    --surface-2: var(--color-background-tertiary, #f1f5f9);
+    --bg-secondary: var(--color-background-secondary, #ffffff);
+    --border: var(--color-border-primary, #e2e8f0);
+    --border-color: var(--color-border-primary, #e2e8f0);
+    --text: var(--color-text-primary, #0f172a);
+    --text-color: var(--color-text-primary, #0f172a);
+    --text-muted: var(--color-text-secondary, #64748b);
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --danger: #dc2626;
@@ -74,17 +87,37 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text);
   height: 100vh;
   overflow: hidden;
 }
 
+body.rei-inline-mode {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding: 8px;
+  background: transparent;
+}
+
+body.rei-inline-mode #report-overlay {
+  display: none !important;
+}
+
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92);
+}
+
 #app {
   display: flex;
   flex-direction: column;
   height: 100vh;
+}
+
+.in-iframe #header {
+  padding: 6px 12px;
 }
 
 #header {
@@ -351,6 +384,8 @@ select:focus, input[type="text"]:focus {
   right: 12px;
   z-index: 1000;
   display: flex;
+  flex-wrap: wrap;
+  max-width: calc(100% - 64px);
   gap: 4px;
   background: var(--surface);
   padding: 6px;
@@ -800,10 +835,13 @@ select:focus, input[type="text"]:focus {
   color: var(--text);
 }
 
-.mode-toggle-btn.active[data-mode="investment"] {
-  background: rgba(79, 140, 255, 0.32);
+.mode-toggle-btn.active,
+.mode-toggle-btn.active[data-mode="investment"],
+.mode-toggle-btn.active[data-mode="comparison"] {
+  background: var(--accent);
   border-color: var(--accent);
-  color: #cfe0ff;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .mode-toggle-btn.active[data-mode="store"] {
@@ -957,6 +995,10 @@ body.mode-store .layer-btn-primary {
 }
 #mobile-backdrop.visible {
   display: block;
+}
+
+.mobile-toggle-btn {
+  display: none;
 }
 
 @media (max-width: 768px) {

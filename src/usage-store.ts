@@ -5,9 +5,9 @@
  * connector; see docs/registry-submission.md and README for the auth model).
  * This module only tracks per-client monthly tool-call counts.
  */
-import Database from 'better-sqlite3';
 import { resolve, dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
+import { openSqliteDatabase, type SqliteDatabase } from './db/sqlite.js';
 import { moduleLogger } from './logger.js';
 
 const log = moduleLogger('usage_store');
@@ -16,13 +16,13 @@ function getDbPath(): string {
   return process.env.USAGE_DB_PATH ?? resolve(process.cwd(), 'db', 'usage.sqlite');
 }
 
-let _db: Database.Database | null = null;
+let _db: SqliteDatabase | null = null;
 
-function getDb(): Database.Database {
+function getDb(): SqliteDatabase {
   if (_db) return _db;
   const dbPath = getDbPath();
   mkdirSync(dirname(dbPath), { recursive: true });
-  _db = new Database(dbPath);
+  _db = openSqliteDatabase(dbPath);
   _db.pragma('journal_mode = WAL');
   _db.exec(`
     CREATE TABLE IF NOT EXISTS client_usage (

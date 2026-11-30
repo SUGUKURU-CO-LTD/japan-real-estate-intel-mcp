@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { discoverOpportunities, scoreOpportunity } from '../src/analysis/opportunity.js';
+import { discoverOpportunities } from '../src/analysis/opportunity.js';
 import { discoverOpportunitiesTool } from '../src/tools/discover_opportunities.js';
-import type { OpportunityDataProvider, CityMetrics } from '../src/analysis/opportunity_provider.js';
+import type { OpportunityDataProvider } from '../src/analysis/opportunity_provider.js';
 import {
   DiscoverOpportunitiesInput,
   DiscoverOpportunitiesOutput,
@@ -154,12 +154,12 @@ describe('Opportunity Radar', () => {
       }
     });
 
-    it('uiActions reference valid tool names', () => {
+    it('uiActions reference valid consolidated tool names', () => {
       const validTools = [
-        'cross_analyze_real_estate_market',
-        'scenario_what_if',
+        'analyze_area',
+        'forecast_market_trend',
         'generate_area_report',
-        'open_dashboard',
+        'open_map_dashboard',
       ];
       const input = DiscoverOpportunitiesInput.parse({
         prefecture: '愛知県',
@@ -366,24 +366,20 @@ describe('Opportunity Radar', () => {
       }
     });
 
-    it('opportunity_radar prompt is registered', () => {
-      const server = createServer();
-      const prompts = (
-        server as unknown as {
-          _registeredPrompts: Map<string, unknown> | Record<string, unknown>;
-        }
-      )._registeredPrompts;
-
-      if (prompts instanceof Map) {
-        expect(prompts.has('opportunity_radar')).toBe(true);
-      } else if (prompts && typeof prompts === 'object') {
-        expect(Object.prototype.hasOwnProperty.call(prompts, 'opportunity_radar')).toBe(true);
-      }
+    it('quick_start_examples prompt is registered', async () => {
+      const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
+      const server = createServer('enterprise');
+      const client = new Client({ name: 'opp-test', version: '1.0.0' });
+      const [ct, st] = InMemoryTransport.createLinkedPair();
+      await Promise.all([server.connect(st), client.connect(ct)]);
+      const { prompts } = await client.listPrompts();
+      await client.close();
+      expect(prompts.map((p) => p.name)).toContain('quick_start_examples');
     });
   });
 
   describe('UI integration', () => {
-    it('dashboard HTML contains analysis buttons', async () => {
+    it('dashboard HTML contains analysis and report actions', async () => {
       const { readFileSync } = await import('node:fs');
       const { resolve } = await import('node:path');
       const html = readFileSync(
@@ -392,7 +388,7 @@ describe('Opportunity Radar', () => {
       );
       expect(html).toContain('btn-analyze');
       expect(html).toContain('btn-generate-report');
-      expect(html).toContain('scenario-panel');
+      expect(html).toContain('mode-toggle-bar');
     });
 
     it('dashboard HTML contains radar chart infrastructure', async () => {

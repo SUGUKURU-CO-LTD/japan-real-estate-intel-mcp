@@ -16,7 +16,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository == 'sugukurukabe/japan-real-estate-intel-mcp'
+    if: github.repository == 'SUGUKURU-CO-LTD/japan-real-estate-intel-mcp' || github.repository == 'sugukurukabe/japan-real-estate-intel-mcp'
     steps:
       - uses: actions/checkout@v7
 

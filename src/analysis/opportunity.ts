@@ -221,7 +221,7 @@ export function detectSignal(
   return 'undervalued_growth';
 }
 
-export function buildWhyReasons(m: CityMetrics, signal: OpportunitySignalType): string[] {
+export function buildWhyReasons(m: CityMetrics, _signal: OpportunitySignalType): string[] {
   const reasons: string[] = [];
   if (m.avgPricePerSqm != null)
     reasons.push(`平均㎡単価 ¥${Math.round(m.avgPricePerSqm).toLocaleString()}`);
@@ -272,18 +272,18 @@ export function buildRisks(m: CityMetrics, vacancy?: VacancyRecord | null): stri
 }
 
 export function recommendedToolsForGoal(goal: string): string[] {
-  const base = ['cross_analyze_real_estate_market', 'assess_property_risk'];
+  const base = ['analyze_area', 'assess_property_risk'];
   switch (goal) {
     case 'investment':
-      return [...base, 'forecast_land_price_trend', 'scenario_what_if', 'portfolio_optimizer'];
+      return [...base, 'forecast_market_trend', 'optimize_portfolio'];
     case 'store':
-      return [...base, 'evaluate_store_location', 'drill_down_local'];
+      return [...base, 'evaluate_store_location'];
     case 'family':
-      return [...base, 'assess_family_friendly_score', 'drill_down_local'];
+      return [...base, 'check_zoning'];
     case 'office':
-      return [...base, 'predict_corporate_demand', 'drill_down_local'];
+      return [...base, 'check_zoning'];
     case 'development':
-      return [...base, 'forecast_land_price_trend', 'simulate_landscape_impact'];
+      return [...base, 'forecast_market_trend', 'check_zoning'];
     default:
       return base;
   }
@@ -321,10 +321,10 @@ export function scoreOpportunity(m: CityMetrics, allMetrics: CityMetrics[], goal
 
 function buildUiActions(city: string, _goal: string) {
   return [
-    { label: '深掘り', tool: 'cross_analyze_real_estate_market', args: { area: city } },
-    { label: 'What-if', tool: 'scenario_what_if', args: { area: city } },
+    { label: '深掘り', tool: 'analyze_area', args: { area: city } },
+    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { city } },
     { label: 'レポート', tool: 'generate_area_report', args: { area: city } },
-    { label: '地図', tool: 'open_dashboard', args: { area: city, mode: 'map' } },
+    { label: '地図', tool: 'open_map_dashboard', args: { area: city } },
   ];
 }
 
@@ -420,8 +420,8 @@ export function discoverOpportunities(
   const summary = `${prefDisplay}の${cities.length}市区町村を${goalLabel[input.goal] ?? input.goal}目的でスキャンし、上位${cards.length}件の機会を検出しました。`;
 
   const nextActions = [
-    `上位エリアを cross_analyze_real_estate_market で詳細分析`,
-    `scenario_what_if でリスクシナリオを試算`,
+    `上位エリアを analyze_area で詳細分析`,
+    `forecast_market_trend で地価・人口推移を予測`,
     `generate_area_report でレポート出力`,
   ];
 

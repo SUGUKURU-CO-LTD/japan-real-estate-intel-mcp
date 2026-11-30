@@ -26,18 +26,18 @@
 <div class="container">
   <h1>Terms of Service / 利用規約</h1>
   <div class="lang-toggle">
-    <button class="active" onclick="toggle('en')">English</button>
-    <button onclick="toggle('ja')">日本語</button>
+    <button type="button" class="active" data-lang="en">English</button>
+    <button type="button" data-lang="ja">日本語</button>
   </div>
 
   <div id="en" class="section active">
-    <p class="effective">Effective: 2026-05-11 &mdash; Last updated: 2026-07-22 (v8.0.0)</p>
+    <p class="effective">Effective: 2026-05-11 &mdash; Last updated: 2026-11-30 (v8.1.0)</p>
 
     <h2>1. Acceptance</h2>
     <p>By using Japan Real Estate Intel MCP ("Service"), you agree to these Terms. If you do not agree, do not use the Service.</p>
 
     <h2>2. Service Description</h2>
-    <p>The Service provides Japanese real estate market data analysis via the Model Context Protocol (MCP). It aggregates publicly available government data (land prices, population, hazard maps, etc.) for informational purposes only. The public endpoint (<code>https://realestate-mcp.jp/mcp</code>) is an authless connector — no account or login is required for Free-tier tools. Some tools additionally generate downloadable artifacts (PDF/Excel/CSV/Markdown reports), which are retained temporarily and then deleted (see <a href="privacy-policy.html">Privacy Policy</a>).</p>
+    <p>The Service provides Japanese real estate market data analysis via 16 Model Context Protocol (MCP) tools (10 Free tier, 6 Pro tier) with MCP Apps inline UI widgets. It aggregates publicly available government data (land prices, population, hazard maps, zoning, etc.) for informational purposes only. The public endpoint (<code>https://realestate-mcp.jp/mcp</code>) is an authless connector — no account or login is required for Free-tier tools. Some tools additionally generate downloadable artifacts (Excel/Markdown/HTML reports), which are retained temporarily and then deleted (see <a href="privacy-policy.html">Privacy Policy</a>).</p>
 
     <h2>3. No Investment Advice</h2>
     <p><strong>The Service does NOT constitute financial, legal, or investment advice.</strong> All data, scores, forecasts, and recommendations are for informational and research purposes only. Always consult qualified professionals before making investment or real estate decisions.</p>
@@ -65,7 +65,7 @@
     <p>We provide the Service on an "as-is" basis. We do not guarantee uptime and may modify or discontinue the Service at any time.</p>
 
     <h2>8. Intellectual Property</h2>
-    <p>The Service source code is licensed under AGPL-3.0-only (see <a href="https://github.com/sugukurukabe/japan-real-estate-intel-mcp/blob/main/LICENSE">LICENSE</a>). Government data used is public domain or under government open license terms. Analysis results and generated artifacts (reports, exports) produced for you are yours to use.</p>
+    <p>The Service source code is licensed under AGPL-3.0-only (see <a href="https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/blob/main/LICENSE">LICENSE</a>). Government data used is public domain or under government open license terms. Analysis results and generated artifacts (reports, exports) produced for you are yours to use.</p>
 
     <h2>9. Limitation of Liability</h2>
     <p>To the maximum extent permitted by law, we shall not be liable for any indirect, incidental, or consequential damages arising from your use of the Service, including but not limited to investment losses.</p>
@@ -78,13 +78,13 @@
   </div>
 
   <div id="ja" class="section">
-    <p class="effective">発効日: 2026-05-11 &mdash; 最終更新: 2026-07-22（v8.0.0）</p>
+    <p class="effective">発効日: 2026-05-11 &mdash; 最終更新: 2026-11-30（v8.1.0）</p>
 
     <h2>1. 同意</h2>
     <p>Japan Real Estate Intel MCP（以下「本サービス」）をご利用になることで、本利用規約に同意したものとみなされます。同意いただけない場合は、本サービスをご利用にならないでください。</p>
 
     <h2>2. サービスの説明</h2>
-    <p>本サービスは、Model Context Protocol（MCP）を通じて日本の不動産市場データ分析を提供します。政府公開データ（地価・人口・ハザードマップ等）を集約し、情報提供のみを目的としています。公開エンドポイント（<code>https://realestate-mcp.jp/mcp</code>）は認証不要（authless）のコネクタであり、Freeティアのツール利用にアカウント登録は不要です。一部のツールはダウンロード可能なアーティファクト（PDF・Excel・CSV・Markdownレポート）を生成しますが、これらは一定期間後に削除されます（詳細は<a href="privacy-policy.html">プライバシーポリシー</a>参照）。</p>
+    <p>本サービスは、16のModel Context Protocol（MCP）ツール（Freeティア10個、Proティア6個）とMCP Appsインラインウィジェットを通じて日本の不動産市場データ分析を提供します。政府公開データ（地価・人口・ハザードマップ・用途地域等）を集約し、情報提供のみを目的としています。公開エンドポイント（<code>https://realestate-mcp.jp/mcp</code>）は認証不要（authless）のコネクタであり、Freeティアのツール利用にアカウント登録は不要です。一部のツールはダウンロード可能なアーティファクト（Excel・Markdown・HTMLレポート）を生成しますが、これらは一定期間後に削除されます（詳細は<a href="privacy-policy.html">プライバシーポリシー</a>参照）。</p>
 
     <h2>3. 投資助言の非該当性</h2>
     <p><strong>本サービスは、金融・法律・投資に関する助言を構成するものではありません。</strong>すべてのデータ、スコア、予測、および推奨事項は情報提供および調査目的のみです。投資や不動産に関する意思決定を行う前に、必ず有資格の専門家にご相談ください。</p>
@@ -111,7 +111,7 @@
     <p>本サービスは「現状のまま」で提供されます。稼働時間を保証せず、随時変更または中止する場合があります。</p>
 
     <h2>8. 知的財産権</h2>
-    <p>本サービスのソースコードは AGPL-3.0-only の下で提供されます（<a href="https://github.com/sugukurukabe/japan-real-estate-intel-mcp/blob/main/LICENSE">LICENSE</a>参照）。使用する政府データはパブリックドメインまたは政府オープンライセンスに基づきます。生成された分析結果・アーティファクト（レポート・エクスポート）はご自由にお使いいただけます。</p>
+    <p>本サービスのソースコードは AGPL-3.0-only の下で提供されます（<a href="https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/blob/main/LICENSE">LICENSE</a>参照）。使用する政府データはパブリックドメインまたは政府オープンライセンスに基づきます。生成された分析結果・アーティファクト（レポート・エクスポート）はご自由にお使いいただけます。</p>
 
     <h2>9. 責任の制限</h2>
     <p>法律で許容される最大限の範囲において、本サービスの利用から生じる間接的、付随的、または結果的損害（投資損失を含むがこれに限定されない）について、当方は一切の責任を負いません。</p>
@@ -124,12 +124,17 @@
   </div>
 </div>
 <script>
-function toggle(lang) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById(lang).classList.add('active');
-  document.querySelectorAll('.lang-toggle button').forEach(b => b.classList.remove('active'));
-  event.target.classList.add('active');
-}
+document.querySelectorAll('.lang-toggle button[data-lang]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var lang = btn.getAttribute('data-lang');
+    if (!lang) return;
+    document.querySelectorAll('.section').forEach(function (s) { s.classList.remove('active'); });
+    var target = document.getElementById(lang);
+    if (target) target.classList.add('active');
+    document.querySelectorAll('.lang-toggle button').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+  });
+});
 </script>
 </body>
 </html>
