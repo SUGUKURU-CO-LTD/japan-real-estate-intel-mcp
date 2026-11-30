@@ -1,12 +1,12 @@
 # Pro デモ環境の立て方（経営者・社内デモ用）
 
-本番の公開エンドポイントは既定 **Free** です。PDF・リニア数値・契約支援を見せるときだけ、**限定環境**で Pro を有効にしてください。
+本番の公開エンドポイントは既定 **Free**（10ツール）です。PDFレポート・購入審査・都道府県比較（Excel）・ポートフォリオ最適化（CSV）・店舗出店評価を見せる場合のみ、**限定環境**で Pro を有効にしてください。
 
 ---
 
 ## ローカル / 社内限定（推奨）
 
-```bash
+```powershell
 # Windows PowerShell
 $env:DEFAULT_TIER="pro"
 npx @sugukuru/japan-real-estate-intel-mcp
@@ -37,19 +37,22 @@ Claude Desktop / Cursor の `mcp.json` では環境変数を渡します:
 
 | 設定 | 用途 |
 |------|------|
-| `DEFAULT_TIER=free`（既定） | 公開デモ・顧客試用 |
-| `DEFAULT_TIER=pro` | 社内・経営会議のみ |
+| `DEFAULT_TIER=free`（既定） | 公開デモ・顧客試用（Free 10ツール） |
+| `DEFAULT_TIER=pro` | 社内・経営会議（全16ツール解放） |
 
-**リモート** `https://realestate-mcp.jp/mcp` の tier はサーバー運用側の環境変数で決まります。顧客に Pro を配る場合は **専用 API キー + Pro** の組み合わせを別途設計してください（未実装の場合はローカル Pro のみ）。
+**リモート** `https://realestate-mcp.jp/mcp` の Pro/Enterprise 解放には、署名済みライセンスキーを `X-License-Key` ヘッダーまたは `_licenseKey` 引数で渡します（詳細は [licensing-and-stripe-integration.md](./licensing-and-stripe-integration.md)）。
 
 ---
 
-## Pro で見せる例（名古屋）
+## Pro で見せる例（全6ツール）
 
-[nagoya-dealer-pitch-scenarios.md](./nagoya-dealer-pitch-scenarios.md) の **Pro 必須** シナリオ:
+[nagoya-dealer-pitch-scenarios.md](./nagoya-dealer-pitch-scenarios.md) の **Pro 限定** シナリオ:
 
-- `generate_area_report`（PDF）
-- `simulate_aichi_future`
-- `generate_contract_support_package`
+- `generate_area_report`（PDF / Markdown `resource_link` 出力）
+- `review_purchase_recommendation`（5軸購入判断・交渉レンジ・契約条項チェック）
+- `compare_prefectures`（最大5都道府県比較 + OOXML Excel 出力）
+- `evaluate_store_location`（店舗出店適地スコア）
+- `optimize_portfolio`（ポートフォリオ最適化 + CSV 出力）
+- `get_real_estate_macro_snapshot`（全国マクロ・e-Stat着工・FRED金利サマリ）
 
 Free のみのプレゼン: [free-demo-prompts.md](./free-demo-prompts.md)

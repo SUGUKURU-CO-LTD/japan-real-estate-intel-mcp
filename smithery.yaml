@@ -1,0 +1,24 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      googleGenaiApiKey:
+        type: string
+        description: Optional Google Gemini API key for AI area narrative summaries
+      mlitApiKey:
+        type: string
+        description: Optional MLIT Real Estate Information Library API key
+      estatAppId:
+        type: string
+        description: Optional e-Stat government statistics API application ID
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['dist/index.js'],
+      env: {
+        ...(config.googleGenaiApiKey ? { GOOGLE_GENAI_API_KEY: config.googleGenaiApiKey } : {}),
+        ...(config.mlitApiKey ? { MLIT_API_KEY: config.mlitApiKey } : {}),
+        ...(config.estatAppId ? { ESTAT_APP_ID: config.estatAppId } : {})
+      }
+    })

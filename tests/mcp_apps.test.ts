@@ -1,209 +1,122 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps';
+import { getUiCapability, EXTENSION_ID } from '@modelcontextprotocol/ext-apps/server';
 import { createServer } from '../src/server.js';
 import { getDashboardHtml } from '../src/resources/ui_dashboard.js';
 import {
-  CrossAnalyzeInput,
-  ForecastLandPriceTrendInput,
+  AnalyzeAreaInput,
+  ForecastMarketTrendInput,
   GenerateReportInput,
-  ScenarioWhatIfInput,
+  OpenMapDashboardInput,
 } from '../src/schemas.js';
 
-type RegisteredTool = {
-  _meta?: Record<string, unknown>;
-  annotations?: Record<string, unknown>;
-  outputSchema?: unknown;
-};
+let client: Client;
+let tools: Awaited<ReturnType<Client['listTools']>>['tools'];
 
-type RegisteredResource = {
-  metadata?: {
-    mimeType?: string;
-    _meta?: {
-      ui?: {
-        csp?: {
-          resourceDomains?: string[];
-          connectDomains?: string[];
-        };
-      };
-    };
-  };
-  readCallback?: (
-    uri: URL,
-    extra: unknown,
-  ) => Promise<{
-    contents: Array<{
+beforeAll(async () => {
+  const server = createServer('pro');
+  client = new Client(
+    { name: 'mcp-apps-test', version: '1.0.0' },
+    {
+      capabilities: {
+        extensions: {
+          [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] },
+        },
+      } as Record<string, unknown>,
+    },
+  );
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(st), client.connect(ct)]);
+  tools = (await client.listTools()).tools;
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+describe('MCP Apps integration', () => {
+  it('open_map_dashboard and widget tools declare ui.resourceUri metadata', () => {
+    for (const name of [
+      'open_map_dashboard',
+      'analyze_area',
+      'check_zoning',
+      'forecast_market_trend',
+      'optimize_portfolio',
+    ]) {
+      const tool = tools.find((t) => t.name === name);
+      expect(tool, `Tool "${name}" must be registered`).toBeDefined();
+      const meta = tool?._meta as Record<string, unknown> | undefined;
+      expect((meta?.ui as { resourceUri?: string })?.resourceUri).toBe(
+        'ui://japan-real-estate-intel/dashboard',
+      );
+      expect(tool?.annotations?.readOnlyHint).toBe(true);
+    }
+  });
+
+  it('getUiCapability helper detects MCP App client capabilities', () => {
+    expect(
+      getUiCapability({
+        extensions: { [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] } },
+      }),
+    ).toBeDefined();
+  });
+
+  it('unified dashboard HTML embeds official MCP Apps SDK bridge and excludes removed bloat', () => {
+    const html = getDashboardHtml();
+    expect(html).toContain('__mcpBridge');
+    expect(html).toContain('ui/initialize');
+    expect(html).toContain('2026-01-26');
+    expect(html).toContain('btn-analyze');
+    expect(html).toContain('btn-generate-report');
+    expect(html).toContain('mode-toggle-bar');
+    expect(html).toContain('price-triangle-panel');
+    expect(html).toContain('rei-widget-overlay-controls');
+    expect(html).toContain('CSVでダウンロード');
+    expect(html).toContain('画像(PNG)でダウンロード');
+
+    // Removed 3D/PWA/pro-nag artifacts must not remain
+    expect(html).not.toContain('PlateauView');
+    expect(html).not.toContain('demo-pro-key');
+    expect(html).not.toContain('/sw.js');
+    expect(html).not.toContain('<!-- JS_PLACEHOLDER -->');
+    expect(html).not.toContain('Dashboard not built');
+  });
+
+  it('dashboard UI resource specifies MCP App MIME type, domain, prefersBorder=false, and minimal CSP', async () => {
+    const res = await client.readResource({ uri: 'ui://japan-real-estate-intel/dashboard' });
+    const item = res.contents[0] as {
       uri: string;
       mimeType?: string;
       text?: string;
       _meta?: {
         ui?: {
-          csp?: {
-            resourceDomains?: string[];
-            connectDomains?: string[];
-          };
+          csp?: { resourceDomains?: string[]; connectDomains?: string[] };
+          domain?: string;
+          prefersBorder?: boolean;
         };
       };
-    }>;
-  }>;
-};
+    };
 
-function getPrivateRegistries() {
-  const server = createServer('pro');
-  return server as unknown as {
-    _registeredTools: Record<string, RegisteredTool>;
-    _registeredResources: Record<string, RegisteredResource>;
-  };
-}
-
-describe('MCP Apps integration', () => {
-  it('open_dashboard tool has modern and legacy MCP App resource metadata', () => {
-    const { _registeredTools: tools } = getPrivateRegistries();
-    const dashboard = tools.open_dashboard;
-
-    expect(dashboard).toBeDefined();
-    expect(dashboard.annotations?.readOnlyHint).toBe(true);
-    expect((dashboard._meta?.ui as { resourceUri?: string })?.resourceUri).toBe(
-      'ui://japan-real-estate-intel/dashboard',
-    );
-    expect(dashboard._meta?.['ui/resourceUri']).toBe('ui://japan-real-estate-intel/dashboard');
-    expect(dashboard._meta?.['openai/outputTemplate']).toBe(
-      'ui://japan-real-estate-intel/dashboard',
-    );
-    expect(dashboard.outputSchema).toBeDefined();
+    expect(item.mimeType).toBe(RESOURCE_MIME_TYPE);
+    expect(item._meta?.ui?.domain).toBe('https://realestate-mcp.jp');
+    expect(item._meta?.ui?.prefersBorder).toBe(false);
+    expect(item._meta?.ui?.csp?.resourceDomains).toContain('https://cyberjapandata.gsi.go.jp');
+    expect(item._meta?.ui?.csp?.resourceDomains).not.toContain('https://cdn.jsdelivr.net');
   });
 
-  it('quick_visual_summary is registered as ChatGPT render tool', () => {
-    const { _registeredTools: tools } = getPrivateRegistries();
-    const summary = tools.quick_visual_summary;
-
-    expect(summary).toBeDefined();
-    expect(summary.annotations?.readOnlyHint).toBe(true);
-    expect((summary._meta?.ui as { resourceUri?: string })?.resourceUri).toBe(
-      'ui://japan-real-estate-intel/dashboard',
-    );
-    expect(summary._meta?.['openai/outputTemplate']).toBe('ui://japan-real-estate-intel/dashboard');
-    expect(summary._meta?.['openai/toolInvocation/invoking']).toContain('ビジュアル要約');
-    expect(summary.outputSchema).toBeDefined();
-  });
-
-  it('audit_zoning_compliance is wired to the unified dashboard resource', () => {
-    const { _registeredTools: tools } = getPrivateRegistries();
-    const zoning = tools.audit_zoning_compliance;
-
-    expect(zoning).toBeDefined();
-    expect((zoning._meta?.ui as { resourceUri?: string })?.resourceUri).toBe(
-      'ui://japan-real-estate-intel/dashboard',
-    );
-  });
-
-  it('unified dashboard HTML embeds the official MCP Apps SDK bridge (via legacy shim)', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('__mcpBridge');
-    expect(html).toContain('ui/initialize');
-    expect(html).toContain('2026-01-26');
-  });
-
-  it('dashboard includes scenario panel', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('scenario-panel');
-    expect(html).toContain('scenario-select');
-    expect(html).toContain('scenario-result');
-  });
-
-  it('dashboard includes action buttons', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('btn-analyze');
-    expect(html).toContain('btn-generate-report');
-    expect(html).toContain('btn-portfolio');
-    expect(html).toContain('rei-chat-action');
-    expect(html).toContain('copy-chat-summary-btn');
-    expect(html).toContain('copy-snapshot-svg-btn');
-    expect(html).toContain('leveraged-cashflow-panel');
-    expect(html).toContain('cashflow-tsv-copy-btn');
-    expect(html).toContain('cashflow-chat-btn');
-    expect(html).toContain('cashflow-disclaimer');
-  });
-
-  it('dashboard HTML has no unfilled build placeholders inside the bundle', () => {
-    const html = getDashboardHtml();
-    expect(html).not.toContain('<!-- JS_PLACEHOLDER -->');
-    expect(html).not.toContain('<!-- CSS_PLACEHOLDER -->');
-    expect(html).not.toContain('Dashboard not built');
-  });
-
-  it('bridge implements postMessage protocol', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('postMessage(');
-    expect(html).toContain('ui/notifications/initialized');
-    expect(html).toContain('ui/notifications/tool-result');
-    expect(html).toContain('tools/call');
-    expect(html).toContain('ui/update-model-context');
-    expect(html).toContain('ui/message');
-    expect(html).not.toContain('modelContext:');
-  });
-
-  it('bridge sets correct protocol version', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('2026-01-26');
-  });
-
-  it('registered dashboard resource uses MCP App MIME type and a minimal, bundled-asset CSP', async () => {
-    const { _registeredResources: resources } = getPrivateRegistries();
-    const dashboard = resources['ui://japan-real-estate-intel/dashboard'];
-
-    expect(dashboard).toBeDefined();
-    expect(resources['ui://japan-real-estate-intel/dashboard-3d']).toBeUndefined();
-    expect(dashboard.metadata?.mimeType).toBe(RESOURCE_MIME_TYPE);
-    expect(dashboard.metadata?._meta?.ui?.csp?.resourceDomains).toContain(
-      'https://*.basemaps.cartocdn.com',
-    );
-    // Leaflet/Three.js are bundled locally now, so the CDN used to be
-    // required for the 3D viewer must no longer appear in the CSP.
-    expect(dashboard.metadata?._meta?.ui?.csp?.resourceDomains).not.toContain(
-      'https://cdn.jsdelivr.net',
-    );
-
-    const read = await dashboard.readCallback?.(
-      new URL('ui://japan-real-estate-intel/dashboard'),
-      {},
-    );
-
-    expect(read?.contents[0].mimeType).toBe(RESOURCE_MIME_TYPE);
-    expect(read?.contents[0]._meta?.ui?.csp?.resourceDomains).toContain(
-      'https://*.basemaps.cartocdn.com',
-    );
-  });
-
-  it('widget cards expose a CSV/PNG export toolbar (client-side, no new CSP domain)', () => {
-    const html = getDashboardHtml();
-    expect(html).toContain('rei-widget-overlay-controls');
-    expect(html).toContain('CSVでダウンロード');
-    expect(html).toContain('画像(PNG)でダウンロード');
-  });
-
-  it('export toolbar does not require any new external domain in the dashboard CSP', () => {
-    // html-to-image rasterizes the DOM entirely client-side; CSV export only
-    // touches structuredContent already in memory. Neither should have added
-    // a new resourceDomains/connectDomains entry.
-    const { _registeredResources: resources } = getPrivateRegistries();
-    const dashboard = resources['ui://japan-real-estate-intel/dashboard'];
-    const csp = dashboard.metadata?._meta?.ui?.csp;
-    expect(csp?.resourceDomains ?? []).not.toContain('html-to-image');
-    for (const domain of [...(csp?.resourceDomains ?? []), ...(csp?.connectDomains ?? [])]) {
-      expect(domain).not.toMatch(/html-to-image|htmltoimage/i);
-    }
-  });
-
-  it('dashboard action payloads are valid tool inputs', () => {
-    CrossAnalyzeInput.parse({
+  it('dashboard action payloads validate against current Zod input schemas', () => {
+    AnalyzeAreaInput.parse({
       prefecture: 'aichi',
       area: '名古屋市中区',
+      focus: 'balanced',
       propertyType: 'residential',
-      timeRange: '3y',
-      includeRisk: true,
-      includeHumanFlow: true,
-      includeEducation: false,
-      includeCorporate: false,
+    });
+
+    OpenMapDashboardInput.parse({
+      prefecture: 'aichi',
+      area: '名古屋市中区',
+      layer: 'land_price',
     });
 
     GenerateReportInput.parse({
@@ -214,22 +127,10 @@ describe('MCP Apps integration', () => {
       format: 'markdown',
     });
 
-    ForecastLandPriceTrendInput.parse({
+    ForecastMarketTrendInput.parse({
       prefecture: 'aichi',
       city: '名古屋市中区',
-      landUse: 'all',
       horizon: '5y',
-      method: 'linear',
-      includeMarkdown: true,
-    });
-
-    ScenarioWhatIfInput.parse({
-      prefecture: 'aichi',
-      city: '名古屋市中区',
-      scenario: 'new_station',
-      scale: 'medium',
-      horizon: '5y',
-      includeMarkdown: true,
     });
   });
 });

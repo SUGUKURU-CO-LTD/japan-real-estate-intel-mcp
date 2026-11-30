@@ -4,7 +4,7 @@
  * All HTTP calls are mocked with vi.stubGlobal('fetch', ...) so no real
  * network requests are made. API keys are not required to run these tests.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { MlitClient, transactionsToCsv, landPriceToCsv } from '../src/api-client/mlit.js';
 import { EstatClient, populationToCsv } from '../src/api-client/estat.js';
 import type { MlitApiResponse, EstatApiResponse } from '../src/api-client/types.js';

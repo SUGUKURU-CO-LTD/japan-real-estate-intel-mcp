@@ -30,53 +30,47 @@ Japan Real Estate Intel MCP を Claude Desktop で使う手順です。
 
 1. Claude Desktop を開く
 2. チャット欄の左下にハンマーアイコン (ツール) が表示される
-3. クリックして `cross_analyze_real_estate_market` 等のツール一覧が見えれば成功
+3. クリックして `analyze_area`・`discover_opportunities` など16ツールが見えれば成功
 
 ## 体験シナリオ
 
-### シナリオ 1: 投資機会の発見
+### シナリオ 1: 投資機会の発見（Free）
 
 ```
 愛知県の不動産投資機会を探して。
 Opportunity Radar で上位5件を教えて。
 ```
 
-Claude が `discover_opportunities` を呼び、ダッシュボードが iframe 内に表示されます。
-カード上の「深掘り」ボタンをクリックすると、`cross_analyze_real_estate_market` が自動実行されます。
+Claude が `discover_opportunities` を呼び、チャット内にインライン分析カード（MCP Apps ウィジェット）が表示されます。
+カード上の「🗺️ 地図で開く」や「💬 この結果を深掘り」をクリックすると、2D地図表示や `analyze_area` への深掘りが進みます。
 
-### シナリオ 2: 店舗出店の適地評価
-
-```
-東京都で飲食店の出店に最適なエリアを分析して。
-新宿区と渋谷区を比較して。
-```
-
-Claude が `evaluate_store_location` → `compare_prefectures` を順に呼び出します。
-地図上のピンをクリックすると「深掘り」「AIに質問」ボタンが表示されます。
-
-### シナリオ 3: 災害リスク付きレポート生成
+### シナリオ 2: 店舗出店の適地評価・都道府県比較（Pro）
 
 ```
-名古屋市中区の不動産レポートをPDFで作って。
-災害リスクとリニアの影響も含めて。
+名古屋市中村区でカフェ出店の適地を評価して。
+あわせて東京都と大阪府の投資スコアも比較して。
 ```
 
-Claude が `generate_area_report` を呼び出します。
-画面上部にプログレスバーが表示され (1/6 クロス分析中… → 6/6 PDF完了)、
-完了後に PDF データが返されます。
+Claude が `evaluate_store_location` → `compare_prefectures` を順に呼び出します（Pro ツール実行時は `X-License-Key` 設定時のみ解除）。
 
-## ダッシュボード操作
+### シナリオ 3: 災害リスク付き PDF レポート生成（Pro）
 
-ダッシュボード内での操作は AI に自動伝達されます:
+```
+名古屋市中区の不動産レポートを PDF で作って。
+```
 
-| 操作 | AI への伝達 |
-|---|---|
-| 都道府県を切り替え | `updateContext` で AI が把握 |
-| 市区町村をクリック | `updateContext` で AI が把握 |
-| レイヤーを変更 | `updateContext` で AI が把握 |
-| 「深掘り」ボタン | `drill_down_local_analysis` が実行される |
-| 「AIに質問」ボタン | AI チャットにメッセージが送信される |
-| Opportunity カードのアクション | 対応ツールが実行される |
+Claude が `generate_area_report`（`format: "pdf"`）を呼び出し、ダウンロード可能な `resource_link`（PDF）を返します。
+
+## インラインウィジェット・2D地図操作
+
+MCP Apps UI 内での操作はホストアプリ（Claude）と連動します:
+
+| 操作 | 動作 |
+|------|------|
+| 「⬇️ CSV」「🖼️ PNG」ボタン | ツール結果カードの CSV / PNG 画像をダウンロード（`app.downloadFile`） |
+| 「🗺️ 地図で開く」ボタン | 軽量インラインカードから Leaflet 2D 地図画面へ展開 |
+| 「💬 この結果を深掘り」ボタン | 分析結果の要約を添えてチャットに深掘り質問を送信（`app.sendMessage`） |
+| 地図上の都道府県・エリア選択 | `updateModelContext` により AI が現在見ている地域を把握 |
 
 ## ローカル開発での接続 (stdio)
 

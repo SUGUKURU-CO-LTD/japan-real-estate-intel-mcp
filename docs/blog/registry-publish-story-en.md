@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archive Notice (v6.15.x):** Published when the server shipped 33 tools prior to the v8.0.0 consolidation to 16 focused tools and inline-first MCP Apps widgets. See [README.md](../../README.md) for the current v8.0.0 release.
+
 # Beyond MLIT API wrappers: publishing a 33-tool Japanese real estate MCP to the official Registry
 
 **Repo:** https://github.com/sugukurukabe/japan-real-estate-intel-mcp  

@@ -2,30 +2,33 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.sugukurukabe/japan-real-estate-intel-mcp",
   "title": "Japan Real Estate Intel",
-  "description": "Japan real estate intelligence: land price, risk, foot traffic, renovation. 10 prefectures.",
-  "version": "8.0.0",
+  "description": "Japan real estate intelligence across 10 prefectures: area scores, hazard risk, trends, cashflow.",
+  "version": "8.1.1",
   "websiteUrl": "https://realestate-mcp.jp/dashboard.html",
   "repository": {
-    "url": "https://github.com/sugukurukabe/japan-real-estate-intel-mcp",
+    "url": "https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp",
     "source": "github"
   },
-  "iconUrl": "https://realestate-mcp.jp/assets/logo.svg",
-  "privacyPolicyUrl": "https://realestate-mcp.jp/privacy-policy.html",
-  "termsOfServiceUrl": "https://realestate-mcp.jp/terms.html",
-  "contactEmail": "info@sugu-kuru.co.jp",
+  "icons": [
+    {
+      "src": "https://realestate-mcp.jp/assets/logo.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@sugukuru/japan-real-estate-intel-mcp",
-      "version": "8.0.0",
+      "version": "8.1.1",
       "transport": {
         "type": "stdio"
       },
       "runtimeHint": "npx",
       "environmentVariables": [
         {
-          "name": "API_KEY",
-          "description": "API key for HTTP mode authentication (optional for stdio)",
+          "name": "GOOGLE_GENAI_API_KEY",
+          "description": "Optional Google Gemini API key for AI area narrative summaries",
           "isRequired": false
         },
         {
@@ -47,44 +50,29 @@
       "url": "https://realestate-mcp.jp/mcp"
     }
   ],
-  "tools": [
-    "cross_analyze_real_estate_market",
-    "assess_property_risk",
-    "assess_family_friendly_score",
-    "predict_corporate_demand",
-    "generate_area_report",
-    "open_dashboard",
-    "compare_prefectures",
-    "drill_down_local_analysis",
-    "evaluate_store_location",
-    "simulate_landscape_impact",
-    "forecast_land_price_trend",
-    "scenario_what_if",
-    "portfolio_optimizer",
-    "simulate_aichi_future",
-    "discover_opportunities",
-    "analyze_renovation_yield",
-    "get_future_timeline",
-    "get_chochou_profile",
-    "recommend_renovation_targets",
-    "generate_contract_support_package",
-    "assess_contract_risk",
-    "composite_value_score",
-    "get_zoning_info",
-    "get_vacancy_stats",
-    "get_population_outlook",
-    "get_real_estate_macro_snapshot",
-    "detect_arbitrage_signals",
-    "quick_visual_summary",
-    "review_purchase_recommendation",
-    "simulate_leveraged_cashflow",
-    "search",
-    "fetch",
-    "search_area_candidates",
-    "assess_exterior_visuals",
-    "analyze_commute_accessibility",
-    "optimize_portfolio_allocation",
-    "audit_zoning_compliance",
-    "forecast_demographic_shift"
-  ]
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "privacyPolicyUrl": "https://realestate-mcp.jp/privacy-policy.html",
+      "termsOfServiceUrl": "https://realestate-mcp.jp/terms.html",
+      "contactEmail": "info@sugu-kuru.co.jp",
+      "tools": [
+        "search",
+        "fetch",
+        "analyze_area",
+        "assess_property_risk",
+        "generate_area_report",
+        "open_map_dashboard",
+        "compare_prefectures",
+        "evaluate_store_location",
+        "forecast_market_trend",
+        "optimize_portfolio",
+        "check_zoning",
+        "discover_opportunities",
+        "get_real_estate_macro_snapshot",
+        "detect_arbitrage_signals",
+        "review_purchase_recommendation",
+        "simulate_leveraged_cashflow"
+      ]
+    }
+  }
 }

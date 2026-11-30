@@ -155,8 +155,21 @@ export async function markdownToPdfBase64(
         doc.moveDown(0.1);
       } else if (line.trim() === '') {
         doc.moveDown(0.25);
+      } else if (/^\|[\s\-:|]+\|$/.test(line.trim())) {
+        // Markdown table separator row — skip divider line
       } else if (line.startsWith('|')) {
-        // Skip raw Markdown table rows
+        const cells = line
+          .split('|')
+          .slice(1, -1)
+          .map((c) => c.replace(/\*\*(.+?)\*\*/g, '$1').trim())
+          .filter((c) => c.length > 0);
+        if (cells.length > 0) {
+          doc
+            .fontSize(9.5)
+            .font(F_REG)
+            .fillColor(TEXT)
+            .text(cells.join('  |  '), { width: PAGE_W });
+        }
       } else {
         const clean = line
           .replace(/\*\*(.+?)\*\*/g, '$1')

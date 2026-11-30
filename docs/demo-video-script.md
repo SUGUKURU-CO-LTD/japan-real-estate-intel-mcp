@@ -37,12 +37,12 @@ discover_opportunities で愛知県の investment 向けエリアを探して、
 
 ---
 
-## 1:30–2:15 デモ2 — 名古屋タイムライン（Free）
+## 1:30–2:15 デモ2 — エリア総合分析 × 将来予測（Free）
 
 **プロンプト:**
 
 ```
-get_future_timeline を ward=中区 で実行し、今後5年のインフラ・地価への影響を3行で要約して。
+analyze_area と forecast_market_trend を名古屋市中区・horizon=5y で実行し、今後5年の地価CAGRと人口推移・5軸スコアを3行で要約して。
 ```
 
 ---
@@ -52,7 +52,7 @@ get_future_timeline を ward=中区 で実行し、今後5年のインフラ・�
 **プロンプト:**
 
 ```
-detect_arbitrage_signals を prefecture=aichi で実行し、discount シグナルがある市区町村を教えて。
+detect_arbitrage_signals を prefecture=愛知県 で実行し、discount シグナルがある市区町村を教えて。
 ```
 
 ---
@@ -62,7 +62,7 @@ detect_arbitrage_signals を prefecture=aichi で実行し、discount シグナ�
 - ダッシュボードに戻す
 - 表示: `npx @sugukuru/japan-real-estate-intel-mcp`
 - リンク: GitHub · Registry 検索 · [agent-quickstart.md](./agent-quickstart.md)
-- **Pro 機能（PDF・契約）は別プラン** とテロップ
+- **Pro 機能（PDFレポート・購入審査・比較Excel等6ツール）は別プラン** とテロップ
 
 ---
 

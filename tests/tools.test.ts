@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { crossAnalyze } from '../src/tools/cross_analyze_real_estate_market.js';
+import { crossAnalyze } from '../src/analysis/cross_analyze.js';
 import { assessPropertyRisk } from '../src/tools/assess_property_risk.js';
 import { generateAreaReport } from '../src/tools/generate_area_report.js';
-import { openDashboard } from '../src/tools/open_dashboard.js';
+import { openMapDashboard } from '../src/tools/open_map_dashboard.js';
 
 describe('crossAnalyze (Aichi)', () => {
   it('returns a valid result for 名古屋市中村区', () => {
@@ -132,39 +132,20 @@ describe('generateAreaReport (Aichi)', () => {
   });
 });
 
-describe('openDashboard', () => {
+describe('openMapDashboard', () => {
   it('returns defaults for empty input', () => {
-    const result = openDashboard({});
-    expect(result.area).toBe('愛知県全体');
+    const result = openMapDashboard({ layer: 'land_price' });
+    expect(result.area).toBe('名古屋市中区');
     expect(result.layer).toBe('land_price');
-    expect(result.prefecture).toBe('aichi');
+    expect(result.prefKey).toBe('aichi');
     expect(result.attribution).toBeTruthy();
   });
 
   it('passes through specified area with prefecture', () => {
-    const result = openDashboard({ prefecture: '東京都', area: '世田谷区', layer: 'flood_risk' });
+    const result = openMapDashboard({ prefecture: '東京都', area: '世田谷区', layer: 'flood_risk' });
     expect(result.area).toBe('世田谷区');
     expect(result.layer).toBe('flood_risk');
-    expect(result.prefecture).toBe('tokyo');
-  });
-
-  it('store mode defaults to human_flow layer', () => {
-    const result = openDashboard({ initialMode: 'store' });
-    expect(result.layer).toBe('human_flow');
-    expect(result.initialMode).toBe('store');
-    expect(result.dashboardUrl).toBe('dashboard.html?mode=store');
-  });
-
-  it('investment mode keeps default land_price layer', () => {
-    const result = openDashboard({ initialMode: 'investment' });
-    expect(result.layer).toBe('land_price');
-    expect(result.initialMode).toBe('investment');
-    expect(result.dashboardUrl).toBe('dashboard.html?mode=investment');
-  });
-
-  it('dashboardUrl has no mode param when initialMode not specified', () => {
-    const result = openDashboard({});
-    expect(result.dashboardUrl).toBe('dashboard.html');
-    expect(result.initialMode).toBeUndefined();
+    expect(result.prefKey).toBe('tokyo');
+    expect(result.center.lat).toBeGreaterThan(35);
   });
 });

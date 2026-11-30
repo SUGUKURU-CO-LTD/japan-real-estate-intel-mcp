@@ -1,62 +1,45 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { createServer } from '../src/server.js';
-import { CompositeValueScoreInput } from '../src/schemas.js';
+import { AnalyzeAreaInput } from '../src/schemas.js';
 
-describe('composite_value_score UI integration', () => {
-  it('tool composite_value_score is registered', () => {
-    const server = createServer();
-    const tools = (
-      server as unknown as {
-        _registeredTools: Map<string, unknown> | Record<string, unknown>;
-      }
-    )._registeredTools;
+let client: Client;
 
-    const keys = tools instanceof Map ? [...tools.keys()] : Object.keys(tools);
-    expect(keys).toContain('composite_value_score');
+beforeAll(async () => {
+  const server = createServer('enterprise');
+  client = new Client({ name: 'composite-ui-test', version: '1.0.0' });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(st), client.connect(ct)]);
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+describe('analyze_area & composite score UI integration', () => {
+  it('tool analyze_area is registered', async () => {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toContain('analyze_area');
   });
 
-  it('prompt composite_value_report is registered', () => {
-    const server = createServer();
-    const prompts = (
-      server as unknown as {
-        _registeredPrompts: Map<string, unknown> | Record<string, unknown>;
-      }
-    )._registeredPrompts;
-
-    const keys = prompts instanceof Map ? [...prompts.keys()] : Object.keys(prompts ?? {});
-    expect(keys).toContain('composite_value_report');
+  it('prompt investment_report and quick_start_examples are registered', async () => {
+    const { prompts } = await client.listPrompts();
+    const names = prompts.map((p) => p.name);
+    expect(names).toContain('investment_report');
+    expect(names).toContain('quick_start_examples');
   });
 
-  it('schema accepts valid input', () => {
-    const result = CompositeValueScoreInput.safeParse({
-      prefecture: '愛知県',
-      area: '名古屋市中区',
-      horizon: '3y',
-      includeNarrative: true,
-      includeMarkdown: true,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it('schema applies defaults', () => {
-    const result = CompositeValueScoreInput.parse({
+  it('AnalyzeAreaInput schema accepts valid input and applies defaults', () => {
+    const parsed = AnalyzeAreaInput.parse({
       area: '名古屋市中区',
     });
-    expect(result.prefecture).toBe('愛知県');
-    expect(result.horizon).toBe('3y');
-    expect(result.includeNarrative).toBe(true);
-    expect(result.includeMarkdown).toBe(true);
+    expect(parsed.prefecture).toBe('愛知県');
+    expect(parsed.focus).toBe('balanced');
+    expect(parsed.propertyType).toBe('mixed');
+    expect(parsed.output_mode).toBe('compact');
   });
 
-  it('schema rejects invalid horizon', () => {
-    const result = CompositeValueScoreInput.safeParse({
-      area: '名古屋市中区',
-      horizon: '10y',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('computeCompositeValueScore includes rosenka citation in axes (v6.15.0)', async () => {
+  it('computeCompositeValueScore includes rosenka citation in axes', async () => {
     const { computeCompositeValueScore } = await import('../src/analysis/composite_value.js');
     const result = computeCompositeValueScore('aichi', '名古屋市中区');
     const landAxis = result.axes.find((a) => a.axis === 'landPrice');

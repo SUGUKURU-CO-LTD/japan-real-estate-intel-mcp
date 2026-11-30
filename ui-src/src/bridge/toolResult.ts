@@ -1,22 +1,36 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/client';
 
 /**
  * ツール結果(content/structuredContent)をダッシュボードが消費しやすい単一オブジェクトに正規化する。
- * Normalizes a tool result (content/structuredContent) into a single object the dashboard can consume.
- * Menormalkan hasil tool (content/structuredContent) menjadi satu objek yang mudah dikonsumsi dashboard.
+ * `isError: true` の場合はエラーメッセージを取り出し明示的なエラーオブジェクトを返す。
  */
-export function mergeToolResult(result: CallToolResult | undefined | null): Record<string, unknown> | null {
+export function mergeToolResult(
+  result: CallToolResult | undefined | null,
+): Record<string, unknown> | null {
   if (!result) return null;
   const structured = result.structuredContent;
   const content = result.content;
   let textPart: string | null = null;
   if (Array.isArray(content)) {
     for (const block of content) {
-      if (block && typeof block === 'object' && 'type' in block && block.type === 'text' && 'text' in block) {
-        textPart = (block as { text: string }).text;
+      if (
+        block &&
+        typeof block === 'object' &&
+        'type' in block &&
+        block.type === 'text' &&
+        'text' in block
+      ) {
+        textPart = String((block as { text: unknown }).text);
         break;
       }
     }
+  }
+
+  if (result.isError) {
+    return {
+      __isError: true,
+      errorMessage: textPart ?? 'ツールの実行中にエラーが発生しました。',
+    };
   }
 
   const merged: Record<string, unknown> = {};

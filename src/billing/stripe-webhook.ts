@@ -11,6 +11,7 @@
  * - LICENSE_PRIVATE_KEY_PEM: ECDSA private key for license signing
  */
 import type { Request, Response, Router } from 'express';
+import type Stripe from 'stripe';
 import { moduleLogger } from '../logger.js';
 import { generateSignedLicenseKey } from '../auth/generate-license.js';
 import { issueLicense, revokeLicensesByCustomer } from './license-store.js';
@@ -47,13 +48,13 @@ export function registerStripeWebhookRoutes(router: Router): void {
   }
 
   // Lazy-load Stripe to avoid import errors when not configured
-  let stripeInstance: import('stripe').default | null = null;
+  let stripeInstance: Stripe | null = null;
 
-  async function getStripe(): Promise<import('stripe').default> {
+  async function getStripe(): Promise<Stripe> {
     if (stripeInstance) return stripeInstance;
-    const { default: Stripe } = await import('stripe');
-    stripeInstance = new Stripe(secretKey!);
-    return stripeInstance as any;
+    const { default: StripeCtor } = await import('stripe');
+    stripeInstance = new StripeCtor(secretKey!);
+    return stripeInstance;
   }
 
   router.post('/stripe/webhook', async (req: Request, res: Response): Promise<void> => {
@@ -65,7 +66,7 @@ export function registerStripeWebhookRoutes(router: Router): void {
       return;
     }
 
-    let event: import('stripe').Stripe.Event;
+    let event: Stripe.Event;
 
     try {
       const stripe = await getStripe();
@@ -110,9 +111,9 @@ export function registerStripeWebhookRoutes(router: Router): void {
  * Handles checkout.session.completed — generates and stores a license key.
  */
 async function handleCheckoutCompleted(
-  event: import('stripe').Stripe.Event,
+  event: Stripe.Event,
 ): Promise<void> {
-  const session = event.data.object as import('stripe').Stripe.Checkout.Session;
+  const session = event.data.object as Stripe.Checkout.Session;
 
   const email = session.customer_details?.email ?? session.customer_email;
   const clientName =
@@ -164,9 +165,9 @@ async function handleCheckoutCompleted(
  * Handles customer.subscription.deleted — revokes all active licenses.
  */
 async function handleSubscriptionDeleted(
-  event: import('stripe').Stripe.Event,
+  event: Stripe.Event,
 ): Promise<void> {
-  const subscription = event.data.object as import('stripe').Stripe.Subscription;
+  const subscription = event.data.object as Stripe.Subscription;
   const customerId =
     typeof subscription.customer === 'string'
       ? subscription.customer

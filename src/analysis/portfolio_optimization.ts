@@ -1,6 +1,7 @@
 import { moduleLogger } from '../logger.js';
 import type { OptimizePortfolioInput, OptimizePortfolioOutput, PortfolioAnalysisItem } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
+import { resolvePrefecture } from '../prefecture/resolver.js';
 
 const log = moduleLogger('portfolio_optimization');
 
@@ -20,7 +21,8 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
       : 0;
 
     // Load hazard risk and land prices from local loader
-    const loader = getLoader(prop.prefecture);
+    const prefKey = resolvePrefecture(prop.prefecture);
+    const loader = getLoader(prefKey);
     let hazardRiskScore = 30; // Default fallback
     let landPriceTrendCagr = 1.2; // Default fallback
 
@@ -77,7 +79,7 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
 
   // Compute diversification score
   // Based on entropy of prefecture and propertyType distributions
-  const prefCount = new Set(input.properties.map(p => p.prefecture)).size;
+  const prefCount = new Set(input.properties.map(p => resolvePrefecture(p.prefecture))).size;
   const typeCount = new Set(input.properties.map(p => p.propertyType)).size;
   const diversificationScore = Math.min(100, Math.round((prefCount / 3) * 50 + (typeCount / 3) * 50));
 
@@ -92,7 +94,6 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
   }
 
   const markdownReport = `# ポートフォリオ統合リスク・リターン最適化レポート
-\`Premium Mode: Pro/Enterprise Tier Activated\`
 
 ---
 

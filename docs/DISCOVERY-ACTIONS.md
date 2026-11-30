@@ -1,6 +1,6 @@
-# 認知拡大 — あなたが15分でやること（高優先）
+# 認知拡大 — 提出アクションガイド（v8.1.0）
 
-リポジトリ側の準備は完了。以下は **ログインが必要** な手動作業です。
+リポジトリ側の技術・審査準備は完了（全手順の統合コピペシートは [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md)）。以下は **アカウントログインが必要** な手動提出作業です。
 
 ## 今すぐ（15分）
 
@@ -10,10 +10,12 @@
 
 | # | サイト | 作業 | コピー元 |
 |---|--------|------|----------|
-| 1 | [Glama](https://glama.ai/mcp/servers) | Submit + **`Dockerfile.glama`** | [external-listing-copy.md](./external-listing-copy.md#glama-手順) |
-| 2 | [Smithery](https://smithery.ai) | Login → Publish | 同上 |
+| 1 | [Glama](https://glama.ai/mcp/servers) | Submit (`glama.json` + **`Dockerfile.glama`**) | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#2-glamaai) |
+| 2 | [Smithery](https://smithery.ai) | Login → Publish (`smithery.yaml`) | 同上 |
 | 3 | [mcp.so/submit](https://mcp.so/submit) | フォーム送信 | 同上 |
-| — | awesome-mcp #6630 | Glama 通過後バッジ追記 | 同上「推奨順序」 |
+| 4 | Claude Connectors | Team/Enterprise 管理画面から提出 | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#3-claude-connectors-directoryanthropic) |
+| 5 | OpenAI Apps | Platform App Management から提出 | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#4-openai-apps-directory--chatgpt-apps) |
+| — | awesome-mcp #6630 | Glama 通過後バッジ追記 | [external-listing-copy.md](./external-listing-copy.md#推奨順序awesome-mcp-pr-対策) |
 
 完了したら [listing-checklist.md](./listing-checklist.md) の `[ ]` を `[x]` に。
 
@@ -21,33 +23,22 @@
 
 | # | 作業 | ファイル |
 |---|------|----------|
-| 4 | X / LinkedIn に投稿 | [release-announcement-v6.15.1.md](./release-announcement-v6.15.1.md) |
-| 5 | 技術記事（note / Zenn / Dev.to） | [blog/registry-publish-story-ja.md](./blog/registry-publish-story-ja.md) または [EN](./blog/registry-publish-story-en.md) |
-| 6 | Show HN（英記事の同日） | 同上 EN |
-| 7 | GitHub Profile README | [github-profile-readme.md](./github-profile-readme.md) |
+| 6 | X / LinkedIn に投稿 | [releases/v8.1.0.md](./releases/v8.1.0.md) |
+| 7 | 技術記事（note / Zenn / Dev.to） | [blog/registry-publish-story-ja.md](./blog/registry-publish-story-ja.md) または [EN](./blog/registry-publish-story-en.md) |
+| 8 | Show HN（英記事の同日） | 同上 EN |
+| 9 | GitHub Profile README | [github-profile-readme.md](./github-profile-readme.md) |
 
-## プレゼン（名古屋）
-
-| # | 作業 | ファイル |
-|---|------|----------|
-| 8 | **Free 3本だけ**デモ | [free-demo-prompts.md](./free-demo-prompts.md) |
-| 9 | フォローPDF配布 | [nagoya-pitch-followup.md](./nagoya-pitch-followup.md) |
-
-## Phase 2（信頼・Proデモ）
+## プレゼン（名古屋・汎用デモ）
 
 | # | 作業 | ファイル |
 |---|------|----------|
-| 10 | 匿名事例の許可メール | [customer-stories.md](./customer-stories.md) |
-| 11 | Pro 社内デモ | [pro-demo-setup.md](./pro-demo-setup.md) |
-| 12 | MLIT 系 MCP 作者へ共演メール | [partner-outreach-template.md](./partner-outreach-template.md) |
-| 13 | OpenAI Apps（組織認証後） | [openai-apps-submission.md](./openai-apps-submission.md) |
+| 10 | **Free 3本だけ**デモ | [free-demo-prompts.md](./free-demo-prompts.md) |
+| 11 | 事業者向けシナリオ | [nagoya-dealer-pitch-scenarios.md](./nagoya-dealer-pitch-scenarios.md) |
 
-## 済み（リポジトリ側）
+## 済み（リポジトリ側・v8.1.0）
 
-- MCP Registry 掲載（`io.github.sugukurukabe/japan-real-estate-intel-mcp`）
-- awesome-mcp PR [#6630](https://github.com/punkpeye/awesome-mcp-servers/pull/6630) + フォローコメント
-- README「Try in 60 seconds」+ Free デモガード + データ鮮度表
-- npm 6.15.2（publish 後）
-- `Dockerfile.glama` + Glama-first 掲載手順
-- タグ `v6.15.2` push 済み — **npm/Registry は Secrets 未設定ならスキップ** → [publish-secrets-setup.md](./publish-secrets-setup.md)
-- Free 月間ツール上限（`src/tier-usage.ts`、既定 50 回/月 UTC）
+- MCP Registry 掲載（`io.github.sugukurukabe/japan-real-estate-intel-mcp`、`server.json` 2025-12-11 schema）
+- awesome-mcp PR [#6630](https://github.com/punkpeye/awesome-mcp-servers/pull/6630)
+- `glama.json` + `smithery.yaml` + `Dockerfile.glama`（UI/アセット同梱）
+- 厳選16ツール（Free 10 / Pro 6）・MCP Apps インラインウィジェット・国土地理院 2D 地図
+- ゼロ脆弱性 OpenXML (`.xlsx`) ライター・CSP 準拠法的ページ・最新スクリーンショット 4 枚

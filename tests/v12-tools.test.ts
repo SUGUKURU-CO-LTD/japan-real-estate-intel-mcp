@@ -1,111 +1,63 @@
 import { describe, it, expect } from 'vitest';
-import { assessFamilyFriendlyScore } from '../src/tools/assess_family_friendly_score.js';
-import { predictCorporateDemand } from '../src/tools/predict_corporate_demand.js';
-import {
-  FamilyFriendlyInput,
-  FamilyFriendlyOutput,
-  CorporateDemandInput,
-  CorporateDemandOutput,
-} from '../src/schemas.js';
+import { computeFamilyFriendlyScore } from '../src/analysis/family_friendly.js';
+import { computeCorporateDemand } from '../src/analysis/corporate_demand.js';
+import { analyzeArea } from '../src/tools/analyze_area.js';
+import { getLoader } from '../src/data-loaders/index.js';
 
-describe('assess_family_friendly_score (Aichi)', () => {
-  it('returns high score for education-strong area', () => {
-    const result = assessFamilyFriendlyScore({
-      prefecture: '愛知県',
-      area: '名古屋市千種区',
-      childAge: 'all',
-    });
+describe('family-friendly & corporate demand analysis (Aichi)', () => {
+  it('computeFamilyFriendlyScore returns high score for education-strong area (名古屋市千種区)', () => {
+    const loader = getLoader('aichi');
+    const schools = loader.getSchoolDistricts().filter((r) => r.city.includes('千種区'));
+    const crime = loader.getCrimeStats().find((r) => r.city.includes('千種区'));
+    const pop = loader.getPopulation().find((r) => r.city.includes('千種区'));
+    const result = computeFamilyFriendlyScore(schools, crime, pop, 25, 250000, '名古屋市千種区');
 
     expect(result.overallScore).toBeGreaterThan(50);
-    expect(result.schoolDistrict.educationScore).toBeGreaterThanOrEqual(0);
-    expect(result.safety.crimeScore).toBeGreaterThanOrEqual(0);
-    expect(result.keyInsights.length).toBeGreaterThan(0);
+    expect(result.educationScore).toBeGreaterThanOrEqual(0);
+    expect(result.safetyScore).toBeGreaterThanOrEqual(0);
+    expect(result.insights.length).toBeGreaterThan(0);
     expect(result.recommendations.length).toBeGreaterThan(0);
-
-    FamilyFriendlyOutput.parse(result);
   });
 
-  it('returns lower score for lower-education area', () => {
-    const highResult = assessFamilyFriendlyScore({
-      prefecture: '愛知県',
-      area: '名古屋市千種区',
-      childAge: 'all',
-    });
-    const lowResult = assessFamilyFriendlyScore({
-      prefecture: '愛知県',
-      area: '名古屋市港区',
-      childAge: 'all',
-    });
+  it('computeFamilyFriendlyScore scores lower for lower-education area', () => {
+    const loader = getLoader('aichi');
+    const highSchools = loader.getSchoolDistricts().filter((r) => r.city.includes('千種区'));
+    const lowSchools = loader.getSchoolDistricts().filter((r) => r.city.includes('港区'));
+    const highResult = computeFamilyFriendlyScore(highSchools, undefined, undefined, 25, 250000, '名古屋市千種区');
+    const lowResult = computeFamilyFriendlyScore(lowSchools, undefined, undefined, 60, 150000, '名古屋市港区');
 
-    expect(highResult.schoolDistrict.educationScore).toBeGreaterThan(
-      lowResult.schoolDistrict.educationScore,
-    );
+    expect(highResult.educationScore).toBeGreaterThan(lowResult.educationScore);
   });
 
-  it('handles unknown area', () => {
-    const result = assessFamilyFriendlyScore({
-      prefecture: '愛知県',
-      area: '存在しない市',
-      childAge: 'elementary',
-    });
+  it('computeCorporateDemand returns high demand for 名古屋市中区', () => {
+    const loader = getLoader('aichi');
+    const corps = loader.getCorporateLocations().filter((r) => r.city.includes('中区'));
+    const flow = loader.getHumanFlow().filter((r) => r.city.includes('中区'));
+    const result = computeCorporateDemand(corps, flow, 'office', '名古屋市中区');
 
-    expect(result.overallScore).toBeGreaterThanOrEqual(0);
-    expect(result.schoolDistrict.elementarySchool).toBe('不明');
-  });
-
-  it('validates input schema', () => {
-    const input = FamilyFriendlyInput.parse({ area: '名古屋市昭和区' });
-    expect(input.childAge).toBe('all');
-    expect(input.prefecture).toBe('愛知県');
-  });
-});
-
-describe('predict_corporate_demand (Aichi)', () => {
-  it('returns high demand for 名古屋市中区', () => {
-    const result = predictCorporateDemand({
-      prefecture: '愛知県',
-      area: '名古屋市中区',
-      propertyType: 'office',
-      includeCommuteAnalysis: true,
-    });
-
-    expect(result.summary).toBeTruthy();
-    expect(result.corporateMetrics.totalEstablishments).toBeGreaterThan(0);
+    expect(result.totalEstablishments).toBeGreaterThan(0);
     expect(result.demandScore).toBeGreaterThan(30);
     expect(result.rentabilityScore).toBeGreaterThanOrEqual(0);
-    expect(result.keyInsights.length).toBeGreaterThan(0);
-
-    CorporateDemandOutput.parse(result);
+    expect(result.insights.length).toBeGreaterThan(0);
   });
 
-  it('returns logistics-appropriate analysis for 刈谷市', () => {
-    const result = predictCorporateDemand({
+  it('analyzeArea works for family and corporate focus options', async () => {
+    const family = await analyzeArea({
+      prefecture: '愛知県',
+      area: '名古屋市千種区',
+      focus: 'family',
+      propertyType: 'residential',
+      output_mode: 'compact',
+    });
+    expect(family.compositeScore).toBeGreaterThan(0);
+
+    const corp = await analyzeArea({
       prefecture: '愛知県',
       area: '刈谷市',
+      focus: 'corporate',
       propertyType: 'logistics',
-      includeCommuteAnalysis: true,
+      output_mode: 'compact',
     });
-
-    expect(result.corporateMetrics.totalEstablishments).toBeGreaterThan(0);
-    expect(result.recommendations.length).toBeGreaterThan(0);
-  });
-
-  it('handles unknown area gracefully', () => {
-    const result = predictCorporateDemand({
-      prefecture: '愛知県',
-      area: '存在しない市',
-      propertyType: 'office',
-      includeCommuteAnalysis: false,
-    });
-
-    expect(result.corporateMetrics.totalEstablishments).toBe(0);
-    expect(result.demandScore).toBeLessThanOrEqual(10);
-  });
-
-  it('validates input schema defaults', () => {
-    const input = CorporateDemandInput.parse({ area: '豊田市' });
-    expect(input.propertyType).toBe('office');
-    expect(input.includeCommuteAnalysis).toBe(true);
-    expect(input.prefecture).toBe('愛知県');
+    expect(corp.compositeScore).toBeGreaterThan(0);
   });
 });

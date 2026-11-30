@@ -9,7 +9,7 @@ const neighborhoodField = z
   .optional()
   .describe("町丁目（例: '名駅南1丁目'）。v2.4 では町丁目レベル実データに対応（対応都道府県のみ）");
 
-// ── ChatGPT Apps SDK compatibility tools (search / fetch / search_area_candidates) ──
+// ── ChatGPT Apps SDK compatibility tools (search / fetch) ──
 
 export const SearchOutput = z.object({
   results: z.array(
@@ -31,12 +31,6 @@ export const FetchOutput = z.object({
 });
 export type FetchOutput = z.infer<typeof FetchOutput>;
 
-export const SearchAreaCandidatesOutput = z.object({
-  prefecture: z.string(),
-  candidates: z.array(z.string()),
-});
-export type SearchAreaCandidatesOutput = z.infer<typeof SearchAreaCandidatesOutput>;
-
 /**
  * 共通出力モードフィールド。compact = TL;DR + 主要数値のみ、detailed = 全文Markdown付き
  */
@@ -48,18 +42,12 @@ export const outputModeField = z
     'Output verbosity. compact=TL;DR + key numbers only (default), detailed=full Markdown report | 出力詳細度。compact=主要数値のみ（デフォルト）、detailed=全文レポート付き',
   );
 
-/**
- * ツール結果にTL;DR行を付与するヘルパー。
- * compact モードでは Markdown 本文を短縮し先頭にサマリー行を追加する。
- */
-export function withCompactOutput(
-  text: string,
-  tldr: string,
-  mode: 'compact' | 'detailed' = 'compact',
-): string {
-  if (mode === 'detailed') return text;
-  return `**${tldr}**\n\n${text}`;
-}
+export const licenseKeyField = z
+  .string()
+  .optional()
+  .describe(
+    'Optional Pro/Enterprise license key to unlock Pro tools without HTTP headers | 無認証コネクタ経由でPro機能を解放する任意のライセンスキー',
+  );
 
 // ── cross_analyze_real_estate_market (v2.0 unified) ──
 
@@ -184,6 +172,7 @@ export const AssessRiskOutput = z.object({
   overallRiskScore: z.number().min(0).max(100),
   recommendations: z.array(z.string()),
   adjustedPriceImpact: z.number().describe('リスク考慮後の価格調整率(%)'),
+  attribution: z.string().optional(),
 });
 export type AssessRiskOutput = z.infer<typeof AssessRiskOutput>;
 
@@ -204,7 +193,6 @@ export const GenerateReportInput = z.object({
   // ── v6.0 branding & client-ready fields ──
   companyName: z.string().optional().describe('会社名（PDFヘッダーに表示）'),
   agentName: z.string().optional().describe('担当者名（PDFヘッダーに表示）'),
-  agentLogoBase64: z.string().optional().describe('会社ロゴ画像（Base64 Data URL）'),
   disclaimer: z.string().optional().describe('免責文言（PDF末尾に追加）'),
   footerContact: z.string().optional().describe('連絡先（PDF末尾フッター）'),
   includeTransactionComparables: z
@@ -215,6 +203,7 @@ export const GenerateReportInput = z.object({
     .boolean()
     .default(false)
     .describe('リニア中央新幹線の影響試算を含めるか（愛知県のみ）'),
+  _licenseKey: licenseKeyField,
 });
 export type GenerateReportInput = z.infer<typeof GenerateReportInput>;
 
@@ -222,182 +211,100 @@ export const GenerateReportOutput = z.object({
   markdownReport: z.string(),
   chartsData: ChartsData,
   riskHighlights: z.array(z.string()),
+  attribution: z.string().optional(),
 });
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutput>;
 
-// ── assess_family_friendly_score ──
+// ── open_map_dashboard (consolidated UI entrypoint) ──
 
-export const FamilyFriendlyInput = z.object({
-  prefecture: prefectureField,
-  area: z.string().describe('エリア'),
-  neighborhood: neighborhoodField,
-  address: z.string().optional().describe('具体的な住所（任意）'),
-  latlng: z.object({ lat: z.number(), lng: z.number() }).optional(),
-  childAge: z.enum(['preschool', 'elementary', 'junior_high', 'high_school', 'all']).default('all'),
-});
-export type FamilyFriendlyInput = z.infer<typeof FamilyFriendlyInput>;
+export const MapLayerEnum = z.enum([
+  'land_price',
+  'flood_risk',
+  'population',
+  'transport',
+  'commercial_facilities',
+  'medical_facilities',
+]);
+export type MapLayerEnum = z.infer<typeof MapLayerEnum>;
 
-export const SchoolDistrictInfo = z.object({
-  elementarySchool: z.string().describe('学区の小学校名'),
-  juniorHighSchool: z.string().describe('学区の中学校名'),
-  educationScore: z.number().min(0).max(100).describe('教育環境スコア'),
-  universityAdvancementRate: z.number().describe('大学進学率(%)'),
-  nearbySchoolCount: z.number().describe('半径2km内の学校数'),
-});
-
-export const SafetyInfo = z.object({
-  crimeScore: z.number().min(0).max(100).describe('安全性スコア（高い=安全）'),
-  crimeRate: z.number().describe('犯罪発生率（件/千人）'),
-  dominantCrimeType: z.string().describe('主要犯罪類型'),
-});
-
-export const FamilyFriendlyOutput = z.object({
-  overallScore: z.number().min(0).max(100).describe('ファミリー適性総合スコア'),
-  schoolDistrict: SchoolDistrictInfo,
-  safety: SafetyInfo,
-  assetValueFactor: z.number().describe('教育環境による資産価値係数(%)'),
-  disasterRiskScore: z.number().min(0).max(100),
-  pricePerSqm: z.number(),
-  keyInsights: z.array(z.string()),
-  recommendations: z.array(z.string()),
-});
-export type FamilyFriendlyOutput = z.infer<typeof FamilyFriendlyOutput>;
-
-// ── predict_corporate_demand ──
-
-export const CorporateDemandInput = z.object({
-  prefecture: prefectureField,
-  area: z.string().describe('エリア'),
-  neighborhood: neighborhoodField,
-  propertyType: z.enum(['office', 'logistics', 'commercial', 'mixed']).default('office'),
-  includeCommuteAnalysis: z.boolean().default(true).describe('通勤時間分析を含むか'),
-});
-export type CorporateDemandInput = z.infer<typeof CorporateDemandInput>;
-
-export const CorporateMetrics = z.object({
-  totalEstablishments: z.number().describe('事業所数'),
-  majorCompanyCount: z.number().describe('大企業（従業員300+）数'),
-  employeeTotal: z.number().describe('従業者総数'),
-  avgCommuteMinutes: z.number().describe('平均通勤時間（分）'),
-  industryMix: z.array(z.object({ industry: z.string(), share: z.number() })),
-});
-
-export const CorporateDemandOutput = z.object({
-  summary: z.string(),
-  corporateMetrics: CorporateMetrics,
-  demandScore: z.number().min(0).max(100).describe('法人需要スコア'),
-  rentabilityScore: z.number().min(0).max(100).describe('賃料収益性スコア'),
-  growthPotential: z.enum(['high', 'medium', 'low']),
-  humanFlowAlignment: z.number().min(0).max(100).describe('人流との整合性'),
-  keyInsights: z.array(z.string()),
-  recommendations: z.array(z.string()),
-});
-export type CorporateDemandOutput = z.infer<typeof CorporateDemandOutput>;
-
-// ── open_dashboard ──
-
-export const OpenDashboardInput = z.object({
-  prefecture: prefectureField,
-  area: z.string().optional().describe('初期表示エリア'),
-  neighborhood: neighborhoodField,
-  layer: z
-    .enum([
-      'land_price',
-      'transaction',
-      'flood_risk',
-      'population',
-      'human_flow',
-      'school_district',
-      'corporate_density',
-      'plateau_3d',
-    ])
-    .optional()
-    .describe('初期レイヤー'),
-  propertyType: z.enum(['residential', 'commercial', 'logistics', 'office', 'mixed']).optional(),
-  mode: z
-    .enum(['2d', '3d'])
-    .optional()
-    .describe('ダッシュボード表示モード。3dを指定するとPLATEAU 3Dビューアを開く'),
-  initialMode: z
-    .enum(['investment', 'store'])
-    .optional()
-    .describe(
-      'デュアルモード切替。investment=不動産投資モード（デフォルト）、store=店舗出店戦略モード',
-    ),
-});
-export type OpenDashboardInput = z.infer<typeof OpenDashboardInput>;
-
-export const OpenDashboardOutput = z.object({
-  area: z.string(),
-  layer: z.string(),
-  prefecture: z.string(),
-  attribution: z.string(),
-  mode: z.enum(['2d', '3d']),
-  initialMode: z.enum(['investment', 'store']).optional(),
-  dashboardUrl: z.string().optional(),
-});
-export type OpenDashboardOutput = z.infer<typeof OpenDashboardOutput>;
-
-// ── quick_visual_summary (ChatGPT render tool) ──
-
-export const QuickVisualSummaryInput = z.object({
-  prefecture: prefectureField,
-  area: z
+export const OpenMapDashboardInput = z.object({
+  prefecture: z
     .string()
     .optional()
-    .describe('Target area to focus the visual summary on | 表示対象エリア'),
-  intent: z
-    .enum([
-      'investment',
-      'arbitrage',
-      'comparison',
-      'renovation',
-      'contract',
-      'store',
-      'overview',
-      'cashflow',
-    ])
-    .default('overview')
-    .describe('User goal for choosing the best visual starting point | 表示目的'),
-  mode: z.enum(['2d', '3d']).default('2d').describe('Dashboard mode | ダッシュボード表示モード'),
-  compact: z
-    .boolean()
-    .default(true)
-    .describe('Optimize copy and layout for ChatGPT mobile/compact views'),
+    .describe('都道府県名またはキー（例: 東京都, tokyo, 愛知県）'),
+  area: z.string().optional().describe('市区町村名（例: 千代田区, 名古屋市中区）'),
+  layer: MapLayerEnum.optional()
+    .default('land_price')
+    .describe('初期表示マップレイヤー'),
 });
-export type QuickVisualSummaryInput = z.infer<typeof QuickVisualSummaryInput>;
+export type OpenMapDashboardInput = z.infer<typeof OpenMapDashboardInput>;
 
-export const VisualNextAction = z.object({
-  label: z.string().describe('Button/action label shown to the user'),
-  prompt: z.string().describe('Follow-up prompt suitable for sending back to ChatGPT'),
-  tool: z.string().optional().describe('Suggested MCP tool for the model to call'),
-});
-export type VisualNextAction = z.infer<typeof VisualNextAction>;
-
-export const QuickVisualSummaryOutput = z.object({
-  title: z.string(),
-  summary: z.string(),
+export const OpenMapDashboardOutput = z.object({
   prefecture: z.string(),
+  prefKey: z.string(),
   area: z.string(),
-  intent: z.enum([
-    'investment',
-    'arbitrage',
-    'comparison',
-    'renovation',
-    'contract',
-    'store',
-    'overview',
-    'cashflow',
-  ]),
-  dashboardUri: z.string().describe('MCP Apps ui:// resource URI'),
-  dashboardUrl: z.string().describe('Browser fallback URL or path'),
-  layer: z.string(),
-  mode: z.enum(['2d', '3d']),
-  nextActions: z.array(VisualNextAction),
-  markdownReport: z.string().describe('Compact markdown fallback for non-UI clients'),
+  layer: MapLayerEnum,
+  center: z.object({ lat: z.number(), lng: z.number() }),
+  summary: z.string(),
   attribution: z.string(),
 });
-export type QuickVisualSummaryOutput = z.infer<typeof QuickVisualSummaryOutput>;
+export type OpenMapDashboardOutput = z.infer<typeof OpenMapDashboardOutput>;
+
+// ── analyze_area (consolidated area analysis) ──
+
+export const AnalyzeAreaInput = z.object({
+  prefecture: prefectureField,
+  area: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '世田谷区'）"),
+  neighborhood: neighborhoodField,
+  focus: z
+    .enum(['balanced', 'investment', 'family', 'corporate'])
+    .default('balanced')
+    .describe('分析視点: balanced=総合, investment=投資, family=ファミリー居住, corporate=法人需要'),
+  propertyType: z
+    .enum(['residential', 'commercial', 'office', 'logistics', 'mixed'])
+    .default('mixed')
+    .describe('対象用途'),
+  output_mode: outputModeField,
+});
+export type AnalyzeAreaInput = z.infer<typeof AnalyzeAreaInput>;
+
+export const AnalyzeAreaOutput = z.object({
+  prefecture: z.string(),
+  area: z.string(),
+  neighborhood: z.string().optional(),
+  focus: z.enum(['balanced', 'investment', 'family', 'corporate']),
+  compositeScore: z.number().min(0).max(100),
+  tier: z.enum(['S', 'A', 'B', 'C', 'D']),
+  investmentScore: z.number().min(0).max(100),
+  riskScore: z.number().min(0).max(100),
+  landPricePerSqm: z.number(),
+  priceChangeRate: z.number(),
+  vacancyRate: z.number().nullable(),
+  commuteHubStation: z.string(),
+  commuteMinutes: z.number(),
+  axes: z.array(
+    z.object({
+      axis: z.string(),
+      label: z.string(),
+      score: z.number(),
+      rawValue: z.string(),
+    }),
+  ),
+  keyInsights: z.array(z.string()),
+  commuteDestinations: z.array(
+    z.object({
+      name: z.string(),
+      distanceKm: z.number(),
+      estimatedTimeMin: z.number(),
+      routeDescription: z.string(),
+      mode: z.enum(['transit', 'driving', 'walking']),
+    }),
+  ),
+  neighborhoodSummary: z.string().optional(),
+  summary: z.string(),
+  attribution: z.string(),
+});
+export type AnalyzeAreaOutput = z.infer<typeof AnalyzeAreaOutput>;
 
 // ── compare_prefectures (v2.1 new) ──
 
@@ -437,6 +344,7 @@ export const ComparePrefecturesInput = z.object({
     .describe(
       '出力フォーマット。xlsx を指定すると生成されたExcelを resource_link（ダウンロードURL）として返す',
     ),
+  _licenseKey: licenseKeyField,
 });
 export type ComparePrefecturesInput = z.infer<typeof ComparePrefecturesInput>;
 
@@ -492,6 +400,7 @@ export const ComparePrefecturesOutput = z.object({
   bestFor: z.object({ investment: z.string(), safety: z.string(), growth: z.string() }),
   markdownReport: z.string().optional(),
   unsupportedNotes: z.array(z.string()),
+  attribution: z.string().optional(),
 });
 export type ComparePrefecturesOutput = z.infer<typeof ComparePrefecturesOutput>;
 
@@ -567,6 +476,7 @@ export const StoreLocationInput = z.object({
     .optional()
     .describe('カスタム重み付け（省略時はタイプ別デフォルト）'),
   includeMarkdown: z.boolean().default(true),
+  _licenseKey: licenseKeyField,
 });
 export type StoreLocationInput = z.infer<typeof StoreLocationInput>;
 
@@ -599,6 +509,7 @@ export const StoreLocationOutput = z.object({
   differentiationSuggestions: z.array(z.string()),
   keyInsights: z.array(z.string()),
   markdownReport: z.string().optional(),
+  attribution: z.string().optional(),
 });
 export type StoreLocationOutput = z.infer<typeof StoreLocationOutput>;
 
@@ -645,163 +556,6 @@ export const ForecastLandPriceTrendOutput = z.object({
 });
 export type ForecastLandPriceTrendOutput = z.infer<typeof ForecastLandPriceTrendOutput>;
 
-// ── scenario_what_if (v4.0 new) ──
-
-export const ScenarioWhatIfInput = z.object({
-  prefecture: prefectureField,
-  city: z.string().describe("市区町村（例: '名古屋市中村区'）"),
-  scenario: z
-    .enum([
-      'new_commercial_facility',
-      'new_station',
-      'new_corporate_office',
-      'population_growth',
-      'population_decline',
-      'disaster_risk_increase',
-      'disaster_risk_decrease',
-    ])
-    .describe('シナリオ種別'),
-  scale: z
-    .enum(['small', 'medium', 'large'])
-    .default('medium')
-    .describe('規模感。large=大型施設・急成長など'),
-  horizon: z.enum(['1y', '3y', '5y']).default('3y'),
-  includeMarkdown: z.boolean().default(true),
-});
-export type ScenarioWhatIfInput = z.infer<typeof ScenarioWhatIfInput>;
-
-export const ScenarioMetrics = z.object({
-  pricePerSqm: z.number().nullable(),
-  humanFlowScore: z.number().nullable(),
-  investmentScore: z.number(),
-  riskScore: z.number(),
-});
-
-export const ScenarioWhatIfOutput = z.object({
-  prefecture: z.string(),
-  city: z.string(),
-  scenario: z.string(),
-  scale: z.string(),
-  horizon: z.string(),
-  baseline: ScenarioMetrics.describe('現状ベースライン'),
-  projected: ScenarioMetrics.describe('シナリオ適用後予測'),
-  priceImpactPct: z.number().describe('地価への影響（%。正=上昇）'),
-  humanFlowImpactPct: z.number().nullable(),
-  riskImpactPct: z.number(),
-  confidence: z.enum(['high', 'medium', 'low']),
-  keyOpportunities: z.array(z.string()),
-  keyRisks: z.array(z.string()),
-  recommendations: z.array(z.string()),
-  markdownReport: z.string().optional(),
-});
-export type ScenarioWhatIfOutput = z.infer<typeof ScenarioWhatIfOutput>;
-
-// ── portfolio_optimizer (v5.0 new) ──
-
-export const PortfolioOptimizerInput = z.object({
-  targets: z
-    .array(
-      z.object({
-        prefecture: z.string().describe('都道府県名'),
-        city: z.string().describe('市区町村'),
-        propertyType: z.enum(['residential', 'commercial', 'office', 'land']).describe('物件種別'),
-        budgetManYen: z.number().describe('投資予算（万円）'),
-      }),
-    )
-    .min(2)
-    .max(5)
-    .describe('比較対象エリア（2〜5件）'),
-  riskTolerance: z.enum(['low', 'medium', 'high']).default('medium').describe('リスク許容度'),
-  investmentHorizon: z.enum(['3y', '5y', '10y']).default('5y').describe('投資期間'),
-  optimizeFor: z
-    .enum(['return', 'risk_adjusted', 'diversification', 'stability'])
-    .default('risk_adjusted')
-    .describe('最適化目標'),
-  includeMarkdown: z.boolean().default(true),
-});
-export type PortfolioOptimizerInput = z.infer<typeof PortfolioOptimizerInput>;
-
-const PortfolioAsset = z.object({
-  prefecture: z.string(),
-  city: z.string(),
-  propertyType: z.string(),
-  budgetManYen: z.number(),
-  allocationPct: z.number().describe('推奨配分割合（%）'),
-  expectedAnnualReturnPct: z.number().describe('期待年率リターン（%）'),
-  riskScore: z.number().min(1).max(10).describe('リスクスコア（低いほど安全）'),
-  liquidityScore: z.number().min(1).max(10).describe('流動性スコア（高いほど売却しやすい）'),
-  currentPricePerSqm: z.number().nullable(),
-  strengthSummary: z.string().describe('このエリアの強み'),
-  weaknessSummary: z.string().describe('このエリアの弱み'),
-  recommendation: z.enum(['strong_buy', 'buy', 'hold', 'reduce', 'sell']),
-});
-
-export const PortfolioOptimizerOutput = z.object({
-  optimizeFor: z.string(),
-  riskTolerance: z.string(),
-  investmentHorizon: z.string(),
-  totalBudgetManYen: z.number(),
-  assets: z.array(PortfolioAsset),
-  portfolioReturnPct: z.number().describe('ポートフォリオ全体の期待年率リターン（%）'),
-  portfolioRiskScore: z.number().describe('ポートフォリオ全体のリスクスコア（1-10）'),
-  diversificationScore: z.number().min(0).max(100).describe('分散スコア（高いほど分散）'),
-  sharpeRatio: z.number().describe('シャープレシオ（リターン/リスク比）'),
-  topRecommendation: z.string().describe('最優先推奨エリア'),
-  keyInsights: z.array(z.string()),
-  markdownReport: z.string().optional(),
-});
-export type PortfolioOptimizerOutput = z.infer<typeof PortfolioOptimizerOutput>;
-
-// ── simulate_landscape_impact (v2.3 new) ──
-
-export const LandscapeInput = z.object({
-  prefecture: prefectureField,
-  lat: z.number().describe('対象地点の緯度'),
-  lng: z.number().describe('対象地点の経度'),
-  dateTime: z
-    .string()
-    .optional()
-    .describe('シミュレーション日時（ISO 8601形式、省略時は現在時刻）'),
-  timePreset: z
-    .enum(['morning', 'noon', 'evening'])
-    .optional()
-    .describe('時刻プリセット（morning=8:00, noon=12:00, evening=17:00）'),
-  radiusM: z.number().default(500).describe('建物検索半径（メートル）'),
-  includeMarkdown: z.boolean().default(true),
-});
-export type LandscapeInput = z.infer<typeof LandscapeInput>;
-
-export const ShadowPolygon = z.object({
-  buildingName: z.string(),
-  height: z.number(),
-  shadowLengthM: z.number(),
-  polygon: z.array(z.tuple([z.number(), z.number()])),
-});
-
-export const LandscapeOutput = z.object({
-  sunPosition: z.object({
-    azimuthDeg: z.number(),
-    altitudeDeg: z.number(),
-    dateTime: z.string(),
-  }),
-  nearbyBuildingCount: z.number(),
-  maxHeight: z.number(),
-  avgHeight: z.number(),
-  totalShadowAreaSqm: z.number(),
-  sunlightHoursEstimate: z.number(),
-  shadowPolygons: z.array(ShadowPolygon),
-  highImpactBuildings: z.array(
-    z.object({
-      name: z.string(),
-      height: z.number(),
-      distance: z.number(),
-    }),
-  ),
-  keyInsights: z.array(z.string()),
-  markdownReport: z.string().optional(),
-});
-export type LandscapeOutput = z.infer<typeof LandscapeOutput>;
-
 // ── discover_opportunities (v6.5.0) ──
 
 export const DiscoverOpportunitiesInput = z.object({
@@ -810,8 +564,6 @@ export const DiscoverOpportunitiesInput = z.object({
     .enum(['investment', 'store', 'family', 'office', 'development'])
     .default('investment')
     .describe('探索目的'),
-  horizon: z.enum(['1y', '3y', '5y']).default('3y'),
-  riskTolerance: z.enum(['low', 'medium', 'high']).default('medium'),
   budgetLevel: z
     .enum(['low', 'middle', 'high', 'any'])
     .default('any')
@@ -911,194 +663,6 @@ export const DiscoverOpportunitiesOutput = z.object({
 });
 export type DiscoverOpportunitiesOutput = z.infer<typeof DiscoverOpportunitiesOutput>;
 
-// ── v6.8.0 Renovation / Nagoya tools ───────────────────────────────────────
-
-export const RenovationYieldInput = z.object({
-  ward: z.string().describe('名古屋市の区名 (例: 中区, 中村区)'),
-  chochou: z.string().describe('町丁目名 (例: 栄三丁目, 名駅一丁目)'),
-  buildingAge: z.number().min(0).max(100).describe('築年数'),
-  floorArea: z.number().min(10).max(2000).describe('専有面積 (㎡)'),
-  acquisitionPrice: z.number().optional().describe('取得予定価格 (円)。省略時は推定'),
-  propertyType: z.enum(['mansion', 'house', 'office']).default('mansion').describe('物件種別'),
-});
-export type RenovationYieldInput = z.infer<typeof RenovationYieldInput>;
-
-export const FutureTimelineInput = z.object({
-  ward: z.string().describe('名古屋市の区名 (例: 中区)'),
-  chochou: z.string().default('').describe('町丁目名 (省略時は区全体)'),
-});
-export type FutureTimelineInput = z.infer<typeof FutureTimelineInput>;
-
-export const ChochouProfileInput = z.object({
-  ward: z.string().describe('名古屋市の区名'),
-  chochou: z.string().default('').describe('町丁目名 (省略時は区全体)'),
-  output_mode: outputModeField,
-});
-export type ChochouProfileInput = z.infer<typeof ChochouProfileInput>;
-
-export const RecommendRenovationTargetsInput = z.object({
-  buildingAge: z.number().min(0).max(100).default(30).describe('想定築年数'),
-  floorArea: z.number().min(10).max(2000).default(70).describe('想定面積 (㎡)'),
-  propertyType: z.enum(['mansion', 'house', 'office']).default('mansion'),
-  limit: z.number().min(1).max(20).default(10).describe('上位何件を返すか'),
-});
-export type RecommendRenovationTargetsInput = z.infer<typeof RecommendRenovationTargetsInput>;
-
-const RenovationCostRange = z.object({ low: z.number(), mid: z.number(), high: z.number() });
-
-export const RenovationYieldOutput = z.object({
-  ward: z.string(),
-  chochou: z.string(),
-  estimatedRent: z.object({
-    monthly: z.number(),
-    annual: z.number(),
-    confidence: z.enum(['high', 'medium', 'low']),
-  }),
-  estimatedAcquisition: z.number(),
-  renovationCost: RenovationCostRange,
-  totalInvestment: RenovationCostRange,
-  grossYieldPct: z.number(),
-  netYieldPct: z.number(),
-  exitStrategy: z.enum(['rent', 'sell']),
-  whatIfBoost: z.object({
-    withFutureProject: z.number(),
-    futureProjectName: z.string().nullable(),
-  }),
-  breakdown: z.object({
-    managementFeePct: z.number(),
-    vacancyRatePct: z.number(),
-    taxRatePct: z.number(),
-  }),
-});
-export type RenovationYieldOutput = z.infer<typeof RenovationYieldOutput>;
-
-const FutureTimelineEvent = z.object({
-  year: z.number(),
-  project: z.string(),
-  type: z.string(),
-  status: z.string(),
-  ward: z.string().nullable(),
-  expectedImpact: z.object({
-    priceChangePct: z.number(),
-    demandChangePct: z.number(),
-  }),
-  description: z.string(),
-  source: z.enum(['infrastructure', 'nagoya_plan', 'population']),
-});
-
-export const FutureTimelineOutput = z.object({
-  ward: z.string(),
-  chochou: z.string(),
-  events: z.array(FutureTimelineEvent),
-  summary: z.object({
-    totalEvents: z.number(),
-    avgPriceImpactPct: z.number(),
-    bestYear: z.number(),
-    bestYearImpact: z.number(),
-  }),
-});
-export type FutureTimelineOutput = z.infer<typeof FutureTimelineOutput>;
-
-export const ChochouProfileOutput = z.object({
-  ward: z.string(),
-  chochou: z.string().nullable(),
-  landPrice: z.object({ pricePerSqm: z.number(), changeRate: z.number() }).nullable(),
-  population: z
-    .object({
-      population2020: z.number(),
-      households2020: z.number(),
-      agingRate: z.number(),
-    })
-    .nullable(),
-  chochouCount: z.number(),
-  activePlans: z.number(),
-  activePlanNames: z.array(z.string()),
-});
-export type ChochouProfileOutput = z.infer<typeof ChochouProfileOutput>;
-
-export const RecommendRenovationTargetsOutput = z.object({
-  rankings: z.array(
-    z.object({
-      rank: z.number(),
-      ward: z.string(),
-      chochou: z.string(),
-      grossYieldPct: z.number(),
-      netYieldPct: z.number(),
-      estimatedRentMonthly: z.number(),
-      totalInvestmentMid: z.number(),
-      exitStrategy: z.string(),
-      futureBoostProject: z.string().nullable(),
-    }),
-  ),
-  conditions: RecommendRenovationTargetsInput,
-});
-export type RecommendRenovationTargetsOutput = z.infer<typeof RecommendRenovationTargetsOutput>;
-
-// ── v6.9.0 Contract Intelligence tools ───────────────────────────────────────
-
-export const ContractSupportInput = z.object({
-  ward: z.string().describe('名古屋市の区名 (例: 中区, 中村区)'),
-  chochou: z.string().default('').describe('町丁目名 (省略時は区全体)'),
-  buildingAge: z.number().min(0).max(100).describe('築年数'),
-  floorArea: z.number().min(10).max(2000).describe('専有面積 (㎡)'),
-  price: z.number().describe('取得予定価格 (円)'),
-  propertyType: z.enum(['mansion', 'house', 'office']).default('mansion').describe('物件種別'),
-  proposedClauses: z.array(z.string()).optional().describe('すでに検討中の特約・条項（任意）'),
-});
-export type ContractSupportInput = z.infer<typeof ContractSupportInput>;
-
-export const ContractSupportOutput = z.object({
-  summary: z.string(),
-  riskMatrix: z.array(
-    z.object({
-      clause: z.string(),
-      riskLevel: z.enum(['low', 'medium', 'high']),
-      reason: z.string(),
-      mitigation: z.string(),
-    }),
-  ),
-  negotiationAnchors: z.array(
-    z.object({
-      topic: z.string(),
-      currentPriceImpact: z.string(),
-      futureUplift: z.string(),
-      recommendation: z.string(),
-    }),
-  ),
-  recommendedClauses: z.array(
-    z.object({
-      clause: z.string(),
-      rationale: z.string(),
-      priority: z.enum(['must', 'recommended', 'optional']),
-    }),
-  ),
-  markdown: z.string(),
-});
-export type ContractSupportOutput = z.infer<typeof ContractSupportOutput>;
-
-export const AssessContractRiskInput = z.object({
-  ward: z.string().describe('名古屋市の区名'),
-  chochou: z.string().default('').describe('町丁目名'),
-  proposedTerms: z.record(z.string(), z.unknown()).describe('提案中の契約条項（JSON 形式）'),
-});
-export type AssessContractRiskInput = z.infer<typeof AssessContractRiskInput>;
-
-export const AssessContractRiskOutput = z.object({
-  overallRiskScore: z.number().min(0).max(100),
-  clauseRisks: z.array(
-    z.object({
-      clause: z.string(),
-      riskScore: z.number(),
-      level: z.enum(['low', 'medium', 'high']),
-      explanation: z.string(),
-      suggestedFix: z.string().optional(),
-    }),
-  ),
-  dealBreakerFlags: z.array(z.string()),
-  summary: z.string(),
-});
-export type AssessContractRiskOutput = z.infer<typeof AssessContractRiskOutput>;
-
 // ── purchase review decision support ────────────────────────────────────────
 
 export const PurchasePropertyType = z.enum([
@@ -1152,6 +716,7 @@ export const PurchaseReviewInput = z.object({
     .optional()
     .describe('提案中の契約条件'),
   output_mode: outputModeField,
+  _licenseKey: licenseKeyField,
 });
 export type PurchaseReviewInput = z.infer<typeof PurchaseReviewInput>;
 
@@ -1362,93 +927,6 @@ export type LeveragedCashflowOutput = z.infer<typeof LeveragedCashflowOutput>;
 
 // ── composite_value_score (v6.12.0) ──
 
-// ── get_zoning_info (v6.13.0) ──
-
-export const ZoningInfoInput = z.object({
-  prefecture: prefectureField,
-  area: z.string().describe("Target area (e.g. '名古屋市中区', '新宿区') | 対象エリア"),
-  district: z.string().optional().describe("Specific district (e.g. '栄', '西新宿') | 地区名"),
-});
-export type ZoningInfoInput = z.infer<typeof ZoningInfoInput>;
-
-export const ZoningInfoOutput = z.object({
-  area: z.string(),
-  records: z.array(
-    z.object({
-      city: z.string(),
-      district: z.string(),
-      zone_type: z.string().describe('用途地域 (e.g. 商業地域, 第1種住居地域)'),
-      coverage_ratio: z.number().describe('建蔽率 (%)'),
-      floor_area_ratio: z.number().describe('容積率 (%)'),
-      height_limit: z.number().nullable().describe('高さ制限 (m) — null=制限なし'),
-    }),
-  ),
-  zoneDistribution: z.record(z.string(), z.number()).describe('用途地域別の件数分布'),
-  summary: z.string(),
-  attribution: z.string(),
-});
-export type ZoningInfoOutput = z.infer<typeof ZoningInfoOutput>;
-
-// ── get_vacancy_stats (v6.13.0) ──
-
-export const VacancyStatsInput = z.object({
-  prefecture: prefectureField,
-  area: z
-    .string()
-    .optional()
-    .describe("Target city (e.g. '名古屋市中区') — omit for full prefecture | 対象市区町村"),
-});
-export type VacancyStatsInput = z.infer<typeof VacancyStatsInput>;
-
-export const VacancyStatsOutput = z.object({
-  area: z.string(),
-  records: z.array(
-    z.object({
-      city: z.string(),
-      total_housing: z.number(),
-      total_vacant: z.number(),
-      vacancy_rate: z.number().describe('空き家率 (%)'),
-      for_rent: z.number(),
-      for_sale: z.number(),
-      other_vacant: z.number(),
-    }),
-  ),
-  prefectureAvgRate: z.number().describe('都道府県平均空き家率 (%)'),
-  nationalAvgRate: z.number().describe('全国平均空き家率 (%) ≈ 13.6'),
-  summary: z.string(),
-  attribution: z.string(),
-});
-export type VacancyStatsOutput = z.infer<typeof VacancyStatsOutput>;
-
-// ── get_population_outlook (v6.13.0) ──
-
-export const PopulationOutlookInput = z.object({
-  prefecture: prefectureField,
-  area: z
-    .string()
-    .optional()
-    .describe("Target city (e.g. '名古屋市中区') — omit for full prefecture | 対象市区町村"),
-});
-export type PopulationOutlookInput = z.infer<typeof PopulationOutlookInput>;
-
-export const PopulationOutlookOutput = z.object({
-  area: z.string(),
-  records: z.array(
-    z.object({
-      city: z.string(),
-      pop_2020: z.number(),
-      pop_2030: z.number(),
-      pop_2040: z.number(),
-      pop_2050: z.number(),
-      decline_rate_2050: z.number().describe('2050年までの人口減少率 (%)'),
-    }),
-  ),
-  prefectureAvgDecline: z.number().describe('都道府県平均減少率 (%)'),
-  summary: z.string(),
-  attribution: z.string(),
-});
-export type PopulationOutlookOutput = z.infer<typeof PopulationOutlookOutput>;
-
 // ── get_real_estate_macro_snapshot (bundled data + optional e-Stat / FRED) ──
 
 export const MacroSnapshotInput = z.object({
@@ -1463,6 +941,7 @@ export const MacroSnapshotInput = z.object({
     .describe(
       'If true, fetch construction starts (e-Stat, needs ESTAT_APP_ID) and policy-rate proxy (FRED CSV, no key). | e-Stat着工・FRED金利系列を併記',
     ),
+  _licenseKey: licenseKeyField,
 });
 export type MacroSnapshotInput = z.infer<typeof MacroSnapshotInput>;
 
@@ -1653,6 +1132,7 @@ export const ArbitrageScanOutput = z.object({
       nationalTxKojiRatio: z.number().describe('全国標準: 取引/公示比 ≈ 1.05'),
     })
     .describe('比較用ベンチマーク'),
+  dataMethodologyNote: z.string().describe('推計手法・路線価基準に関する注記'),
   markdownReport: z.string().describe('Markdown 形式の分析レポート'),
   dataYear: z.number().describe('データ年次'),
   liveDataUsed: z.boolean().describe('MLIT ライブ取引データ使用'),
@@ -1660,41 +1140,7 @@ export const ArbitrageScanOutput = z.object({
 });
 export type ArbitrageScanOutput = z.infer<typeof ArbitrageScanOutput>;
 
-// ── assess_exterior_visuals (v2.8 new) ──
-export const AssessExteriorVisualsInput = z.object({
-  prefecture: prefectureField,
-  city: z.string().optional().describe("市区町村（例: '名古屋市中村区'、'世田谷区'）"),
-  address: z.string().optional().describe("詳細な住所または建物名（例: '名駅南1丁目3-9'）"),
-  latitude: z.number().optional().describe('緯度'),
-  longitude: z.number().optional().describe('経度'),
-  heading: z.number().int().min(0).max(360).optional().default(0).describe('カメラの向き (0=北、90=東、180=南、270=西)'),
-  pitch: z.number().int().min(-90).max(90).optional().default(0).describe('カメラの上下角 (-90=真下、0=水平、90=真上)'),
-});
-export type AssessExteriorVisualsInput = z.infer<typeof AssessExteriorVisualsInput>;
-
-export const AssessExteriorVisualsOutput = z.object({
-  imageUrl: z.string().describe('取得またはモックされたストリートビュー画像のURL (または Base64 埋め込み)'),
-  hasLiveImage: z.boolean().describe('Google Street View APIからライブ画像を取得できたか'),
-  hasLiveAnalysis: z.boolean().describe('Gemini Vision APIによるライブ画像画像解析が行われたか'),
-  latitude: z.number(),
-  longitude: z.number(),
-  analysis: z.object({
-    overallVibe: z.string().describe('周辺の雰囲気の要約'),
-    exteriorQuality: z.string().describe('外観の状態や高級感・劣化具合'),
-    roadCondition: z.string().describe('前面道路の幅員や舗装、歩道の有無'),
-    parkingAvailability: z.string().describe('敷地内または周辺の駐車スペース'),
-    issuesIdentified: z.array(z.string()).describe('懸念点 (電線、落書き、ゴミ置き場近傍など)'),
-    pros: z.array(z.string()).describe('ポジティブな特徴 (植栽の豊かさ、静かな環境、広い道路など)'),
-    cons: z.array(z.string()).describe('ネガティブな特徴'),
-    estimatedAgeVibe: z.string().describe('視覚的な推定築年数帯'),
-    recommendationsJa: z.string().describe('不動産仲介・投資観点での推奨事項 (日本語)')
-  }),
-  markdownReport: z.string().describe('Markdown形式の詳細レポート'),
-  attribution: z.string(),
-});
-export type AssessExteriorVisualsOutput = z.infer<typeof AssessExteriorVisualsOutput>;
-
-// ── analyze_commute_accessibility (v2.8 new) ──
+// ── analyze_commute_accessibility (internal analysis helper types) ──
 export const AnalyzeCommuteAccessibilityInput = z.object({
   prefecture: prefectureField,
   city: z.string().optional().describe("市区町村（例: '名古屋市中村区'、'世田谷区'）"),
@@ -1743,6 +1189,8 @@ export const PortfolioProperty = z.object({
 export const OptimizePortfolioInput = z.object({
   properties: z.array(PortfolioProperty).describe('ポートフォリオ物件一覧'),
   targetGoal: z.enum(['yield_max', 'risk_min', 'balanced']).default('balanced').describe('最適化の目的'),
+  exportCsv: z.boolean().optional().default(false).describe('true時はCSVアーティファクトを生成'),
+  _licenseKey: licenseKeyField,
 });
 export type OptimizePortfolioInput = z.infer<typeof OptimizePortfolioInput>;
 
@@ -1793,6 +1241,7 @@ export const AuditZoningComplianceOutput = z.object({
   legalMaxFloorAreaRatio: z.number().describe('法定最大容積率 (%)'),
   proposedCoverageRatio: z.number().describe('計画建蔽率 (%)'),
   proposedFloorAreaRatio: z.number().describe('計画容積率 (%)'),
+  useCompliant: z.boolean().describe('用途地域制限を満たすか'),
   coverageRatioCompliant: z.boolean().describe('建蔽率が法定内か'),
   floorAreaRatioCompliant: z.boolean().describe('容積率が法定内か'),
   slantLineCompliant: z.boolean().describe('道路・隣地斜線制限を満たすか'),
@@ -1838,3 +1287,91 @@ export const ForecastDemographicShiftOutput = z.object({
   attribution: z.string(),
 });
 export type ForecastDemographicShiftOutput = z.infer<typeof ForecastDemographicShiftOutput>;
+
+export const CheckZoningInput = z.object({
+  prefecture: prefectureField,
+  city: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '新宿区'）"),
+  district: z.string().optional().describe('地区名（例: 栄, 西新宿）'),
+  proposedUse: z
+    .enum(['residential', 'commercial', 'office', 'industrial', 'mixed'])
+    .optional()
+    .describe('適合チェック時の計画用途'),
+  siteAreaSqm: z.number().positive().optional().describe('敷地面積 (㎡) — 建築計画チェック時'),
+  proposedBuildingAreaSqm: z.number().positive().optional().describe('建築面積 (㎡)'),
+  proposedTotalFloorAreaSqm: z.number().positive().optional().describe('延床面積 (㎡)'),
+  proposedHeightM: z.number().positive().optional().describe('計画高さ (m)'),
+  proposedFloors: z.number().int().positive().optional().describe('計画階数'),
+  frontRoadWidthM: z.number().positive().optional().describe('前面道路幅員 (m)'),
+});
+export type CheckZoningInput = z.infer<typeof CheckZoningInput>;
+
+export const CheckZoningOutput = z.object({
+  prefecture: z.string(),
+  city: z.string(),
+  records: z.array(
+    z.object({
+      city: z.string(),
+      district: z.string(),
+      zone_type: z.string(),
+      coverage_ratio: z.number(),
+      floor_area_ratio: z.number(),
+      height_limit: z.number().nullable(),
+    }),
+  ),
+  zoneDistribution: z.record(z.string(), z.number()),
+  primaryZoneType: z.string(),
+  legalMaxCoverageRatio: z.number(),
+  legalMaxFloorAreaRatio: z.number(),
+  legalHeightLimit: z.number().nullable(),
+  complianceAudit: z
+    .object({
+      isFullyCompliant: z.boolean(),
+      useCompliant: z.boolean(),
+      coverageRatioCompliant: z.boolean(),
+      floorAreaRatioCompliant: z.boolean(),
+      slantLineCompliant: z.boolean(),
+      heightLimitCompliant: z.boolean(),
+      proposedCoverageRatio: z.number(),
+      proposedFloorAreaRatio: z.number(),
+      complianceSummaryJa: z.string(),
+      optimizationTipsJa: z.array(z.string()),
+    })
+    .optional(),
+  summary: z.string(),
+  attribution: z.string(),
+});
+export type CheckZoningOutput = z.infer<typeof CheckZoningOutput>;
+
+export const ForecastMarketTrendInput = z.object({
+  prefecture: prefectureField,
+  city: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '新宿区'）"),
+  neighborhood: z.string().optional().describe('町丁目（任意）'),
+  horizon: z.enum(['3y', '5y', '10y']).default('5y').describe('地価予測ホライズン'),
+  output_mode: outputModeField,
+});
+export type ForecastMarketTrendInput = z.infer<typeof ForecastMarketTrendInput>;
+
+export const ForecastMarketTrendOutput = z.object({
+  prefecture: z.string(),
+  city: z.string(),
+  horizon: z.enum(['3y', '5y', '10y']),
+  currentPricePerSqm: z.number().nullable(),
+  projectedPricePerSqm: z.number().nullable(),
+  priceCagrPct: z.number().nullable(),
+  priceSignal: z.enum(['bullish', 'neutral', 'bearish']),
+  pop2020: z.number(),
+  pop2030: z.number(),
+  pop2040: z.number(),
+  pop2050: z.number(),
+  declineRate2050Pct: z.number(),
+  tenYearPopulationChangeRate: z.number(),
+  agingRate2035: z.number(),
+  growthCategory: z.enum(['active_growth', 'stable', 'moderate_decline', 'rapid_decline']),
+  growthCategoryJa: z.string(),
+  timeline: z.array(DemographicForecastYear),
+  priceSeries: z.array(LandPriceForecastPoint),
+  summary: z.string(),
+  markdownReport: z.string(),
+  attribution: z.string(),
+});
+export type ForecastMarketTrendOutput = z.infer<typeof ForecastMarketTrendOutput>;

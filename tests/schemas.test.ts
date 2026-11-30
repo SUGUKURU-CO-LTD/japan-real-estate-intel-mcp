@@ -3,17 +3,15 @@ import {
   CrossAnalyzeInput,
   CrossAnalyzeOutput,
   AssessRiskInput,
-  AssessRiskOutput,
   GenerateReportInput,
-  GenerateReportOutput,
-  OpenDashboardInput,
-  FamilyFriendlyInput,
-  CorporateDemandInput,
+  OpenMapDashboardInput,
+  AnalyzeAreaInput,
+  ForecastMarketTrendInput,
+  OptimizePortfolioInput,
+  CheckZoningInput,
   ComparePrefecturesInput,
   DrillDownInput,
   StoreLocationInput,
-  PortfolioOptimizerInput,
-  PortfolioOptimizerOutput,
 } from '../src/schemas.js';
 
 describe('CrossAnalyzeInput', () => {
@@ -197,69 +195,72 @@ describe('GenerateReportInput', () => {
   });
 });
 
-describe('OpenDashboardInput', () => {
+describe('OpenMapDashboardInput', () => {
   it('parses empty input with defaults', () => {
-    const r = OpenDashboardInput.parse({});
+    const r = OpenMapDashboardInput.parse({});
     expect(r.area).toBeUndefined();
-    expect(r.prefecture).toBe('愛知県');
+    expect(r.prefecture).toBeUndefined();
+    expect(r.layer).toBe('land_price');
   });
 
-  it('accepts all layers', () => {
+  it('accepts all 6 valid map layers', () => {
     for (const l of [
       'land_price',
-      'transaction',
       'flood_risk',
       'population',
-      'human_flow',
-      'school_district',
-      'corporate_density',
-      'plateau_3d',
+      'transport',
+      'commercial_facilities',
+      'medical_facilities',
     ] as const) {
-      const r = OpenDashboardInput.parse({ layer: l });
+      const r = OpenMapDashboardInput.parse({ layer: l });
       expect(r.layer).toBe(l);
     }
   });
+
+  it('rejects removed 3D/transaction/shadow layers', () => {
+    expect(() => OpenMapDashboardInput.parse({ layer: 'plateau_3d' })).toThrow();
+    expect(() => OpenMapDashboardInput.parse({ layer: 'shadow' })).toThrow();
+  });
 });
 
-describe('FamilyFriendlyInput', () => {
-  it('defaults prefecture to 愛知県', () => {
-    const r = FamilyFriendlyInput.parse({ area: '名古屋市千種区' });
+describe('AnalyzeAreaInput', () => {
+  it('defaults prefecture to 愛知県, focus to balanced, output_mode to compact', () => {
+    const r = AnalyzeAreaInput.parse({ area: '名古屋市千種区' });
     expect(r.prefecture).toBe('愛知県');
-    expect(r.childAge).toBe('all');
+    expect(r.focus).toBe('balanced');
+    expect(r.propertyType).toBe('mixed');
+    expect(r.output_mode).toBe('compact');
+  });
+
+  it('accepts optional neighborhood and focus variants', () => {
+    const r = AnalyzeAreaInput.parse({
+      prefecture: '東京都',
+      area: '新宿区',
+      neighborhood: '西新宿1丁目',
+      focus: 'corporate',
+    });
+    expect(r.neighborhood).toBe('西新宿1丁目');
+    expect(r.focus).toBe('corporate');
   });
 });
 
-describe('CorporateDemandInput', () => {
-  it('defaults prefecture to 愛知県', () => {
-    const r = CorporateDemandInput.parse({ area: '名古屋市中区' });
+describe('ForecastMarketTrendInput & CheckZoningInput', () => {
+  it('ForecastMarketTrendInput defaults horizon to 5y', () => {
+    const r = ForecastMarketTrendInput.parse({ city: '名古屋市中区' });
     expect(r.prefecture).toBe('愛知県');
-    expect(r.propertyType).toBe('office');
+    expect(r.horizon).toBe('5y');
   });
-});
 
-describe('neighborhood field on existing tools', () => {
-  it('CrossAnalyzeInput accepts neighborhood as optional', () => {
-    const r = CrossAnalyzeInput.parse({
-      area: '名古屋市中村区',
-      neighborhood: '名駅南1丁目',
-      propertyType: 'residential',
-      timeRange: '3y',
+  it('CheckZoningInput validates plan parameters', () => {
+    const r = CheckZoningInput.parse({
+      prefecture: '東京都',
+      city: '新宿区',
+      proposedUse: 'commercial',
+      siteAreaSqm: 300,
+      proposedTotalFloorAreaSqm: 1200,
     });
-    expect(r.neighborhood).toBe('名駅南1丁目');
-  });
-
-  it('CrossAnalyzeInput still works without neighborhood', () => {
-    const r = CrossAnalyzeInput.parse({
-      area: '名古屋市中村区',
-      propertyType: 'residential',
-      timeRange: '3y',
-    });
-    expect(r.neighborhood).toBeUndefined();
-  });
-
-  it('OpenDashboardInput accepts neighborhood', () => {
-    const r = OpenDashboardInput.parse({ neighborhood: '大須2丁目' });
-    expect(r.neighborhood).toBe('大須2丁目');
+    expect(r.city).toBe('新宿区');
+    expect(r.proposedUse).toBe('commercial');
   });
 });
 
@@ -390,104 +391,52 @@ describe('ComparePrefecturesInput v2.2 metrics', () => {
   });
 });
 
-describe('PortfolioOptimizerInput (v5.0)', () => {
-  it('parses valid 2-target input with defaults', () => {
-    const r = PortfolioOptimizerInput.parse({
-      targets: [
-        { prefecture: '東京都', city: '新宿区', propertyType: 'office', budgetManYen: 10000 },
+describe('OptimizePortfolioInput', () => {
+  it('parses valid properties input with defaults', () => {
+    const r = OptimizePortfolioInput.parse({
+      properties: [
         {
+          name: '物件A',
+          prefecture: '東京都',
+          city: '新宿区',
+          purchasePriceJpy: 100000000,
+          annualRentJpy: 5000000,
+          propertyType: 'office',
+        },
+        {
+          name: '物件B',
           prefecture: '大阪府',
           city: '大阪市北区',
+          purchasePriceJpy: 50000000,
+          annualRentJpy: 3000000,
           propertyType: 'commercial',
-          budgetManYen: 5000,
         },
       ],
     });
-    expect(r.targets).toHaveLength(2);
-    expect(r.riskTolerance).toBe('medium');
-    expect(r.investmentHorizon).toBe('5y');
-    expect(r.optimizeFor).toBe('risk_adjusted');
-    expect(r.includeMarkdown).toBe(true);
+    expect(r.properties).toHaveLength(2);
+    expect(r.targetGoal).toBe('balanced');
+    expect(r.exportCsv).toBe(false);
   });
 
-  it('accepts all property types', () => {
-    for (const pt of ['residential', 'commercial', 'office', 'land'] as const) {
-      const r = PortfolioOptimizerInput.parse({
-        targets: [
-          { prefecture: '愛知県', city: '名古屋市中区', propertyType: pt, budgetManYen: 5000 },
-          { prefecture: '東京都', city: '新宿区', propertyType: 'residential', budgetManYen: 5000 },
-        ],
-      });
-      expect(r.targets[0].propertyType).toBe(pt);
+  it('accepts all property types and target goals', () => {
+    for (const pt of ['residential', 'commercial', 'office', 'mixed'] as const) {
+      for (const goal of ['yield_max', 'risk_min', 'balanced'] as const) {
+        const r = OptimizePortfolioInput.parse({
+          properties: [
+            {
+              name: 'テスト',
+              prefecture: '愛知県',
+              city: '名古屋市中区',
+              purchasePriceJpy: 50000000,
+              annualRentJpy: 2500000,
+              propertyType: pt,
+            },
+          ],
+          targetGoal: goal,
+        });
+        expect(r.properties[0].propertyType).toBe(pt);
+        expect(r.targetGoal).toBe(goal);
+      }
     }
-  });
-
-  it('accepts all riskTolerance values', () => {
-    for (const rt of ['low', 'medium', 'high'] as const) {
-      const r = PortfolioOptimizerInput.parse({
-        targets: [
-          { prefecture: '東京都', city: '新宿区', propertyType: 'office', budgetManYen: 5000 },
-          {
-            prefecture: '埼玉県',
-            city: 'さいたま市大宮区',
-            propertyType: 'residential',
-            budgetManYen: 3000,
-          },
-        ],
-        riskTolerance: rt,
-      });
-      expect(r.riskTolerance).toBe(rt);
-    }
-  });
-
-  it('accepts all investmentHorizon values', () => {
-    for (const h of ['3y', '5y', '10y'] as const) {
-      const r = PortfolioOptimizerInput.parse({
-        targets: [
-          { prefecture: '千葉県', city: '浦安市', propertyType: 'commercial', budgetManYen: 5000 },
-          { prefecture: '東京都', city: '江東区', propertyType: 'office', budgetManYen: 8000 },
-        ],
-        investmentHorizon: h,
-      });
-      expect(r.investmentHorizon).toBe(h);
-    }
-  });
-
-  it('accepts all optimizeFor values', () => {
-    for (const opt of ['return', 'risk_adjusted', 'diversification', 'stability'] as const) {
-      const r = PortfolioOptimizerInput.parse({
-        targets: [
-          {
-            prefecture: '福岡県',
-            city: '福岡市博多区',
-            propertyType: 'residential',
-            budgetManYen: 4000,
-          },
-          { prefecture: '北海道', city: '札幌市中央区', propertyType: 'land', budgetManYen: 2000 },
-        ],
-        optimizeFor: opt,
-      });
-      expect(r.optimizeFor).toBe(opt);
-    }
-  });
-
-  it('rejects fewer than 2 targets', () => {
-    expect(() =>
-      PortfolioOptimizerInput.parse({
-        targets: [
-          { prefecture: '東京都', city: '新宿区', propertyType: 'office', budgetManYen: 5000 },
-        ],
-      }),
-    ).toThrow();
-  });
-
-  it('rejects more than 5 targets', () => {
-    const targets = Array.from({ length: 6 }, (_, i) => ({
-      prefecture: '東京都',
-      city: `区${i}`,
-      propertyType: 'office' as const,
-      budgetManYen: 1000,
-    }));
-    expect(() => PortfolioOptimizerInput.parse({ targets })).toThrow();
   });
 });

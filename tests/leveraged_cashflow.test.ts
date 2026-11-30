@@ -114,7 +114,8 @@ describe('simulateLeveragedCashflow', () => {
     expect(tool).toBeDefined();
     expect(tool.annotations?.readOnlyHint).toBe(true);
     expect(tool.outputSchema).toBeDefined();
-    expect(tool._meta?.['openai/outputTemplate']).toBe('ui://japan-real-estate-intel/dashboard');
-    expect(tool._meta?.['openai/toolInvocation/invoking'] ?? '').toContain('レバレッジCF');
+    expect((tool._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri).toBe(
+      'ui://japan-real-estate-intel/dashboard',
+    );
   });
 });

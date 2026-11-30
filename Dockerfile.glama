@@ -19,6 +19,8 @@ COPY tsconfig.json ./
 COPY src ./src
 COPY data ./data
 COPY config ./config
+COPY ui ./ui
+COPY assets ./assets
 RUN pnpm run build:server
 
 RUN addgroup -S rei && adduser -S rei -G rei \

@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archive Notice (pre-v8.0.0):** This audit reflects the earlier 2D/3D dual-widget architecture prior to the v8.0.0 unified inline-first MCP Apps redesign (`ui/dashboard.html`). See [README.md](../README.md) for current architecture.
+
 # MCP App Widgets UI Audit Report
 
 This document audits the two MCP App widgets in the `japan-real-estate-intel-mcp` repository before redesigning them.

@@ -54,7 +54,7 @@ async function main() {
     rmSync(assetsDir, { recursive: true, force: true });
   }
 
-  console.log('UI built → ui/dashboard.html (2D + 3D + widgets, single MCP Apps bundle)');
+  console.log('UI built → ui/dashboard.html (2D map + inline MCP Apps widgets, single bundle)');
 }
 
 main().catch((err) => {

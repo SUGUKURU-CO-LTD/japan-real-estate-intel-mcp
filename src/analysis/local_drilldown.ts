@@ -1,7 +1,7 @@
 import type { DrillDownInput, DrillDownOutput } from '../schemas.js';
 import type { NeighborhoodRecord } from '../data-loaders/types.js';
 import { getLoader } from '../data-loaders/index.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolvePrefecture } from '../prefecture/resolver.js';
 import { geocode } from '../data/geocode.js';
 import { computeRisk } from './risk_score.js';
 import { ATTRIBUTION } from '../data/attribution.js';

@@ -1,6 +1,7 @@
 import { moduleLogger } from '../logger.js';
 import type { AnalyzeCommuteAccessibilityInput, AnalyzeCommuteAccessibilityOutput, CommuteDestination } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
+import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 
 const log = moduleLogger('commute_accessibility');
 
@@ -30,7 +31,7 @@ const HUB_STATIONS: Record<string, HubStation[]> = {
   ],
   '福岡県': [
     { name: '博多駅', lat: 33.5902, lng: 130.4207, routesJa: 'JR各線、新幹線各線、地下鉄空港線・七隈線' },
-    { name: '西鉄福岡（天jin）駅', lat: 33.5916, lng: 130.4017, routesJa: '西鉄天神大牟田線、地下鉄空港線・七隈線' },
+    { name: '西鉄福岡（天神）駅', lat: 33.5916, lng: 130.4017, routesJa: '西鉄天神大牟田線、地下鉄空港線・七隈線' },
   ],
   '北海道': [
     { name: '札幌駅', lat: 43.0687, lng: 141.3508, routesJa: 'JR函館本線等、地下鉄南北線・東豊線' },
@@ -82,8 +83,9 @@ export async function analyzeCommuteAccessibility(
   input: AnalyzeCommuteAccessibilityInput,
   fetchImpl: typeof fetch = fetch,
 ): Promise<AnalyzeCommuteAccessibilityOutput> {
-  const prefName = input.prefecture;
-  const loader = getLoader(prefName);
+  const prefKey = resolvePrefecture(input.prefecture);
+  const prefName = getPrefectureDisplayName(prefKey);
+  const loader = getLoader(prefKey);
 
   let lat = input.latitude;
   let lng = input.longitude;

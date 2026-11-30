@@ -20,14 +20,14 @@ describe('fetch tool', () => {
     expect(res.metadata.prefecture).toBe('tokyo');
   });
 
-  it('fetches tool info for cross_analyze_real_estate_market', () => {
-    const res = mcpFetch({ id: 'tool:cross_analyze_real_estate_market' });
-    expect(res.title).toContain('クロス分析');
-    expect(res.text).toContain('cross_analyze_real_estate_market');
+  it('fetches tool info for analyze_area', () => {
+    const res = mcpFetch({ id: 'tool:analyze_area' });
+    expect(res.title).toContain('エリア総合分析');
+    expect(res.text).toContain('analyze_area');
   });
 
-  it('fetches tool info for portfolio_optimizer', () => {
-    const res = mcpFetch({ id: 'tool:portfolio_optimizer' });
+  it('fetches tool info for optimize_portfolio', () => {
+    const res = mcpFetch({ id: 'tool:optimize_portfolio' });
     expect(res.title).toContain('ポートフォリオ');
   });
 
@@ -42,18 +42,6 @@ describe('fetch tool', () => {
     const res = mcpFetch({ id: 'data:population:tokyo' });
     expect(res.title).toContain('東京都');
     expect(res.title).toContain('人口');
-  });
-
-  it('fetches future simulation for aichi:linear_chuo', () => {
-    const res = mcpFetch({ id: 'future:aichi:linear_chuo' });
-    expect(res.id).toBe('future:aichi:linear_chuo');
-    expect(res.title).toContain('愛知県');
-    expect(res.metadata).toHaveProperty('scenario');
-  });
-
-  it('returns unknown for non-aichi future', () => {
-    const res = mcpFetch({ id: 'future:tokyo:linear_chuo' });
-    expect(res.text).toContain('愛知県のみ');
   });
 
   it('returns unknown for unrecognized ID prefix', () => {

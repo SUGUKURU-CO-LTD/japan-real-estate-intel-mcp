@@ -9,7 +9,7 @@ export const purchaseReviewWidget: WidgetConfig = {
     { label: '総合スコア', path: 'overallScore', format: 'score', tone: 'good-high' },
     { label: '価格スコア', path: 'priceScore', format: 'score', tone: 'good-high' },
     { label: '利回りスコア', path: 'yieldScore', format: 'score', tone: 'good-high' },
-    { label: 'リスクスコア', path: 'riskScore', format: 'score', tone: 'good-low' },
+    { label: 'リスクスコア', path: 'riskScore', format: 'score', tone: 'good-high' },
     { label: '表面利回り', path: 'keyNumbers.grossYield', format: 'percent' },
     { label: '回収年数', path: 'keyNumbers.paybackYears', format: 'number' },
   ],

@@ -13,16 +13,16 @@ import { resolve } from 'node:path';
  * サーバー側のCSP(`_meta.ui.csp`)を最小化できるようにする。
  */
 export default defineConfig({
-  root: __dirname,
+  root: import.meta.dirname,
   base: './',
   plugins: [react(), viteSingleFile({ removeViteModuleLoader: true })],
   build: {
-    outDir: resolve(__dirname, '..', 'ui'),
+    outDir: resolve(import.meta.dirname, '..', 'ui'),
     emptyOutDir: false,
-    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
     cssCodeSplit: false,
+    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
     rollupOptions: {
-      input: resolve(__dirname, 'index.html'),
+      input: resolve(import.meta.dirname, 'index.html'),
       output: {
         entryFileNames: 'dashboard-assets/[name].js',
         chunkFileNames: 'dashboard-assets/[name].js',

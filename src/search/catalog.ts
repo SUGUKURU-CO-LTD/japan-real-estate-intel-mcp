@@ -33,152 +33,85 @@ function entryUrl(id: string): string {
 }
 
 const TOOL_META: Record<string, { title: string; desc: string; keywords: string[] }> = {
-  cross_analyze_real_estate_market: {
-    title: '不動産市場クロス分析',
-    desc: '地価トレンド・投資スコア・人流・教育・企業立地を総合分析',
-    keywords: ['不動産', '地価', '投資', '分析', 'クロス', '人流', '教育', '企業', 'market'],
+  search: {
+    title: 'データカタログ検索',
+    desc: 'エリア・ツール・データソースを横断検索',
+    keywords: ['検索', 'カタログ', 'search', 'catalog'],
+  },
+  fetch: {
+    title: '詳細データ取得',
+    desc: 'search で取得した ID の詳細レポートを取得',
+    keywords: ['取得', '詳細', 'fetch'],
+  },
+  analyze_area: {
+    title: 'エリア総合分析',
+    desc: '地価・総合スコア・災害リスク・空き家率・通勤アクセスを一括分析',
+    keywords: ['不動産', '地価', '投資', '分析', '人流', '教育', '企業', '空き家', '通勤', 'market'],
   },
   assess_property_risk: {
     title: '災害リスク評価',
     desc: '浸水・土砂・地震リスクを統合評価しスコアリング',
     keywords: ['リスク', '災害', '地震', '浸水', '土砂', 'ハザード', 'risk'],
   },
-  assess_family_friendly_score: {
-    title: 'ファミリー向け適性評価',
-    desc: '教育・安全・医療の3軸で住宅適地を総合評価',
-    keywords: ['ファミリー', '家族', '教育', '安全', '医療', '住宅', '学校', 'family'],
-  },
-  predict_corporate_demand: {
-    title: '企業立地需要予測',
-    desc: '製造業・オフィス・小売の企業需要スコアを算出',
-    keywords: ['企業', '法人', 'オフィス', '需要', '製造業', '小売', 'corporate'],
-  },
   generate_area_report: {
     title: 'エリアレポート生成',
     desc: 'Markdown / PDF形式の包括的エリア分析レポートを生成',
     keywords: ['レポート', 'PDF', 'Markdown', '報告書', '分析', 'report'],
   },
-  open_dashboard: {
-    title: 'ダッシュボード表示',
-    desc: '可視化ダッシュボード（2D / PLATEAU 3D）を開く',
-    keywords: ['ダッシュボード', '可視化', '3D', 'PLATEAU', 'UI', 'dashboard'],
-  },
-  quick_visual_summary: {
-    title: 'ChatGPTビジュアル要約',
-    desc: 'ChatGPT内で地図・グラフ・次アクションをまとめて表示するレンダーツール',
-    keywords: [
-      'ChatGPT',
-      'ビジュアル',
-      '要約',
-      '地図',
-      'グラフ',
-      '次アクション',
-      'visual',
-      'summary',
-      'render',
-    ],
-  },
-  simulate_leveraged_cashflow: {
-    title: 'レバレッジ10年キャッシュフロー試算',
-    desc: '銀行借入の利率・賃料・経費・税務前提から10年の年次収支、DSCR、IRR、感応度を試算',
-    keywords: [
-      'レバレッジ',
-      '融資',
-      '借入',
-      '金利',
-      '賃料',
-      'キャッシュフロー',
-      'DSCR',
-      'IRR',
-      '10年',
-      'loan',
-      'cashflow',
-    ],
+  open_map_dashboard: {
+    title: 'インタラクティブ地図表示',
+    desc: '指定した都道府県・市区町村・レイヤーで2D地図ダッシュボードを開く',
+    keywords: ['ダッシュボード', '地図', 'マップ', '可視化', 'dashboard', 'map'],
   },
   compare_prefectures: {
     title: '都道府県比較',
     desc: '最大5都道府県を横断比較（地価・人口・リスク・投資スコア）',
     keywords: ['比較', '都道府県', '横断', 'ランキング', 'compare'],
   },
-  drill_down_local_analysis: {
-    title: '街区ドリルダウン分析',
-    desc: '町丁目レベルの詳細分析（人流・商業・教育を含む）',
-    keywords: ['ドリルダウン', '街区', '町丁目', '詳細', 'ローカル', '深掘り'],
-  },
   evaluate_store_location: {
     title: '店舗出店適地評価',
     desc: '人流・交通・競合分布から店舗出店適地をスコアリング',
     keywords: ['店舗', '出店', '立地', '商業', 'コンビニ', 'カフェ', 'レストラン', 'store'],
   },
-  simulate_landscape_impact: {
-    title: '日照・影シミュレーション',
-    desc: 'PLATEAU 3D建物データ + SunCalc で日影をシミュレート',
-    keywords: ['日照', '影', 'シミュレーション', 'PLATEAU', '建物', '高さ', 'shadow', 'sun'],
+  forecast_market_trend: {
+    title: '市場・人口将来予測',
+    desc: '地価CAGR回帰予測とNIPSSR人口・高齢化・人流推計を統合予測',
+    keywords: ['地価', '人口', '予測', 'トレンド', 'CAGR', '将来', 'forecast', 'price'],
   },
-  forecast_land_price_trend: {
-    title: '地価トレンド予測',
-    desc: '線形回帰・移動平均で将来地価を予測しCAGR・投資シグナルを返す',
-    keywords: ['地価', '予測', 'トレンド', 'CAGR', '投資', 'forecast', 'price'],
-  },
-  scenario_what_if: {
-    title: 'What-If シナリオ分析',
-    desc: '新駅・大型施設・人口変動などの仮想イベントが地価に与える影響を試算',
-    keywords: ['シナリオ', 'What-If', '新駅', '商業施設', '人口', '仮想', 'scenario'],
-  },
-  portfolio_optimizer: {
+  optimize_portfolio: {
     title: 'ポートフォリオ最適化',
-    desc: '複数エリアの投資配分を最適化しシャープレシオ・リスク調整リターンを算出',
-    keywords: ['ポートフォリオ', '最適化', '分散', 'シャープレシオ', '配分', 'portfolio'],
+    desc: '複数物件の利回り・災害リスク・分散度を評価し最適化戦略を提案',
+    keywords: ['ポートフォリオ', '最適化', '分散', '利回り', '配分', 'portfolio'],
   },
-  simulate_aichi_future: {
-    title: '愛知県将来価値シミュレーター',
-    desc: 'リニア中央新幹線・セントレア・トヨタ・万博の地価影響を試算',
-    keywords: [
-      '愛知',
-      'リニア',
-      '新幹線',
-      'セントレア',
-      'トヨタ',
-      '万博',
-      '将来',
-      'aichi',
-      'future',
-    ],
+  check_zoning: {
+    title: '用途地域・建築法規チェック',
+    desc: '用途地域データ照会と建蔽率・容積率・斜線制限の適合監査を実行',
+    keywords: ['用途地域', '建蔽率', '容積率', '斜線', '法規', 'zoning'],
   },
   discover_opportunities: {
     title: 'Opportunity Radar（エリア発見）',
     desc: '都道府県内を横断スキャンし投資/出店/居住/オフィス/開発に適したエリア仮説カードを返す',
-    keywords: [
-      '発見',
-      '機会',
-      'opportunity',
-      'radar',
-      '投資',
-      '出店',
-      '居住',
-      'オフィス',
-      '開発',
-      'エリア',
-      '提案',
-      'スキャン',
-    ],
+    keywords: ['発見', '機会', 'opportunity', 'radar', '投資', '出店', '居住', 'オフィス', '開発'],
   },
   get_real_estate_macro_snapshot: {
     title: '不動産マクロスナップショット',
     desc: '地価YoY・取引件数・人口減＋e-Stat建築着工・金利プロキシを一枚で',
-    keywords: [
-      'マクロ',
-      '景気',
-      '地価',
-      '取引',
-      '人口',
-      '着工',
-      '金利',
-      'e-Stat',
-      'FRED',
-      'macro',
-      'snapshot',
-    ],
+    keywords: ['マクロ', '景気', '地価', '取引', '人口', '着工', '金利', 'e-Stat', 'FRED', 'macro'],
+  },
+  detect_arbitrage_signals: {
+    title: '価格トライアングル（裁定シグナル検知）',
+    desc: '路線価・公示地価・取引価格の乖離から割安/過熱/相続有利エリアを検知',
+    keywords: ['路線価', '公示地価', 'アービトラージ', '割安', '相続', 'arbitrage'],
+  },
+  review_purchase_recommendation: {
+    title: '購入判断・契約レビュー',
+    desc: '売出価格・利回り・リスク・契約条件を5軸で審査し購入可否を判定',
+    keywords: ['購入', '審査', '契約', '特約', '利回り', 'purchase', 'review'],
+  },
+  simulate_leveraged_cashflow: {
+    title: 'レバレッジ10年キャッシュフロー試算',
+    desc: '銀行借入の利率・賃料・経費・税務前提から10年の年次収支、DSCR、IRR、感応度を試算',
+    keywords: ['レバレッジ', '融資', 'キャッシュフロー', 'DSCR', 'IRR', 'loan', 'cashflow'],
   },
 };
 

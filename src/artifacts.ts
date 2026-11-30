@@ -16,10 +16,10 @@
  * top-level folder means every download goes through the dedicated route
  * below, which enforces both.
  */
-import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { resolve, dirname, join } from 'node:path';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, unlinkSync } from 'node:fs';
+import { openSqliteDatabase, type SqliteDatabase } from './db/sqlite.js';
 import { moduleLogger } from './logger.js';
 
 const log = moduleLogger('artifacts');
@@ -46,13 +46,13 @@ export interface ArtifactMetadata {
   createdAt: number;
 }
 
-let _db: Database.Database | null = null;
+let _db: SqliteDatabase | null = null;
 
-function getDb(): Database.Database {
+function getDb(): SqliteDatabase {
   if (_db) return _db;
   const dbPath = getDbPath();
   mkdirSync(dirname(dbPath), { recursive: true });
-  _db = new Database(dbPath);
+  _db = openSqliteDatabase(dbPath);
   _db.pragma('journal_mode = WAL');
   _db.exec(`
     CREATE TABLE IF NOT EXISTS artifacts (

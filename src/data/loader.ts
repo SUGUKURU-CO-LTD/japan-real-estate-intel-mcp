@@ -1,6 +1,7 @@
 import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
 import { point as turfPoint } from '@turf/helpers';
-import type { Feature, Geometry } from 'geojson';
+import type { Feature, Geometry, MultiPolygon, Polygon } from 'geojson';
+import type { TransactionRecord } from '../data-loaders/types.js';
 import { getLoader } from '../data-loaders/index.js';
 import { resolvePrefecture } from '../prefecture/resolver.js';
 
@@ -61,7 +62,7 @@ export function getTransactions(prefecture = 'aichi') {
 }
 
 export function filterByPropertyType(
-  records: import('../data-loaders/types.js').TransactionRecord[],
+  records: TransactionRecord[],
   propertyType: string,
 ) {
   if (propertyType === 'mixed') return records;
@@ -78,6 +79,12 @@ export function filterByTimeRange<T extends { year: number }>(
   return records.filter((r) => r.year >= cutoff);
 }
 
+function isPointInPolygonFeature(pt: ReturnType<typeof turfPoint>, f: Feature<Geometry>): boolean {
+  const g = f.geometry;
+  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return false;
+  return booleanPointInPolygon(pt, f as Feature<Polygon | MultiPolygon>);
+}
+
 export function getFloodFeatureAtPoint(
   lat: number,
   lng: number,
@@ -87,7 +94,7 @@ export function getFloodFeatureAtPoint(
   const pt = turfPoint([lng, lat]);
   return fc.features.find((f: Feature<Geometry>) => {
     try {
-      return booleanPointInPolygon(pt, f as any);
+      return isPointInPolygonFeature(pt, f);
     } catch {
       return false;
     }
@@ -103,7 +110,7 @@ export function getLandslideFeatureAtPoint(
   const pt = turfPoint([lng, lat]);
   return fc.features.find((f: Feature<Geometry>) => {
     try {
-      return booleanPointInPolygon(pt, f as any);
+      return isPointInPolygonFeature(pt, f);
     } catch {
       return false;
     }

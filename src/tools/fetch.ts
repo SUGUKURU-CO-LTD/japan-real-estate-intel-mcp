@@ -2,20 +2,20 @@
  * ChatGPT Apps SDK compatible `fetch` tool.
  *
  * Given an ID from the `search` tool, routes to the appropriate
- * existing tool and returns the result as structured text (Markdown).
- *
- * Conforms to the OpenAI MCP connector schema:
- * - Input:  { id: string }
- * - Output: { id, title, text, url, metadata }
+ * analysis engine and returns the result as structured text (Markdown).
  */
 
-import { crossAnalyze } from './cross_analyze_real_estate_market.js';
-import { drillDownLocalAnalysis } from './drill_down_local_analysis.js';
-import { simulateAichiFuture } from './simulate_aichi_future.js';
-import { getLoader, listAvailable } from '../data-loaders/registry.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { crossAnalyze } from '../analysis/cross_analyze.js';
+import { buildLocalDrillDown } from '../analysis/local_drilldown.js';
+import { getLoader } from '../data-loaders/registry.js';
+import { getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..', '..');
 const BASE_URL = process.env.MCP_PUBLIC_URL ?? 'https://realestate-mcp.jp';
 
 export interface FetchInput {
@@ -42,12 +42,12 @@ export function mcpFetch(input: FetchInput): FetchOutput {
       return fetchPrefecture(id, url, rest);
     case 'neighborhood':
       return fetchNeighborhood(id, url, rest);
-    case 'future':
-      return fetchFuture(id, url, rest);
     case 'tool':
       return fetchToolInfo(id, url, rest);
     case 'data':
       return fetchDataSummary(id, url, rest);
+    case 'future':
+      return fetchFutureInfrastructure(id, url, rest);
     default:
       return { id, title: 'Unknown', text: `ID "${id}" is not recognized.`, url, metadata: {} };
   }
@@ -102,7 +102,7 @@ function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
     text: lines.join('\n'),
     url,
     metadata: {
-      source: 'cross_analyze_real_estate_market',
+      source: 'analyze_area',
       attribution: ATTRIBUTION,
       prefecture: prefKey,
       city,
@@ -164,7 +164,7 @@ function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutpu
   const neighborhood = nhParts.join(':') || '';
   const displayName = getPrefectureDisplayName(prefKey ?? 'aichi');
 
-  const result = drillDownLocalAnalysis({
+  const result = buildLocalDrillDown({
     prefecture: displayName,
     city: city ?? '名古屋市中区',
     neighborhood: neighborhood || undefined,
@@ -178,7 +178,7 @@ function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutpu
     text: result.markdownReport ?? JSON.stringify(result, null, 2),
     url,
     metadata: {
-      source: 'drill_down_local_analysis',
+      source: 'analyze_area',
       attribution: ATTRIBUTION,
       prefecture: prefKey ?? 'aichi',
       city,
@@ -187,72 +187,64 @@ function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutpu
   };
 }
 
-function fetchFuture(id: string, url: string, parts: string[]): FetchOutput {
-  const [prefKey, scenario] = parts;
-  if (prefKey !== 'aichi') {
-    return {
-      id,
-      title: '未対応',
-      text: `将来シミュレーションは現在愛知県のみ対応しています。`,
-      url,
-      metadata: {},
-    };
-  }
-
-  const result = simulateAichiFuture({
-    city: '名古屋市中村区',
-    scenarios: scenario === 'all' ? ['all'] : [scenario as 'linear_chuo'],
-    horizon: '10y',
-    includeMarkdown: true,
-  });
-
-  return {
-    id,
-    title: `愛知県 ${scenario} 将来価値シミュレーション`,
-    text: result.markdownReport ?? JSON.stringify(result, null, 2),
-    url,
-    metadata: { source: 'simulate_aichi_future', attribution: result.attribution, scenario },
-  };
-}
-
 function fetchToolInfo(id: string, url: string, parts: string[]): FetchOutput {
   const toolName = parts.join(':');
   const meta: Record<string, { title: string; desc: string }> = {
-    cross_analyze_real_estate_market: {
-      title: '不動産市場クロス分析',
-      desc: '地価トレンド・投資スコア・人流・教育・企業立地を総合分析するメインツール。prefecture, area, propertyType, timeRange を指定して呼び出す。',
+    search: { title: 'データカタログ検索', desc: 'エリア・ツール・データソースを検索。' },
+    fetch: { title: '詳細データ取得', desc: 'search で取得した ID の詳細を取得。' },
+    analyze_area: {
+      title: 'エリア総合分析',
+      desc: '地価・総合スコア・災害リスク・空き家率・通勤アクセスを一括分析。prefecture, area, focus を指定。',
     },
     assess_property_risk: {
       title: '災害リスク評価',
-      desc: '浸水・土砂災害・地震リスクを統合評価。prefecture, area を指定。',
-    },
-    assess_family_friendly_score: {
-      title: 'ファミリー向け適性評価',
-      desc: '教育・安全・医療の3軸で住宅適地を評価。',
-    },
-    predict_corporate_demand: {
-      title: '企業立地需要予測',
-      desc: '製造業・オフィス・小売の需要スコア。',
+      desc: '浸水・土砂災害・地震リスクを統合評価。prefecture, address を指定。',
     },
     generate_area_report: {
       title: 'エリアレポート生成',
-      desc: 'Markdown / PDFの包括レポート。branding対応。',
+      desc: 'Markdown / PDF の包括レポート。',
     },
     compare_prefectures: { title: '都道府県比較', desc: '最大5都道府県を横断比較。' },
-    drill_down_local_analysis: { title: '街区ドリルダウン', desc: '町丁目レベルの詳細分析。' },
     evaluate_store_location: {
       title: '店舗出店適地評価',
       desc: '人流・競合分布を考慮した出店スコア。',
     },
-    simulate_landscape_impact: { title: '日照シミュレーション', desc: 'PLATEAU 3D + SunCalc。' },
-    forecast_land_price_trend: { title: '地価トレンド予測', desc: 'CAGR・投資シグナルを返す。' },
-    scenario_what_if: { title: 'What-Ifシナリオ', desc: '仮想イベントの影響試算。' },
-    portfolio_optimizer: { title: 'ポートフォリオ最適化', desc: 'シャープレシオ・最適配分。' },
-    simulate_aichi_future: {
-      title: '愛知県将来シミュレーター',
-      desc: 'リニア・セントレア・トヨタの影響。',
+    forecast_market_trend: {
+      title: '市場・人口将来予測',
+      desc: '地価CAGR予測とNIPSSR人口・高齢化・人流推移を統合予測。',
     },
-    open_dashboard: { title: 'ダッシュボード', desc: '可視化UI（2D/3D）。' },
+    optimize_portfolio: {
+      title: 'ポートフォリオ最適化',
+      desc: '複数物件の利回り・リスク・分散度を評価し最適化。',
+    },
+    check_zoning: {
+      title: '用途地域・建築法規チェック',
+      desc: '用途地域照会と建蔽率・容積率・斜線制限の適合監査。',
+    },
+    open_map_dashboard: {
+      title: 'インタラクティブ地図表示',
+      desc: '指定都道府県・市区町村・レイヤーで地図ダッシュボードを開く。',
+    },
+    discover_opportunities: {
+      title: 'Opportunity Radar（エリア発見）',
+      desc: '目的別（投資/出店/居住/オフィス/開発）に有望エリアをスキャン。',
+    },
+    get_real_estate_macro_snapshot: {
+      title: '不動産マクロスナップショット',
+      desc: '地価・取引件数・人口・着工・金利のマクロ指標を一括取得。',
+    },
+    detect_arbitrage_signals: {
+      title: '価格トライアングル',
+      desc: '路線価・公示地価・取引価格の乖離から割安/過熱を検知。',
+    },
+    review_purchase_recommendation: {
+      title: '購入判断・契約レビュー',
+      desc: '売出価格・利回り・リスク・契約条件を5軸で審査。',
+    },
+    simulate_leveraged_cashflow: {
+      title: 'レバレッジ10年キャッシュフロー試算',
+      desc: '融資条件から10年年次収支・DSCR・IRR・感応度を算出。',
+    },
   };
 
   const info = meta[toolName];
@@ -311,4 +303,73 @@ function fetchDataSummary(id: string, url: string, parts: string[]): FetchOutput
       attribution: ATTRIBUTION,
     },
   };
+}
+
+interface FutureInfrastructureItem {
+  project?: string;
+  scenario?: string;
+  type?: string;
+  status?: string;
+  opening_estimate?: string;
+  primary_cities?: string[];
+  impact_cities?: string[];
+  peak_uplift_pct?: number;
+  notes?: string;
+  impact_summary?: string;
+}
+
+function fetchFutureInfrastructure(id: string, url: string, parts: string[]): FetchOutput {
+  const [prefKeyRaw, ...targetParts] = parts;
+  const prefKey = prefKeyRaw ?? 'aichi';
+  const target = targetParts.join(':');
+  const displayName = getPrefectureDisplayName(prefKey);
+  const fiPath = resolve(ROOT, 'data', prefKey, 'future_infrastructure.json');
+
+  if (!existsSync(fiPath)) {
+    return { id, title: 'Unknown', text: `ID "${id}" is not recognized.`, url, metadata: {} };
+  }
+
+  try {
+    const items = JSON.parse(readFileSync(fiPath, 'utf-8')) as FutureInfrastructureItem[];
+    const match = items.find(
+      (fi) => (fi.scenario ?? fi.project) === target || fi.project === target,
+    );
+    if (!match) {
+      return { id, title: 'Unknown', text: `ID "${id}" is not recognized.`, url, metadata: {} };
+    }
+
+    const title = `${displayName} ${match.project ?? target} — 将来インフラ影響`;
+    const lines = [
+      `# ${title}`,
+      '',
+      `| 項目 | 値 |`,
+      `|---|---|`,
+      `| 種別 | ${match.type ?? '-'} |`,
+      `| ステータス | ${match.status ?? '-'} |`,
+      `| 開業・完了目安 | ${match.opening_estimate ?? '-'} |`,
+      `| 主要対象市区町村 | ${(match.primary_cities ?? []).join(', ') || '-'} |`,
+      `| 波及想定市区町村 | ${(match.impact_cities ?? []).join(', ') || '-'} |`,
+      `| ピーク地価インパクト目安 | ${match.peak_uplift_pct != null ? `+${match.peak_uplift_pct}%` : '-'} |`,
+      '',
+      ...(match.notes || match.impact_summary
+        ? [`## 概要・注意点`, match.notes ?? match.impact_summary ?? '', '']
+        : []),
+      `---`,
+      ATTRIBUTION,
+    ];
+
+    return {
+      id,
+      title,
+      text: lines.join('\n'),
+      url,
+      metadata: {
+        source: 'future_infrastructure',
+        prefecture: prefKey,
+        attribution: ATTRIBUTION,
+      },
+    };
+  } catch {
+    return { id, title: 'Unknown', text: `ID "${id}" is not recognized.`, url, metadata: {} };
+  }
 }

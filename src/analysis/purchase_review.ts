@@ -6,6 +6,7 @@ import type {
 } from '../schemas.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 import { resolvePrefecture } from '../prefecture/resolver.js';
+import { getLoader } from '../data-loaders/index.js';
 
 interface KeyNumbers {
   askingPrice: number;
@@ -421,13 +422,59 @@ ${ATTRIBUTION}
 export async function reviewPurchaseRecommendation(
   input: PurchaseReviewInput,
 ): Promise<PurchaseReviewOutput> {
-  const areaSqm = getAreaSqm(input);
+  const prefKey = resolvePrefecture(input.prefecture);
+  const loader = getLoader(prefKey);
 
-  const priceResult = calculatePriceAxis(input, areaSqm);
-  const yieldResult = calculateYieldAxis(input);
-  const riskAxis = calculateRiskAxis(input);
-  const futureAxis = calculateFutureAxis(input);
-  const contractAxis = calculateContractAxis(input);
+  // Auto-populate missing market benchmarks from bundled prefecture data
+  let resolvedInput: PurchaseReviewInput = input;
+  const needsBenchmark =
+    input.kojiPricePerSqm == null ||
+    input.rosenkaPricePerSqm == null ||
+    input.transactionMedianPerSqm == null;
+  if (needsBenchmark && input.city) {
+    const matchCity = (c: string) => c.includes(input.city) || input.city.includes(c);
+    let autoKoji = input.kojiPricePerSqm;
+    let autoRosenka = input.rosenkaPricePerSqm;
+    let autoTx = input.transactionMedianPerSqm;
+
+    if (autoKoji == null) {
+      const lps = loader.getLandPrices().filter((r) => matchCity(r.city) && r.price_per_sqm > 0);
+      if (lps.length > 0) {
+        const latestYear = Math.max(...lps.map((r) => r.year));
+        const latest = lps.filter((r) => r.year === latestYear);
+        autoKoji = Math.round(latest.reduce((s, r) => s + r.price_per_sqm, 0) / latest.length);
+      }
+    }
+    if (autoRosenka == null && loader.capabilities.rosenka) {
+      const rks = loader.getRosenka().filter((r) => matchCity(r.city) && r.median_per_sqm > 0);
+      if (rks.length > 0) {
+        const latestYear = Math.max(...rks.map((r) => r.year));
+        const latest = rks.filter((r) => r.year === latestYear);
+        autoRosenka = Math.round(latest.reduce((s, r) => s + r.median_per_sqm, 0) / latest.length);
+      }
+    }
+    if (autoTx == null && loader.capabilities.transactions) {
+      const txs = loader.getTransactions().filter((r) => matchCity(r.city) && r.price_per_sqm > 0);
+      if (txs.length > 0) {
+        const sorted = txs.map((r) => r.price_per_sqm).sort((a, b) => a - b);
+        autoTx = sorted[Math.floor(sorted.length / 2)];
+      }
+    }
+    resolvedInput = {
+      ...input,
+      kojiPricePerSqm: autoKoji,
+      rosenkaPricePerSqm: autoRosenka,
+      transactionMedianPerSqm: autoTx,
+    };
+  }
+
+  const areaSqm = getAreaSqm(resolvedInput);
+
+  const priceResult = calculatePriceAxis(resolvedInput, areaSqm);
+  const yieldResult = calculateYieldAxis(resolvedInput);
+  const riskAxis = calculateRiskAxis(resolvedInput);
+  const futureAxis = calculateFutureAxis(resolvedInput);
+  const contractAxis = calculateContractAxis(resolvedInput);
 
   const axes: PurchaseReviewAxis[] = [
     priceResult.axis,
@@ -464,14 +511,25 @@ export async function reviewPurchaseRecommendation(
     });
   });
 
-  if (input.kojiPricePerSqm == null && input.rosenkaPricePerSqm == null) {
+  if (resolvedInput.kojiPricePerSqm == null && resolvedInput.rosenkaPricePerSqm == null) {
     missingInfo.push('公示地価・路線価データ未入力');
   }
-  if (input.expectedAnnualRent == null && input.currentAnnualRent == null) {
+  if (resolvedInput.expectedAnnualRent == null && resolvedInput.currentAnnualRent == null) {
     missingInfo.push('賃貸収入データ未入力（利回り未算出）');
   }
-  if (input.proposedTerms?.buildingInspection == null) {
+  if (resolvedInput.proposedTerms?.buildingInspection == null) {
     missingInfo.push('建物検査の有無が不明');
+  }
+  if (resolvedInput.proposedTerms?.earlyTerminationPenalty === true) {
+    redFlags.push('中途解約ペナルティ条項あり（資金計画・出口戦略への影響要確認）');
+    recommendedClauses.push({
+      clause: '中途解約違約金の上限および免除条件を明記',
+      rationale: '過度な違約金条項による流動性低下を防ぐため',
+      priority: 'must',
+    });
+  }
+  if (resolvedInput.proposedTerms?.handoverCondition?.includes('現況')) {
+    negotiationPoints.push('現況引渡し条件のため残置物撤去・境界確定の売主負担を交渉');
   }
 
   if (

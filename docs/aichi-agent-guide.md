@@ -1,3 +1,6 @@
+> [!NOTE]
+> **アーカイブ資料（v6/v7 時点）**: 本資料は v8.0.0 以前の設計・構成を記録したアーカイブです。現行 v8.0.0（厳選16ツール・MCP Apps インラインUI）の仕様は [README.md](../README.md) および [nagoya-dealer-pitch-scenarios.md](./nagoya-dealer-pitch-scenarios.md) を参照してください。
+
 # 愛知県業者向け Japan Real Estate Intel MCP — 完全活用ガイド
 
 > **完成形の定義**: 愛知県の不動産業者が「このツールなしには仕事できない」と感じる状態。

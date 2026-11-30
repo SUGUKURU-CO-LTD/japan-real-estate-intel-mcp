@@ -1,3 +1,6 @@
+> [!NOTE]
+> **アーカイブ資料（v6/v7 時点）**: 本資料は v8.0.0 以前の設計・構成を記録したアーカイブです。現行 v8.0.0（厳選16ツール・MCP Apps インラインUI）の仕様は [README.md](../README.md) を参照してください。
+
 # MCP 構築の最高の指南書
 
 > Japan Real Estate Intel MCP を 0 から本番運用レベルまで積み上げた実績をもとに、MCP サーバー、MCP Apps、ChatGPT / Claude / Cursor 連携を作るための実践ガイドとしてまとめた資料です。

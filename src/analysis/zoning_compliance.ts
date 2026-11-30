@@ -1,6 +1,7 @@
 import { moduleLogger } from '../logger.js';
 import type { AuditZoningComplianceInput, AuditZoningComplianceOutput } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
+import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 
 const log = moduleLogger('zoning_compliance');
 
@@ -11,7 +12,9 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
   const lng = input.longitude ?? 139.7671;
 
   // 1. Fetch zoning data from prefecture loader if available
-  const loader = getLoader(input.prefecture);
+  const prefKey = resolvePrefecture(input.prefecture);
+  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loader = getLoader(prefKey);
   let zoningType = '第一種中高層住居専用地域';
   let legalMaxCoverageRatio = 60;
   let legalMaxFloorAreaRatio = 200;
@@ -28,29 +31,24 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
     }
   }
 
-  // Adjustment based on proposed use
-  if (input.proposedUse === 'commercial' || input.proposedUse === 'office') {
-    if (zoningType.includes('住居')) {
-      zoningType = '商業地域（みなし）';
-      legalMaxCoverageRatio = 80;
-      legalMaxFloorAreaRatio = 400;
-      legalHeightLimit = null;
-    }
-  }
-
   // 2. Calculations
   const proposedCoverageRatio = Math.round((input.proposedBuildingAreaSqm / input.siteAreaSqm) * 100 * 10) / 10;
   const proposedFloorAreaRatio = Math.round((input.proposedTotalFloorAreaSqm / input.siteAreaSqm) * 100 * 10) / 10;
 
-  // 3. Compliance checks
+  // 3. Compliance checks (do NOT fabricate a commercial zone override for residential zones)
+  const useCompliant = !(
+    zoningType.includes('専用') &&
+    zoningType.includes('住居') &&
+    (input.proposedUse === 'commercial' ||
+      input.proposedUse === 'office' ||
+      input.proposedUse === 'industrial')
+  );
   const coverageRatioCompliant = proposedCoverageRatio <= legalMaxCoverageRatio;
   const floorAreaRatioCompliant = proposedFloorAreaRatio <= legalMaxFloorAreaRatio;
 
   // Slant line compliance (Road slant check: limit = road_width * 1.25 or 1.50 depending on zone)
   const slantGradient = zoningType.includes('商業') || zoningType.includes('工業') ? 1.5 : 1.25;
   const maxAllowableHeightAtBoundary = input.frontRoadWidthM * slantGradient;
-  // A simplified rule: if proposed height exceeds max height at boundary + setback margin, it fails.
-  // Setback margin approximation: (siteArea - buildingArea) / frontage_width (approx 10m)
   const estimatedSetbackM = Math.max(2, (input.siteAreaSqm - input.proposedBuildingAreaSqm) / 20);
   const slantHeightLimit = maxAllowableHeightAtBoundary + (estimatedSetbackM * slantGradient);
   const slantLineCompliant = input.proposedHeightM <= slantHeightLimit;
@@ -58,12 +56,18 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
   // Absolute height limit compliance
   const heightLimitCompliant = legalHeightLimit === null || input.proposedHeightM <= legalHeightLimit;
 
-  const isFullyCompliant = coverageRatioCompliant && floorAreaRatioCompliant && slantLineCompliant && heightLimitCompliant;
+  const isFullyCompliant =
+    useCompliant &&
+    coverageRatioCompliant &&
+    floorAreaRatioCompliant &&
+    slantLineCompliant &&
+    heightLimitCompliant;
 
   // 4. Generate summary and tips
-  let complianceSummaryJa = '計画建物はすべての都市計画規制（建蔽率、容積率、斜線制限、絶対高さ制限）に適合しています。';
+  let complianceSummaryJa = '計画建物はすべての都市計画規制（用途制限、建蔽率、容積率、斜線制限、絶対高さ制限）に適合しています。';
   if (!isFullyCompliant) {
     const violations: string[] = [];
+    if (!useCompliant) violations.push('用途地域制限抵触（住居専用地域での商業・事務所・工業利用不可）');
     if (!coverageRatioCompliant) violations.push('建蔽率超過');
     if (!floorAreaRatioCompliant) violations.push('容積率超過');
     if (!slantLineCompliant) violations.push('道路斜線制限抵触');
@@ -72,6 +76,11 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
   }
 
   const optimizationTipsJa: string[] = [];
+  if (!useCompliant) {
+    optimizationTipsJa.push(
+      `対象地の用途地域「${zoningType}」では原則として ${input.proposedUse} 用途の建築は制限されます。住宅用途への変更、または近隣商業・商業地域への用地見直しが必要です。`,
+    );
+  }
   if (!coverageRatioCompliant) {
     optimizationTipsJa.push('建物の建築面積を縮小するか、敷地面積を拡大（隣地の買い増しなど）して建蔽率を基準内に抑えてください。');
   }
@@ -88,16 +97,16 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
   }
 
   const markdownReport = `# 用途地域・法的斜線制限 監査レポート
-\`Premium Mode: Enterprise Tier Activated\`
 
 本レポートは、指定された開発計画建物プランが、敷地の都市計画法および建築基準法に基づく規制に適合しているかを自動監査した結果です。
 
 ---
 
 ## 📍 対象地および計画概要
-- **所在地**: ${input.prefecture} ${input.city} ${input.address ?? ''}
+- **所在地**: ${prefDisplay} ${input.city} ${input.address ?? ''}
 - **座標**: 緯度 ${lat.toFixed(6)} / 経度 ${lng.toFixed(6)}
 - **用途地域（判定）**: **${zoningType}**
+- **計画用途**: ${input.proposedUse}（${useCompliant ? '用途適合' : '用途制限抵触'}）
 - **前面道路幅員**: ${input.frontRoadWidthM} m
 
 ---
@@ -106,6 +115,7 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
 
 | 規制項目 | 法定限界・基準値 | 計画数値 | 適合判定 |
 | :--- | :--- | :--- | :--- |
+| **用途制限** | ${zoningType} | ${input.proposedUse} | ${useCompliant ? '✅ 適合' : '❌ 不適合'} |
 | **建蔽率** | ${legalMaxCoverageRatio} % | ${proposedCoverageRatio} % | ${coverageRatioCompliant ? '✅ 適合' : '❌ 不適合'} |
 | **容積率** | ${legalMaxFloorAreaRatio} % | ${proposedFloorAreaRatio} % | ${floorAreaRatioCompliant ? '✅ 適合' : '❌ 不適合'} |
 | **道路・隣地斜線** | 斜線勾配 ${slantGradient} (限界高: 約 ${slantHeightLimit.toFixed(1)}m) | 高さ ${input.proposedHeightM}m (${input.proposedFloors}階) | ${slantLineCompliant ? '✅ 適合' : '❌ 不適合'} |
@@ -130,6 +140,7 @@ ${optimizationTipsJa.map(tip => `- ${tip}`).join('\n')}
     legalMaxFloorAreaRatio,
     proposedCoverageRatio,
     proposedFloorAreaRatio,
+    useCompliant,
     coverageRatioCompliant,
     floorAreaRatioCompliant,
     slantLineCompliant,
@@ -138,6 +149,6 @@ ${optimizationTipsJa.map(tip => `- ${tip}`).join('\n')}
     complianceSummaryJa,
     optimizationTipsJa,
     markdownReport,
-    attribution: 'Enterprise 3D Zoning & Compliance Auditor',
+    attribution: 'Zoning & Compliance Auditor',
   };
 }

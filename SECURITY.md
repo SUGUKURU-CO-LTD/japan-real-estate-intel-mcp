@@ -14,7 +14,7 @@
 
 ### Option 1: GitHub Private Security Advisory (Preferred)
 
-1. Go to the [Security tab](https://github.com/sugukurukabe/japan-real-estate-intel-mcp/security) of this repository
+1. Go to the [Security tab](https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/security) of this repository
 2. Click **"Report a vulnerability"**
 3. Fill in the advisory form with:
    - Description of the vulnerability

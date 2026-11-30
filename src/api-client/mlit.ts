@@ -27,6 +27,8 @@ const PREF_CODE: Record<string, string> = {
   kanagawa: '14',
   kyoto: '26',
   hyogo: '28',
+  saitama: '11',
+  chiba: '12',
 };
 
 /**

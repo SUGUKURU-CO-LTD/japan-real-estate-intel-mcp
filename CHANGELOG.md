@@ -1,30 +1,47 @@
 # Changelog
+## [8.1.1] - 2026-11-30
+
+Cross-platform compliance update for Claude Connectors Directory, ChatGPT Apps Directory, and Google Antigravity MCP Apps / Plugins.
+
+### Added
+- **`_licenseKey` Inline Pro Tier Unlock**: Added `_licenseKey` to all 6 Pro schemas (`src/schemas.ts`) and inline ECDSA verification in `src/server.ts` + dynamic `SessionEntry` tier updates in `src/http.ts`.
+- **OpenAI Domain Challenge Route**: Added `GET /.well-known/openai-apps-challenge` in `src/http.ts` reading `OPENAI_APPS_CHALLENGE_TOKEN` or `ui/.well-known/openai-apps-challenge`.
+- **Google Antigravity Native Plugin Files**: Added root `plugin.json`, `mcp_config.json`, and `skills/japan-real-estate-intel/SKILL.md`.
+- **Agent Directory Submission Prompts**: Added `docs/AGENT-PROMPT-CLAUDE-SUBMISSION.md` and `docs/AGENT-PROMPT-CHATGPT-SUBMISSION.md`, and refreshed `docs/screenshots/demo-preview.webm`.
+
+### Changed & Fixed
+- Clarified optional external API names (`MLIT`, `Google Maps`, `Google Gemini`) in `RO_OPENWORLD` tool descriptions (`src/server.ts`).
+- Aligned host CSS token mapping (`--app-font-sans`, `--color-text-*`, `--border-radius-md`) in `ui-src/src/styles/dashboard.css` & `widgets.css`, refined per-capability checks in `legacyBridgeShim.ts`, and fixed `showReport` Free-tier fallback in `dashboard-core.ts`.
+
+## [8.1.0] - 2026-11-30
+
+Full MCP Apps v2 / Directory-readiness & simplification release.
+
+### Added
+- **Official `@modelcontextprotocol/ext-apps` v2 Inline Widgets + GSI 2D Map**: Inline KPI cards across all 12 analytical UI tools (`AutoWidget` / `WidgetOverlay`) with format-aware `toneClass`, CSV/PNG export via `app.downloadFile()`, and on-demand Leaflet 2D map using Japanese GSI (`cyberjapandata.gsi.go.jp`) pale tiles.
+- **Directory Manifests & Submission Kit**: Added `glama.json`, `smithery.yaml`, `docs/DIRECTORY-SUBMISSION-PACK.md`, and `tests/directory_readiness.test.ts`; updated `Dockerfile.glama` to bundle `ui/` and `assets/`.
+- **`future:*` Fetch Resolution**: Implemented `fetchFutureInfrastructure` in `src/tools/fetch.ts` so every `search` catalog ID resolves via `fetch` and `/r/:id`.
+
+### Changed
+- **16-Tool Consolidation (10 Free / 6 Pro)**: Consolidated overlapping single-purpose tools into 16 canonical tools, 5 resources, and 6 prompts (`src/tiers.ts`, `src/server.ts`, `server.json`).
+- **Zero-Dependency OpenXML `.xlsx` Export**: Replaced `xlsx@0.18.5` with a pure Node `node:zlib` OOXML ZIP builder in `src/export/excel.ts` (`pnpm audit --prod`: 0 vulnerabilities).
+- **HTTP/CORS & Cloud Run Readiness**: Added `www.realestate-mcp.jp`, CORS headers (`Access-Control-Expose-Headers: mcp-session-id`), context-aware Origin checks for hosted browser MCP clients, `.run.app` Cloud Run host routing, and `flush_interval -1` in `Caddyfile`.
+
+### Fixed
+- Eliminated iframe handshake quickstart overlay race on `.rei-widget-inline` and fixed CSP `script-src-attr 'none'` language toggles in `ui/privacy-policy.html` / `ui/terms.html`.
+- Resolved all 41 ESLint warnings across `src/` and `tests/`.
+
 ## [8.0.0] - 2026-07-22
 
-Directory-readiness pass: fixes every blocker identified in an audit against the
-Claude Connectors Directory / MCP spec review guidelines, plus artifact
-portability and dashboard export UX improvements.
+Directory-readiness & simplification pass: consolidates the server to 16 focused MCP tools (10 Free / 6 Pro), upgrades to `@modelcontextprotocol/server` v2 + `@modelcontextprotocol/ext-apps` v2, delivers inline-first MCP Apps KPI cards with on-demand GSI 2D map expansion, removes `xlsx` (0 vulnerabilities), and ships authless `resource_link` artifact downloads.
 
 ### Added
 
-- **Downloadable artifacts** (`src/artifacts.ts`): `generate_area_report` (PDF),
-  `compare_prefectures` (Excel), `portfolio_optimizer` (CSV),
-  `generate_contract_support_package` and `assess_contract_risk` (Markdown) now
-  persist their generated file to a TTL-cleaned store and return an MCP
-  `resource_link` content block instead of embedding raw Base64 in
-  `structuredContent`. Served via `GET /artifacts/:id/:filename` (HTTP
-  transport) or the new `artifact://{id}` MCP resource (stdio transport).
-- **Dashboard CSV/PNG export**: every tool-result widget card now has an export
-  toolbar. Uses the official `@modelcontextprotocol/ext-apps` `app.downloadFile()`
-  (host-mediated, works inside the sandboxed MCP Apps iframe) with a
-  Blob+`<a>` fallback for standalone use; PNG capture via `html-to-image`
-  (fully client-side, no new CSP domain).
-- `outputSchema` declared for all 28 tools that previously returned
-  `structuredContent` without one, closing a class of silent output-validation
-  gaps; verified end-to-end against the real MCP dispatch path in
-  `tests/output_schemas.test.ts`.
-- `idempotentHint: true` and a human-readable `title` on all 38 tools
-  (required for the Claude Connectors Directory listing).
+- **Focused 16-Tool Consolidation (10 Free / 6 Pro)** (`src/tiers.ts`, `src/server.ts`, `server.json`): Unified overlapping tools into 16 canonical tools (`analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard`, `search`, `fetch`, `evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures`, `optimize_portfolio`, `generate_area_report`), 5 resources, and 6 prompts.
+- **Zero-Dependency OpenXML `.xlsx` Export** (`src/export/excel.ts`): Pure Node `node:zlib` SpreadsheetML/ZIP writer replacing `xlsx@^0.18.5` for `compare_prefectures`.
+- **Downloadable artifacts** (`src/artifacts.ts`): `generate_area_report` (PDF), `compare_prefectures` (Excel `.xlsx`), and `optimize_portfolio` (CSV) persist generated files to a TTL-cleaned store and return an MCP `resource_link` content block instead of embedding raw Base64 in `structuredContent`. Served via `GET /artifacts/:id/:filename` (HTTP) or `artifact://{id}` (stdio).
+- **Inline-First MCP Apps Widgets (`@modelcontextprotocol/ext-apps` v2)**: Tool results render compact format-aware KPI cards in chat (`toneClass` by format, `app.downloadFile()` CSV/PNG, `app.sendMessage()`) and mount the 2D Leaflet GSI map on demand via `open_map_dashboard` or clicking `地図で開く`.
+- Full `outputSchema`, `title`, and `annotations` (`readOnlyHint`, `idempotentHint`, `openWorldHint`) on all 16 tools, verified end-to-end in `tests/output_schemas.test.ts`, `tests/tool_annotations.test.ts`, and `tests/ui_widgets.test.ts`.
 
 ### Changed
 
@@ -54,11 +71,9 @@ portability and dashboard export UX improvements.
 ### Removed
 
 - `src/auth/oauth-routes.ts`, `src/auth/oauth-store.ts`, `tests/oauth.test.ts`,
-  and the `auth` block in `server.json`. Client-usage/quota tracking (the only
-  non-OAuth logic in `oauth-store.ts`) moved to `src/usage-store.ts`.
-- `pdfBase64` / `xlsxBase64` fields from `GenerateReportOutput` /
-  `ContractSupportOutput` / `ComparePrefecturesOutput` — superseded by the
-  `resource_link` artifacts above.
+  and the `auth` block in `server.json`. Client-usage/quota tracking moved to `src/usage-store.ts`.
+- Legacy 3D PLATEAU/Three.js viewer (`PlateauView`), PWA service worker, `xlsx@0.18.5`, and redundant single-purpose tools merged into the 16 canonical tools.
+- `pdfBase64` / `xlsxBase64` fields from `GenerateReportOutput` and `ComparePrefecturesOutput` — superseded by the `resource_link` artifacts above.
 
 ### Fixed
 

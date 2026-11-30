@@ -118,7 +118,7 @@ describe('evaluateStoreLocation (Aichi)', () => {
   });
 
   it('applies custom weights correctly', () => {
-    const baseResult = evaluateStoreLocation({
+    evaluateStoreLocation({
       prefecture: '愛知県',
       city: '名古屋市中村区',
       storeType: 'convenience',

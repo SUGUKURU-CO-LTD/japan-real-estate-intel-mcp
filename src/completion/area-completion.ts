@@ -65,18 +65,3 @@ export function completeArea(
   const cities = loader.getCities();
   return prefixMatch(cities, value ?? '', READING_ALIASES);
 }
-
-export function searchAreaCandidates(input: {
-  prefecture?: string;
-  query?: string;
-  limit?: number;
-}): { prefecture: string; candidates: string[] } {
-  const prefKey = resolvePrefecture(input.prefecture);
-  const candidates = completeArea(input.query ?? '', {
-    arguments: { prefecture: input.prefecture ?? getPrefectureDisplayName(prefKey) },
-  }).slice(0, input.limit ?? MAX_SUGGESTIONS);
-  return {
-    prefecture: getPrefectureDisplayName(prefKey),
-    candidates,
-  };
-}

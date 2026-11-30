@@ -9,18 +9,18 @@
 掲載後の Glama バッジ（PR / README 用）:
 
 ```markdown
-[![sugukurukabe/japan-real-estate-intel-mcp MCP server](https://glama.ai/mcp/servers/sugukurukabe/japan-real-estate-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/sugukurukabe/japan-real-estate-intel-mcp)
+[![SUGUKURU-CO-LTD/japan-real-estate-intel-mcp MCP server](https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp)
 ```
 
 ---
 
 統一文言（100字以内推奨）:
 
-> Cross-analyze Japanese real estate across 10 prefectures: land price, risk, foot traffic, Nagoya workflows, renovation, PDF, contracts.
+> Cross-analyze Japanese real estate across 10 prefectures: land price, hazard risk, zoning, cashflow, forecasts & inline MCP Apps.
 
 日本語:
 
-> 10都道府県の地価・災害・人流・教育をクロス分析。名古屋町丁目・リノベ利回り・ブランドPDF・契約支援まで MCP 一連。
+> 10都道府県の地価・災害リスク・用途地域・融資CF・市場予測を横断分析する16ツールMCP & インラインUI。
 
 ---
 
@@ -35,7 +35,7 @@
 | 項目 | 値 |
 |------|-----|
 | Package | `@sugukuru/japan-real-estate-intel-mcp` |
-| Repository | `https://github.com/sugukurukabe/japan-real-estate-intel-mcp` |
+| Repository | `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` |
 | Remote URL | `https://realestate-mcp.jp/mcp` |
 | Homepage | `https://realestate-mcp.jp/dashboard.html` |
 | Tags | `real-estate`, `japan`, `land-price`, `investment`, `mcp`, `nagoya`, `aichi` |
@@ -53,9 +53,9 @@
 
 | 項目 | 値 |
 |------|-----|
-| Repository URL | `https://github.com/sugukurukabe/japan-real-estate-intel-mcp` |
+| Repository URL | `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` |
 | Name | `Japan Real Estate Intel` |
-| Description | Cross-analyze Japanese real estate across 10 prefectures via MCP — land price, risk, foot traffic, Nagoya workflows, PDF reports. |
+| Description | Cross-analyze Japanese real estate across 10 prefectures via 16 MCP tools — land price, hazard risk, zoning, leveraged cashflow, market forecast, and interactive MCP Apps UI. |
 | Homepage | `https://realestate-mcp.jp/dashboard.html` |
 | npm | `@sugukuru/japan-real-estate-intel-mcp` |
 
@@ -66,7 +66,7 @@
 **要ログイン** — awesome-mcp マージ条件のため最優先。
 
 1. https://glama.ai/mcp/servers → **Submit** / **Add**
-2. Repository: `https://github.com/sugukurukabe/japan-real-estate-intel-mcp`
+2. Repository: `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`
 3. Category: **Real Estate** or **Data**
 4. Description: 統一文言（英）
 5. **Dockerfile:** リポジトリの `Dockerfile.glama` をアップロード（stdio / `node dist/index.js`）。本番 HTTP 用の `Dockerfile` とは別。
@@ -76,7 +76,7 @@
 |------|----------------|
 | Logo | `assets/logo-512.png` |
 | Screenshot | `docs/screenshots/dashboard-overview.png` |
-| 比較・3D | `docs/screenshots/comparison-mode.png`, `3d-view.png` |
+| 比較・ウィジェット | `docs/screenshots/comparison-mode.png`, `investment-mode.png`, `inline-widget.png` |
 
 **よくある失敗:** HTTP の `Dockerfile` だけだと introspection 不合格 → `Dockerfile.glama` を使う。
 
@@ -87,7 +87,7 @@
 **PR:** https://github.com/punkpeye/awesome-mcp-servers/pull/6630
 
 ```markdown
-- [sugukurukabe/japan-real-estate-intel-mcp](https://github.com/sugukurukabe/japan-real-estate-intel-mcp) 📇 ☁️ 🏠 🍎 🪟 🐧 - Cross-analyze land prices, disaster risk, population, foot traffic, and education across 10 Japanese prefectures. Nagoya chocho profiles, renovation yield, branded PDF reports, contract support, and interactive dashboard. npm: `@sugukuru/japan-real-estate-intel-mcp`
+- [SUGUKURU-CO-LTD/japan-real-estate-intel-mcp](https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp) 📇 ☁️ 🏠 🍎 🪟 🐧 - Cross-analyze land prices, disaster risk, zoning, leveraged cashflow, market forecasts, and portfolio allocation across 10 Japanese prefectures with 16 MCP tools and inline MCP Apps UI widgets. npm: `@sugukuru/japan-real-estate-intel-mcp`
 ```
 
 **README バッジ（マージ後）:**
