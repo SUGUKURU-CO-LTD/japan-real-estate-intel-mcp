@@ -1,0 +1,18 @@
+{
+  "name": "japan-real-estate-intel",
+  "displayName": "Japan Real Estate Intel",
+  "version": "8.1.1",
+  "description": "Cross-analyze Japanese real estate across 10 major prefectures with 16 MCP tools, inline MCP Apps widgets, and an interactive 2D GSI map.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Sugukuru Inc.",
+    "url": "https://sugu-kuru.co.jp"
+  },
+  "homepage": "https://realestate-mcp.jp",
+  "repository": "https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp",
+  "suggestedPrompts": [
+    "東京都新宿区の投資スコア・地価推移・災害リスク・通勤アクセスを analyze_area で総合分析して",
+    "愛知県で投資向けの割安・有望エリアを discover_opportunities と detect_arbitrage_signals で発掘して",
+    "日本不動産マップを開いて東京都と大阪府の地価・災害リスクを比較して"
+  ]
+}

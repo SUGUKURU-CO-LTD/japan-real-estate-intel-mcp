@@ -1,4 +1,18 @@
 # Changelog
+## [8.1.1] - 2026-11-30
+
+Cross-platform compliance update for Claude Connectors Directory, ChatGPT Apps Directory, and Google Antigravity MCP Apps / Plugins.
+
+### Added
+- **`_licenseKey` Inline Pro Tier Unlock**: Added `_licenseKey` to all 6 Pro schemas (`src/schemas.ts`) and inline ECDSA verification in `src/server.ts` + dynamic `SessionEntry` tier updates in `src/http.ts`.
+- **OpenAI Domain Challenge Route**: Added `GET /.well-known/openai-apps-challenge` in `src/http.ts` reading `OPENAI_APPS_CHALLENGE_TOKEN` or `ui/.well-known/openai-apps-challenge`.
+- **Google Antigravity Native Plugin Files**: Added root `plugin.json`, `mcp_config.json`, and `skills/japan-real-estate-intel/SKILL.md`.
+- **Agent Directory Submission Prompts**: Added `docs/AGENT-PROMPT-CLAUDE-SUBMISSION.md` and `docs/AGENT-PROMPT-CHATGPT-SUBMISSION.md`, and refreshed `docs/screenshots/demo-preview.webm`.
+
+### Changed & Fixed
+- Clarified optional external API names (`MLIT`, `Google Maps`, `Google Gemini`) in `RO_OPENWORLD` tool descriptions (`src/server.ts`).
+- Aligned host CSS token mapping (`--app-font-sans`, `--color-text-*`, `--border-radius-md`) in `ui-src/src/styles/dashboard.css` & `widgets.css`, refined per-capability checks in `legacyBridgeShim.ts`, and fixed `showReport` Free-tier fallback in `dashboard-core.ts`.
+
 ## [8.1.0] - 2026-11-30
 
 Full MCP Apps v2 / Directory-readiness & simplification release.

@@ -1,6 +1,9 @@
-# Directory Submission Kit — Japan Real Estate Intel MCP (v8.1.0)
+# Directory Submission Kit — Japan Real Estate Intel MCP (v8.1.1)
 
-主要 MCP ディレクトリ（Anthropic MCP Registry / Glama / Claude Connectors / OpenAI Apps / Smithery / mcp.so / awesome-mcp-servers）へそのまま提出できるよう、本番確認手順と各ポータル用コピペ値を1ファイルにまとめた統合キットです。
+主要 MCP ディレクトリ（Anthropic MCP Registry / Glama / Claude Connectors / OpenAI Apps / Google Antigravity Plugin / Smithery / mcp.so / awesome-mcp-servers）へそのまま提出できるよう、本番確認手順と各ポータル用コピペ値を1ファイルにまとめた統合キットです。
+
+- Claude Connectors 提出用エージェント指示: [AGENT-PROMPT-CLAUDE-SUBMISSION.md](./AGENT-PROMPT-CLAUDE-SUBMISSION.md)
+- ChatGPT Apps 提出用エージェント指示: [AGENT-PROMPT-CHATGPT-SUBMISSION.md](./AGENT-PROMPT-CHATGPT-SUBMISSION.md)
 
 ---
 
@@ -87,7 +90,7 @@ curl -s "https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real
 
 ## 3. Claude Connectors Directory (Anthropic)
 
-Claude.ai Team/Enterprise の Organization Admin ポータルから Remote MCP Connector として提出します（詳細解説: [claude-connectors-submission.md](./claude-connectors-submission.md)）。
+Claude の申請ポータル [https://claude.ai/directory/manage](https://claude.ai/directory/manage) から Remote MCP Connector として提出します（詳細解説: [claude-connectors-submission.md](./claude-connectors-submission.md) / エージェント指示: [AGENT-PROMPT-CLAUDE-SUBMISSION.md](./AGENT-PROMPT-CLAUDE-SUBMISSION.md)）。
 
 ### Connection / Auth
 
@@ -103,7 +106,7 @@ Claude.ai Team/Enterprise の Organization Admin ポータルから Remote MCP C
 |---|---|
 | **Server name** | `Japan Real Estate Intel` |
 | **URL slug** | `japan-real-estate-intel` |
-| **Tagline** (55 chars max) | `Japan real estate analytics across 10 prefectures, authless` |
+| **Tagline** (55 chars max) | `Japan real estate analytics across 10 prefectures.` |
 | **Categories** | `Real Estate`, `Data & Analytics`, `Research` |
 | **Documentation URL** | `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp#readme` |
 | **Privacy Policy URL** | `https://realestate-mcp.jp/privacy-policy.html` |
@@ -142,7 +145,7 @@ Testing notes: Connect authlessly at https://realestate-mcp.jp/mcp and run any o
 
 ## 4. OpenAI Apps Directory / ChatGPT Apps
 
-提出ポータル: https://platform.openai.com/apps-manage （手順詳細: [openai-apps-submission.md](./openai-apps-submission.md)）
+提出ポータル: https://platform.openai.com/apps-manage （手順詳細: [openai-apps-submission.md](./openai-apps-submission.md) / エージェント指示: [AGENT-PROMPT-CHATGPT-SUBMISSION.md](./AGENT-PROMPT-CHATGPT-SUBMISSION.md) / ドメイン検証: `/.well-known/openai-apps-challenge`）
 
 | フィールド | 入力値 |
 |---|---|
@@ -189,3 +192,15 @@ https://github.com/punkpeye/awesome-mcp-servers/pull/6630
 ```markdown
 - [SUGUKURU-CO-LTD/japan-real-estate-intel-mcp](https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp) 📇 ☁️ 🏠 🍎 🪟 🐧 - Cross-analyze land prices, disaster risk, zoning, leveraged cashflow, market forecasts, and portfolio allocation across 10 Japanese prefectures with 16 MCP tools and inline MCP Apps UI widgets. npm: `@sugukuru/japan-real-estate-intel-mcp`
 ```
+
+---
+
+## 6. Google Antigravity Native Plugin & MCP App
+
+Google Antigravity 向けの公式バンドル・拡張設定も同梱済みです:
+
+- **プラグイン定義:** [`plugin.json`](../plugin.json)（名前: `japan-real-estate-intel`、ロゴ: `assets/logo.svg`、`suggestedPrompts` 3本）
+- **リモートMCP設定:** [`mcp_config.json`](../mcp_config.json)（`https://realestate-mcp.jp/mcp` Streamable HTTP）
+- **同梱ワークフロースキル:** [`skills/japan-real-estate-intel/SKILL.md`](../skills/japan-real-estate-intel/SKILL.md)
+- **Antigravity UI エントリポイント:** `open_map_dashboard` に `com.google.antigravity/ui.entrypoints`（`aux_pane`「不動産マップ」・`global`「日本不動産マップ」）を宣言済み（`src/server.ts`）
+- **ローカル即時インストール:** `~/.gemini/config/plugins/japan-real-estate-intel/` へ本リポジトリ（または `plugin.json` / `mcp_config.json` / `assets/` / `skills/`）を配置するだけで即時認識・利用可能です。

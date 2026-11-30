@@ -237,7 +237,7 @@ describe('Rate limiting', () => {
     const res = await request(app).get('/health').set('Host', 'www.realestate-mcp.jp');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
-    expect(res.body.version).toBe('8.1.0');
+    expect(res.body.version).toBe('8.1.1');
   });
 
   it('accepts Cloud Run .run.app Host header only when K_SERVICE is set', async () => {
@@ -425,5 +425,30 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
     const futureRes = await request(app).get(`/r/${futureId}`).set('Host', 'localhost');
     expect(futureRes.status).toBe(200);
     expect(futureRes.body.title).toContain('リニア中央新幹線');
+  });
+
+  it('serves /.well-known/openai-apps-challenge when OPENAI_APPS_CHALLENGE_TOKEN is set and 404 when unset', async () => {
+    const prev = process.env.OPENAI_APPS_CHALLENGE_TOKEN;
+    delete process.env.OPENAI_APPS_CHALLENGE_TOKEN;
+    try {
+      const missingRes = await request(app)
+        .get('/.well-known/openai-apps-challenge')
+        .set('Host', 'realestate-mcp.jp');
+      expect(missingRes.status).toBe(404);
+
+      process.env.OPENAI_APPS_CHALLENGE_TOKEN = '  openai-challenge-sample-token-811  ';
+      const okRes = await request(app)
+        .get('/.well-known/openai-apps-challenge')
+        .set('Host', 'realestate-mcp.jp');
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers['content-type']).toContain('text/plain');
+      expect(okRes.text).toBe('openai-challenge-sample-token-811');
+    } finally {
+      if (prev === undefined) {
+        delete process.env.OPENAI_APPS_CHALLENGE_TOKEN;
+      } else {
+        process.env.OPENAI_APPS_CHALLENGE_TOKEN = prev;
+      }
+    }
   });
 });

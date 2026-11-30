@@ -242,6 +242,64 @@ describe('Security Fixes Audit Verification', () => {
     await client.close();
   });
 
+  it('valid inline _licenseKey argument unlocks Pro tools on a free server and HTTP session', async () => {
+    const { client } = await connectTestClient('free');
+    const unlocked = await client.callTool({
+      name: 'evaluate_store_location',
+      arguments: {
+        prefecture: '愛知県',
+        city: '名古屋市中区',
+        storeType: 'cafe',
+        _licenseKey: 'test-valid-pro-key',
+      },
+    });
+    expect(unlocked.isError).not.toBe(true);
+    expect(unlocked.structuredContent).toBeDefined();
+    await client.close();
+
+    // Subsequent HTTP POST /mcp call without X-License-Key can upgrade via _licenseKey
+    const initRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({
+        jsonrpc: '2.0',
+        method: 'initialize',
+        id: 101,
+        params: {
+          protocolVersion: '2025-03-26',
+          clientInfo: { name: 'inline-key-client', version: '1.0.0' },
+          capabilities: {},
+        },
+      });
+    expect(initRes.status).toBe(200);
+    const sid = initRes.headers['mcp-session-id'];
+    expect(sid).toBeDefined();
+
+    const proRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('mcp-session-id', sid)
+      .send({
+        jsonrpc: '2.0',
+        method: 'tools/call',
+        id: 102,
+        params: {
+          name: 'compare_prefectures',
+          arguments: {
+            prefectures: ['愛知県', '東京都'],
+            _licenseKey: 'test-valid-enterprise-key',
+          },
+        },
+      });
+    expect(proRes.status).toBe(200);
+    expect(proRes.text).not.toContain('利用できません');
+    expect(proRes.text).toContain('愛知県');
+  });
+
   it('GET /mcp with mcp-session-id connects SSE stream', async () => {
     const addr = httpServer.address();
     const port = typeof addr === 'object' && addr ? addr.port : 3100;

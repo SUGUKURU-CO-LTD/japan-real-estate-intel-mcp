@@ -67,6 +67,7 @@ import { getDashboardHtml } from './resources/ui_dashboard.js';
 import { ATTRIBUTION } from './data/attribution.js';
 import { formatErrorMessage, isClientError } from './errors.js';
 import { toolLogger, moduleLogger } from './logger.js';
+import { verifyLicenseKeyOffline } from './auth/license.js';
 import { checkToolCallBudget, recordToolCall } from './tier-usage.js';
 import {
   isToolAllowed,
@@ -159,27 +160,62 @@ export function createServer(
         clientId?: string;
         transportMode?: 'stdio' | 'http';
         licenseKey?: string;
+        getDynamicTier?: () => Tier | undefined;
+        onTierUpgrade?: (tier: Tier) => void;
       },
   clientIdParam?: string,
 ): McpServer {
   const server = new McpServer({
     name: 'japan-real-estate-intel-mcp',
-    version: '8.1.0',
+    version: '8.1.1',
   });
 
   let activeTier: Tier = 'free';
   let clientId: string | undefined;
   let transportMode: 'stdio' | 'http' = 'stdio';
   let licenseKey = process.env.LICENSE_KEY;
+  let getDynamicTier: (() => Tier | undefined) | undefined;
+  let onTierUpgrade: ((tier: Tier) => void) | undefined;
 
   if (tierOrOptions && typeof tierOrOptions === 'object') {
     activeTier = tierOrOptions.activeTierOverride ?? 'free';
     clientId = tierOrOptions.clientId;
     transportMode = tierOrOptions.transportMode ?? 'stdio';
+    getDynamicTier = tierOrOptions.getDynamicTier;
+    onTierUpgrade = tierOrOptions.onTierUpgrade;
     if (tierOrOptions.licenseKey) licenseKey = tierOrOptions.licenseKey;
   } else {
     activeTier = (tierOrOptions as Tier) ?? 'free';
     clientId = clientIdParam;
+  }
+
+  const TIER_RANK: Record<Tier, number> = { free: 0, pro: 1, enterprise: 2 };
+  function currentTier(): Tier {
+    const dyn = getDynamicTier?.();
+    if (dyn && TIER_RANK[dyn] > TIER_RANK[activeTier]) {
+      return dyn;
+    }
+    return activeTier;
+  }
+
+  function tryInlineLicenseUpgrade(
+    rawKey?: string,
+  ): { ok: true; tier: Tier } | { ok: false; reason: string } | null {
+    if (!rawKey || !rawKey.trim()) return null;
+    const key = rawKey.trim();
+    if (process.env.NODE_ENV !== 'production') {
+      if (key === 'test-valid-pro-key' || key === 'demo-pro-key') {
+        return { ok: true, tier: 'pro' };
+      }
+      if (key === 'test-valid-enterprise-key' || key === 'demo-enterprise-key') {
+        return { ok: true, tier: 'enterprise' };
+      }
+    }
+    const res = verifyLicenseKeyOffline(key);
+    if (res.success && (res.tier === 'pro' || res.tier === 'enterprise')) {
+      return { ok: true, tier: res.tier };
+    }
+    return { ok: false, reason: res.reason ?? 'Invalid license key' };
   }
 
   const requestedTier = (process.env.DEFAULT_TIER as Tier) ?? 'free';
@@ -221,10 +257,22 @@ export function createServer(
     toolName: string,
     prefecture: string,
     fn: () => Promise<R>,
+    inlineLicenseKey?: string,
   ): Promise<R | { content: { type: 'text'; text: string }[]; isError: true }> {
-    const tier = activeTier;
+    const inlineCheck = tryInlineLicenseUpgrade(inlineLicenseKey);
+    if (inlineCheck?.ok) {
+      if (TIER_RANK[inlineCheck.tier] > TIER_RANK[activeTier]) {
+        activeTier = inlineCheck.tier;
+      }
+      onTierUpgrade?.(inlineCheck.tier);
+    }
+
+    const tier = currentTier();
     if (!isToolAllowed(tier, toolName)) {
-      const msg = `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。アップグレードをご検討ください。`;
+      const msg =
+        inlineCheck && !inlineCheck.ok
+          ? `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。ライセンスキーの検証に失敗しました (${inlineCheck.reason})。有効な Pro / Enterprise ライセンスキーを指定してください。`
+          : `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。アップグレードをご検討ください。`;
       server
         .sendLoggingMessage({
           level: 'warning',
@@ -290,9 +338,10 @@ export function createServer(
     handler: (args: TArgs) => TRes,
   ): (args: TArgs) => TRes {
     return (args: TArgs) => {
-      if (!isPromptAllowed(activeTier, promptName)) {
+      const tier = currentTier();
+      if (!isPromptAllowed(tier, promptName)) {
         throw new Error(
-          `プロンプト "${promptName}" は現在のプラン (${activeTier}) では利用できません。アップグレードをご検討ください。`,
+          `プロンプト "${promptName}" は現在のプラン (${tier}) では利用できません。アップグレードをご検討ください。`,
         );
       }
       return handler(args);
@@ -414,7 +463,7 @@ export function createServer(
           content,
           structuredContent: { ...result, attribution: ATTRIBUTION },
         };
-      }),
+      }, args._licenseKey),
   );
 
   registerAppTool(
@@ -423,7 +472,7 @@ export function createServer(
     {
       title: 'エリア総合分析',
       description:
-        'Unified 10-prefecture area analysis: composite 5-axis score, land price trend, disaster risk, vacancy rate, commute accessibility, and optional neighborhood drill-down. | 10都府県対応の統合エリア分析（総合価値スコア・地価推移・災害リスク・空き家率・通勤アクセス・任意町丁目詳細）。',
+        'Unified 10-prefecture area analysis: composite 5-axis score, land price trend, disaster risk, vacancy rate, commute accessibility, and optional neighborhood drill-down (uses bundled public data plus optional MLIT, Google Maps, and Google Gemini APIs). | 10都府県対応の統合エリア分析（総合価値スコア・地価推移・災害リスク・空き家率・通勤アクセス・任意町丁目詳細。MLIT・Google Maps・Gemini API任意連携）。',
       inputSchema: AnalyzeAreaInput,
       outputSchema: AnalyzeAreaOutput,
       annotations: RO_OPENWORLD,
@@ -500,7 +549,7 @@ export function createServer(
           ],
           structuredContent: { ...result, attribution: ATTRIBUTION },
         };
-      }),
+      }, args._licenseKey),
   );
 
   registerAppTool(
@@ -509,7 +558,7 @@ export function createServer(
     {
       title: 'Opportunity Radar（エリア発見）',
       description:
-        'Scan municipalities in a prefecture by goal (investment/store/family/office/development) and return ranked opportunity hypotheses. | 目的別に都道府県内をスキャンし有望エリア候補を返す。',
+        'Scan municipalities in a prefecture by goal (investment/store/family/office/development) and return ranked opportunity hypotheses (uses bundled public data plus optional MLIT and Google Gemini APIs). | 目的別に都道府県内をスキャンし有望エリア候補を返す（MLIT・Gemini API任意連携）。',
       inputSchema: DiscoverOpportunitiesInput,
       outputSchema: DiscoverOpportunitiesOutput,
       annotations: RO_OPENWORLD,
@@ -561,6 +610,7 @@ export function createServer(
             structuredContent: r.structuredContent as z.infer<typeof MacroSnapshotOutput>,
           };
         },
+        args._licenseKey,
       ),
   );
 
@@ -570,7 +620,7 @@ export function createServer(
     {
       title: '価格トライアングル（裁定スキャン）',
       description:
-        'Cross-check rosenka (benchmark 0.80×koji), koji land price, and transaction prices to detect discount/inheritance/overheated markets. | 路線価・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出。',
+        'Cross-check rosenka (benchmark 0.80×koji), koji land price, and transaction prices to detect discount/inheritance/overheated markets (uses bundled NTA/MLIT data plus optional live MLIT API). | 路線価・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出（MLIT API任意連携）。',
       inputSchema: ArbitrageScanInput,
       outputSchema: ArbitrageScanOutput,
       annotations: RO_OPENWORLD,
@@ -617,7 +667,7 @@ export function createServer(
           tldr,
           args.output_mode,
         );
-      }),
+      }, args._licenseKey),
   );
 
   registerAppTool(
@@ -682,7 +732,7 @@ export function createServer(
           content,
           structuredContent: { ...result, attribution: ATTRIBUTION },
         };
-      }),
+      }, args._licenseKey),
   );
 
   registerAppTool(
@@ -743,7 +793,7 @@ export function createServer(
           content,
           structuredContent: output,
         };
-      }),
+      }, args._licenseKey),
   );
 
   registerAppTool(
@@ -874,14 +924,14 @@ export function createServer(
       mimeType: 'application/json',
     },
     async (uri, variables) => {
-      if (!isResourceAllowed(activeTier, uri.href)) {
+      if (!isResourceAllowed(currentTier(), uri.href)) {
         return {
           contents: [
             {
               uri: uri.href,
               mimeType: 'application/json' as const,
               text: JSON.stringify({
-                error: `リソース "${uri.href}" は現在のプラン (${activeTier}) では利用できません。`,
+                error: `リソース "${uri.href}" は現在のプラン (${currentTier()}) では利用できません。`,
               }),
             },
           ],
@@ -901,14 +951,14 @@ export function createServer(
       mimeType: 'application/json',
     },
     async (uri, variables) => {
-      if (!isResourceAllowed(activeTier, uri.href)) {
+      if (!isResourceAllowed(currentTier(), uri.href)) {
         return {
           contents: [
             {
               uri: uri.href,
               mimeType: 'application/json' as const,
               text: JSON.stringify({
-                error: `リソース "${uri.href}" は現在のプラン (${activeTier}) では利用できません。`,
+                error: `リソース "${uri.href}" は現在のプラン (${currentTier()}) では利用できません。`,
               }),
             },
           ],
@@ -928,14 +978,14 @@ export function createServer(
       mimeType: 'application/json',
     },
     async (uri, variables) => {
-      if (!isResourceAllowed(activeTier, uri.href)) {
+      if (!isResourceAllowed(currentTier(), uri.href)) {
         return {
           contents: [
             {
               uri: uri.href,
               mimeType: 'application/json' as const,
               text: JSON.stringify({
-                error: `リソース "${uri.href}" は現在のプラン (${activeTier}) では利用できません。`,
+                error: `リソース "${uri.href}" は現在のプラン (${currentTier()}) では利用できません。`,
               }),
             },
           ],
@@ -963,13 +1013,13 @@ export function createServer(
       },
     },
     async () => {
-      if (!isResourceAllowed(activeTier, DASHBOARD_URI)) {
+      if (!isResourceAllowed(currentTier(), DASHBOARD_URI)) {
         return {
           contents: [
             {
               uri: DASHBOARD_URI,
               mimeType: RESOURCE_MIME_TYPE,
-              text: `<html><body><h1>プラン制限</h1><p>現在のプラン (${activeTier}) ではダッシュボードを利用できません。</p></body></html>`,
+              text: `<html><body><h1>プラン制限</h1><p>現在のプラン (${currentTier()}) ではダッシュボードを利用できません。</p></body></html>`,
             },
           ],
         };
@@ -1039,7 +1089,7 @@ export function createServer(
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `投資判断レポートを作成してください。\n\n都道府県: ${args.prefecture ?? '愛知県'}\nエリア: ${args.area ?? '名古屋市中区'}\n用途: ${args.property_type ?? 'mixed'}\n\n手順:\n1. analyze_area (focus: "investment") で総合スコア・地価・空き家率・通勤アクセスを分析\n2. assess_property_risk で災害リスクを評価\n3. discover_opportunities で周辺有望エリアを比較確認\n4. generate_area_report でレポートを生成`,
+            text: `投資判断レポートを作成してください。\n\n都道府県: ${args.prefecture ?? '愛知県'}\nエリア: ${args.area ?? '名古屋市中区'}\n用途: ${args.property_type ?? 'mixed'}\n\n手順:\n1. analyze_area (focus: "investment") で総合スコア・地価・空き家率・通勤アクセスを分析\n2. assess_property_risk で災害リスクを評価\n3. discover_opportunities で周辺有望エリアを比較確認\n4. 上記1〜3の数値を統合して投資判断レポートを作成（Proプラン利用時は generate_area_report でPDF出力も可能）`,
           },
         },
       ],

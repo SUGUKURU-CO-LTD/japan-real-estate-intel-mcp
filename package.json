@@ -1,6 +1,6 @@
 {
   "name": "@sugukuru/japan-real-estate-intel-mcp",
-  "version": "8.1.0",
+  "version": "8.1.1",
   "packageManager": "pnpm@10.33.0",
   "description": "Japan real estate intelligence MCP server & MCP Apps connector - 16 tools covering land price, zoning, disaster risk, leveraged cashflow, market forecast, and multi-prefecture comparison across 10 major prefectures",
   "type": "module",
@@ -15,7 +15,10 @@
     "ui",
     "assets",
     "config",
+    "skills",
     "server.json",
+    "plugin.json",
+    "mcp_config.json",
     "LICENSE",
     "README.md"
   ],

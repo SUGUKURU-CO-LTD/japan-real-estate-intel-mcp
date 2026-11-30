@@ -68,6 +68,57 @@ describe('Directory submission readiness manifests & assets', () => {
     expect(dockerfileGlama).toContain('dist/index.js');
   });
 
+  it('Google Antigravity native plugin.json, mcp_config.json, and workflow SKILL.md are valid', () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as {
+      version: string;
+      files: string[];
+    };
+    const plugin = JSON.parse(readFileSync(join(ROOT, 'plugin.json'), 'utf-8')) as {
+      name?: string;
+      displayName?: string;
+      version?: string;
+      description?: string;
+      logo?: string;
+      suggestedPrompts?: string[];
+      [key: string]: unknown;
+    };
+    const allowedKeys = new Set([
+      'name',
+      'description',
+      'logo',
+      'suggestedPrompts',
+      'displayName',
+      'version',
+      'author',
+      'homepage',
+      'repository',
+      'disabled',
+    ]);
+    for (const key of Object.keys(plugin)) {
+      expect(allowedKeys.has(key), `Unexpected plugin.json key: ${key}`).toBe(true);
+    }
+    expect(plugin.name).toBe('japan-real-estate-intel');
+    expect(plugin.version).toBe(pkg.version);
+    expect(plugin.logo).toBe('assets/logo.svg');
+    expect(existsSync(join(ROOT, plugin.logo ?? ''))).toBe(true);
+    expect(plugin.suggestedPrompts).toHaveLength(3);
+
+    const mcpCfg = JSON.parse(readFileSync(join(ROOT, 'mcp_config.json'), 'utf-8')) as {
+      mcpServers?: Record<string, { url?: string }>;
+    };
+    expect(mcpCfg.mcpServers?.['japan-real-estate-intel']?.url).toBe('https://realestate-mcp.jp/mcp');
+
+    const skillPath = join(ROOT, 'skills', 'japan-real-estate-intel', 'SKILL.md');
+    expect(existsSync(skillPath)).toBe(true);
+    const skillContent = readFileSync(skillPath, 'utf-8');
+    expect(skillContent).toContain('name: japan-real-estate-intel');
+    expect(skillContent).toContain('_licenseKey');
+
+    expect(pkg.files).toContain('plugin.json');
+    expect(pkg.files).toContain('mcp_config.json');
+    expect(pkg.files).toContain('skills');
+  });
+
   it('all 4 current 1280x800 PNG screenshots exist and legacy screenshots are removed', () => {
     const expected = [
       'dashboard-overview.png',
@@ -113,6 +164,7 @@ describe('Directory submission readiness manifests & assets', () => {
         .map((f) => join(docsDir, f)),
       join(docsDir, 'screenshots', 'README.md'),
       join(docsDir, 'releases', 'v8.1.0.md'),
+      join(docsDir, 'releases', 'v8.1.1.md'),
     ];
 
     const broken: string[] = [];

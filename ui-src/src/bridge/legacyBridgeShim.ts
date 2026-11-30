@@ -22,13 +22,19 @@ export function installLegacyBridgeShim(app: App): void {
 
   const shim: LegacyMcpBridge = {
     async callServerTool(name, args) {
+      if (connectedRef.value && !app.getHostCapabilities()?.serverTools) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: 'serverTools not supported by host' }],
+        };
+      }
       const payloadArgs: Record<string, unknown> = { ...(args ?? {}) };
       const result = await app.callServerTool({ name, arguments: payloadArgs });
       return result;
     },
     async updateContext(data) {
-      if (!app.getHostCapabilities()) {
-        return { ok: false, reason: 'host not yet connected' };
+      if (!app.getHostCapabilities()?.updateModelContext) {
+        return { ok: false, reason: 'updateModelContext not supported by host' };
       }
       const contextData: Record<string, unknown> = { ...(data ?? {}) };
       try {
@@ -41,6 +47,9 @@ export function installLegacyBridgeShim(app: App): void {
       }
     },
     async sendMessage(text) {
+      if (!app.getHostCapabilities()?.message) {
+        return { ok: false, reason: 'message not supported by host' };
+      }
       try {
         const result = await app.sendMessage({ role: 'user', content: [{ type: 'text', text }] });
         return result;

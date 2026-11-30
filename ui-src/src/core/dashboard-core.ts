@@ -1193,14 +1193,33 @@ async function showReport(area: string): Promise<void> {
         prefecture: currentPrefecture,
         area,
       })) as McpToolCallResult | undefined;
-      const sc = res?.structuredContent;
-      if (sc && typeof sc.markdownReport === 'string') {
-        serverSummary = sc.markdownReport.slice(0, 1200);
-        if (Array.isArray(sc.riskHighlights) && sc.riskHighlights.length > 0) {
-          serverSummary += `\n\nリスクハイライト:\n- ${sc.riskHighlights.map(String).join('\n- ')}`;
+      if (res && !res.isError) {
+        const sc = res.structuredContent;
+        if (sc && typeof sc.markdownReport === 'string') {
+          serverSummary = sc.markdownReport.slice(0, 1200);
+          if (Array.isArray(sc.riskHighlights) && sc.riskHighlights.length > 0) {
+            serverSummary += `\n\nリスクハイライト:\n- ${sc.riskHighlights.map(String).join('\n- ')}`;
+          }
+        } else if (res.content?.[0]?.text) {
+          serverSummary = res.content[0].text.slice(0, 1200);
         }
-      } else if (res?.content?.[0]?.text) {
-        serverSummary = res.content[0].text.slice(0, 1200);
+      } else {
+        // Free tier fallback: call analyze_area so the report modal shows live metrics instead of a Pro error
+        const areaRes = (await window.__mcpBridge.callServerTool('analyze_area', {
+          prefecture: currentPrefecture,
+          area,
+        })) as McpToolCallResult | undefined;
+        if (areaRes && !areaRes.isError) {
+          const asc = areaRes.structuredContent;
+          if (asc && typeof asc.summary === 'string') {
+            const insights = Array.isArray(asc.keyInsights)
+              ? asc.keyInsights.map((i) => `- ${String(i)}`).join('\n')
+              : '';
+            serverSummary = insights ? `${asc.summary}\n\n${insights}` : asc.summary;
+          } else if (areaRes.content?.[0]?.text) {
+            serverSummary = areaRes.content[0].text.slice(0, 1200);
+          }
+        }
       }
     } catch {
       // フォールバック表示へ

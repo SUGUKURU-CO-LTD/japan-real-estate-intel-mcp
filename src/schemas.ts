@@ -42,6 +42,13 @@ export const outputModeField = z
     'Output verbosity. compact=TL;DR + key numbers only (default), detailed=full Markdown report | 出力詳細度。compact=主要数値のみ（デフォルト）、detailed=全文レポート付き',
   );
 
+export const licenseKeyField = z
+  .string()
+  .optional()
+  .describe(
+    'Optional Pro/Enterprise license key to unlock Pro tools without HTTP headers | 無認証コネクタ経由でPro機能を解放する任意のライセンスキー',
+  );
+
 // ── cross_analyze_real_estate_market (v2.0 unified) ──
 
 export const CrossAnalyzeInput = z.object({
@@ -196,6 +203,7 @@ export const GenerateReportInput = z.object({
     .boolean()
     .default(false)
     .describe('リニア中央新幹線の影響試算を含めるか（愛知県のみ）'),
+  _licenseKey: licenseKeyField,
 });
 export type GenerateReportInput = z.infer<typeof GenerateReportInput>;
 
@@ -336,6 +344,7 @@ export const ComparePrefecturesInput = z.object({
     .describe(
       '出力フォーマット。xlsx を指定すると生成されたExcelを resource_link（ダウンロードURL）として返す',
     ),
+  _licenseKey: licenseKeyField,
 });
 export type ComparePrefecturesInput = z.infer<typeof ComparePrefecturesInput>;
 
@@ -467,6 +476,7 @@ export const StoreLocationInput = z.object({
     .optional()
     .describe('カスタム重み付け（省略時はタイプ別デフォルト）'),
   includeMarkdown: z.boolean().default(true),
+  _licenseKey: licenseKeyField,
 });
 export type StoreLocationInput = z.infer<typeof StoreLocationInput>;
 
@@ -706,6 +716,7 @@ export const PurchaseReviewInput = z.object({
     .optional()
     .describe('提案中の契約条件'),
   output_mode: outputModeField,
+  _licenseKey: licenseKeyField,
 });
 export type PurchaseReviewInput = z.infer<typeof PurchaseReviewInput>;
 
@@ -930,6 +941,7 @@ export const MacroSnapshotInput = z.object({
     .describe(
       'If true, fetch construction starts (e-Stat, needs ESTAT_APP_ID) and policy-rate proxy (FRED CSV, no key). | e-Stat着工・FRED金利系列を併記',
     ),
+  _licenseKey: licenseKeyField,
 });
 export type MacroSnapshotInput = z.infer<typeof MacroSnapshotInput>;
 
@@ -1178,6 +1190,7 @@ export const OptimizePortfolioInput = z.object({
   properties: z.array(PortfolioProperty).describe('ポートフォリオ物件一覧'),
   targetGoal: z.enum(['yield_max', 'risk_min', 'balanced']).default('balanced').describe('最適化の目的'),
   exportCsv: z.boolean().optional().default(false).describe('true時はCSVアーティファクトを生成'),
+  _licenseKey: licenseKeyField,
 });
 export type OptimizePortfolioInput = z.infer<typeof OptimizePortfolioInput>;
 
