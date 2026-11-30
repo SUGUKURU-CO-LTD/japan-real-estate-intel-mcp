@@ -167,7 +167,7 @@ export function createServer(
 ): McpServer {
   const server = new McpServer({
     name: 'japan-real-estate-intel-mcp',
-    version: '8.1.1',
+    version: '8.1.2',
   });
 
   let activeTier: Tier = 'free';
@@ -378,7 +378,7 @@ export function createServer(
         'Search the real estate data catalog for areas, tools, and data sources. | 不動産データカタログを検索し、関連するエリア・ツール・データソースの候補一覧を返す。',
       inputSchema: SearchInput,
       outputSchema: SearchOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: 'データカタログ検索' },
     },
     (args) =>
       withErrorHandling('search', 'global', async () => {
@@ -405,7 +405,7 @@ export function createServer(
         'Fetch full document by ID from search results. Returns area analysis and summaries in Markdown. | 検索結果のIDからドキュメント全文を取得する。',
       inputSchema: FetchInput,
       outputSchema: FetchOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: 'ドキュメント取得' },
     },
     (args) =>
       withErrorHandling('fetch', 'global', async () => {
@@ -432,7 +432,7 @@ export function createServer(
         'Generate comprehensive area report in Markdown/PDF across 10 prefectures. | 10都府県対応の包括的エリア分析レポートをMarkdown/PDFで出力。',
       inputSchema: GenerateReportInput,
       outputSchema: GenerateReportOutput,
-      annotations: RO_LOCAL_ARTIFACT,
+      annotations: { ...RO_LOCAL_ARTIFACT, title: 'エリアレポート生成' },
     },
     (args, ctx) =>
       withErrorHandling('generate_area_report', args.prefecture ?? '愛知県', async () => {
@@ -475,7 +475,7 @@ export function createServer(
         'Unified 10-prefecture area analysis: composite 5-axis score, land price trend, disaster risk, vacancy rate, commute accessibility, and optional neighborhood drill-down (uses bundled public data plus optional MLIT, Google Maps, and Google Gemini APIs). | 10都府県対応の統合エリア分析（総合価値スコア・地価推移・災害リスク・空き家率・通勤アクセス・任意町丁目詳細。MLIT・Google Maps・Gemini API任意連携）。',
       inputSchema: AnalyzeAreaInput,
       outputSchema: AnalyzeAreaOutput,
-      annotations: RO_OPENWORLD,
+      annotations: { ...RO_OPENWORLD, title: 'エリア総合分析' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -512,7 +512,7 @@ export function createServer(
         'Assess property disaster risk: flood, landslide, and earthquake across 10 prefectures. | 浸水・土砂・地震リスクを統合スコアリング（全10都府県対応）。',
       inputSchema: AssessRiskInput,
       outputSchema: AssessRiskOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: '災害リスク評価' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -534,7 +534,7 @@ export function createServer(
         'Evaluate store location suitability considering foot traffic, transport, and competitor distribution across 10 prefectures. | 人流・交通・競合分布から店舗出店適地を評価（全10都府県）。',
       inputSchema: StoreLocationInput,
       outputSchema: StoreLocationOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: '店舗出店適地評価' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -561,7 +561,7 @@ export function createServer(
         'Scan municipalities in a prefecture by goal (investment/store/family/office/development) and return ranked opportunity hypotheses (uses bundled public data plus optional MLIT and Google Gemini APIs). | 目的別に都道府県内をスキャンし有望エリア候補を返す（MLIT・Gemini API任意連携）。',
       inputSchema: DiscoverOpportunitiesInput,
       outputSchema: DiscoverOpportunitiesOutput,
-      annotations: RO_OPENWORLD,
+      annotations: { ...RO_OPENWORLD, title: 'Opportunity Radar（エリア発見）' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -596,7 +596,7 @@ export function createServer(
         'One-screen macro view: land price YoY, transaction counts, population decline to 2050, optional e-Stat starts and FRED policy rate. | 地価YoY・取引件数・2050人口減、e-Stat建築着工・FRED短期金利を一括表示。',
       inputSchema: MacroSnapshotInput,
       outputSchema: MacroSnapshotOutput,
-      annotations: RO_OPENWORLD,
+      annotations: { ...RO_OPENWORLD, title: '不動産マクロスナップショット' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -623,7 +623,7 @@ export function createServer(
         'Cross-check rosenka (benchmark 0.80×koji), koji land price, and transaction prices to detect discount/inheritance/overheated markets (uses bundled NTA/MLIT data plus optional live MLIT API). | 路線価・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出（MLIT API任意連携）。',
       inputSchema: ArbitrageScanInput,
       outputSchema: ArbitrageScanOutput,
-      annotations: RO_OPENWORLD,
+      annotations: { ...RO_OPENWORLD, title: '価格トライアングル（裁定スキャン）' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -652,7 +652,7 @@ export function createServer(
         'Evaluate asking price vs local benchmarks, yield, risk, future potential, and contract clauses across 5 axes. | 売出価格と地域相場・利回り・リスク・契約条件を5軸で審査し購入判断を返す。',
       inputSchema: PurchaseReviewInput,
       outputSchema: PurchaseReviewOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: '購入判断・契約レビュー' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -679,7 +679,7 @@ export function createServer(
         '10-year leveraged pro-forma: annual NOI, debt service, after-tax CF, DSCR, IRR, equity multiple, and sensitivity. | 融資条件から10年年次収支・DSCR・税引後CF・IRR・感応度を試算。',
       inputSchema: LeveragedCashflowInput,
       outputSchema: LeveragedCashflowOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: 'レバレッジ10年キャッシュフロー試算' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -706,7 +706,7 @@ export function createServer(
         'Compare 2-5 prefectures across land price, risk, investment score, and optional XLSX export. | 最大5都道府県を横断比較（全10都府県・Excel出力対応）。',
       inputSchema: ComparePrefecturesInput,
       outputSchema: ComparePrefecturesOutput,
-      annotations: RO_LOCAL_ARTIFACT,
+      annotations: { ...RO_LOCAL_ARTIFACT, title: '都道府県比較' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -744,7 +744,7 @@ export function createServer(
         'Combined land price CAGR projection and NIPSSR demographic/aging/pedestrian-flow outlook across 10 prefectures. | 地価トレンド予測とNIPSSR人口・高齢化・人流推計を統合出力。',
       inputSchema: ForecastMarketTrendInput,
       outputSchema: ForecastMarketTrendOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: '市場・人口将来予測' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -770,7 +770,7 @@ export function createServer(
         'Optimize real estate portfolio risk & return across prefectures with optional CSV export. | 複数物件の利回り・災害リスク・分散度を評価し最適配分戦略を提案（CSV出力対応）。',
       inputSchema: OptimizePortfolioInput,
       outputSchema: OptimizePortfolioOutput,
-      annotations: RO_LOCAL_ARTIFACT,
+      annotations: { ...RO_LOCAL_ARTIFACT, title: 'ポートフォリオ最適化' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -805,7 +805,7 @@ export function createServer(
         'Look up local zoning rules and optionally audit a proposed building plan (use, coverage ratio, FAR, slant line, height limit). | 用途地域照会および建蔽率・容積率・斜線制限の適合監査を実行。',
       inputSchema: CheckZoningInput,
       outputSchema: CheckZoningOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: '用途地域・建築法規チェック' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -827,7 +827,7 @@ export function createServer(
         'Open the interactive 2D real estate map dashboard centered on the requested prefecture, area, and layer. | 指定都道府県・市区町村・レイヤーでインタラクティブ2D不動産マップを開く。',
       inputSchema: OpenMapDashboardInput,
       outputSchema: OpenMapDashboardOutput,
-      annotations: RO_LOCAL,
+      annotations: { ...RO_LOCAL, title: 'インタラクティブ地図表示' },
       _meta: {
         ui: { resourceUri: DASHBOARD_URI },
         'com.google.antigravity/ui': {

@@ -7,7 +7,7 @@
 ---
 
 ```markdown
-You are submitting the **Japan Real Estate Intel** remote MCP server & MCP App (v8.1.1) to Anthropic's **Claude Connectors Directory** at `https://claude.ai/directory/manage`.
+You are submitting the **Japan Real Estate Intel** remote MCP server & MCP App (v8.1.2) to Anthropic's **Claude Connectors Directory** at `https://claude.ai/directory/manage`.
 
 Follow every step carefully and obey all safety constraints:
 - **NEVER** attempt to solve, click through, or bypass any CAPTCHA, human verification, or password/2FA login screen. If login, 2FA, or CAPTCHA appears, STOP immediately and ask the user to complete it manually.
@@ -16,10 +16,10 @@ Follow every step carefully and obey all safety constraints:
 
 ## Step 1: Pre-flight Live Endpoint Verification (Optional if browser-only)
 Verify these public endpoints return HTTP 200 (or report immediately if blocked):
-- `GET https://realestate-mcp.jp/health` -> JSON with `"status":"ok"` and `"version":"8.1.1"`
+- `GET https://realestate-mcp.jp/health` -> JSON with `"status":"ok"` and `"version":"8.1.2"`
 - `GET https://realestate-mcp.jp/privacy-policy.html` -> HTTP 200
 - `GET https://realestate-mcp.jp/terms.html` -> HTTP 200
-- `GET https://realestate-mcp.jp/assets/logo.svg` -> HTTP 200
+- `GET https://realestate-mcp.jp/assets/logo-512.png` & `/favicon.ico` -> HTTP 200
 - `POST https://realestate-mcp.jp/mcp` (`initialize` JSON-RPC) -> HTTP 200 with `mcp-session-id` header
 
 ## Step 2: Open Submission Portal
@@ -37,12 +37,11 @@ Verify these public endpoints return HTTP 200 (or report immediately if blocked)
 - **Server name:** `Japan Real Estate Intel`
 - **URL slug (cannot be changed after publish):** `japan-real-estate-intel`
 - **Tagline (55 chars max):** `Japan real estate analytics across 10 prefectures.`
-- **Categories:** `Real Estate`, `Data & Analytics`, `Research` (select closest matching portal options)
+- **Categories:** `Data & Analytics`, `Other`
 - **Documentation URL:** `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp#readme`
 - **Privacy Policy URL:** `https://realestate-mcp.jp/privacy-policy.html`
-- **Terms of Service URL:** `https://realestate-mcp.jp/terms.html`
 - **Support Contact:** `info@sugu-kuru.co.jp`
-- **Icon (upload file):** `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\assets\logo-512.png`
+- **Icon URL (if URL field shown):** `https://realestate-mcp.jp/assets/logo-512.png` (or leave default `/favicon.ico`)
 - **Carousel Screenshots (upload all 4 files in order, 1280x800 PNG):**
   1. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\dashboard-overview.png`
   2. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\investment-mode.png`
@@ -72,7 +71,7 @@ Read-only market research, investment underwriting, hazard screening, zoning ver
 ```
 - **Data handling:**
 ```
-Curated open-data snapshots sourced from Japanese public agencies (MLIT, e-Stat, NTA, GSI, NIPSSR) with automatic attribution fields. Four open-world tools (`analyze_area`, `discover_opportunities`, `get_real_estate_macro_snapshot`, `detect_arbitrage_signals`) optionally query MLIT, e-Stat, FRED, Google Maps, or Google Gemini APIs when configured on the server and fall back cleanly to bundled local snapshots otherwise. No personal data, user accounts, or conversation history are stored.
+This connector calls Sugukuru Inc.'s own first-party analytics backend at realestate-mcp.jp, serving Sugukuru's curated statistical datasets built from Japanese public open data (MLIT, e-Stat, NTA, GSI, NIPSSR) with automatic attribution fields. It does not wrap or proxy any third-party SaaS product or external user account API. All 16 tools run cleanly on bundled Sugukuru datasets without external API keys (four tools optionally enrich results with public-agency or server-configured APIs when enabled on our backend). No personal health data, user accounts, or conversation history are stored.
 ```
 - **Private Reviewer Testing Notes (ONLY in reviewer/testing notes field, NEVER in public listing description):**
 ```

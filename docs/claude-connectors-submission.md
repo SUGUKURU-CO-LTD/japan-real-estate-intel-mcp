@@ -13,7 +13,7 @@
 
 ## 0. 事前チェック（コード側は完了済み）
 
-v8.1.1 の時点で [Pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) の各項目に対応済み:
+v8.1.2 の時点で [Pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) の各項目に対応済み:
 
 | チェック項目 | 対応状況 |
 |---|---|
@@ -60,11 +60,11 @@ pnpm build && pnpm test tests/tool_annotations.test.ts tests/output_schemas.test
 | Server name | 100文字以内 | `Japan Real Estate Intel` |
 | Tagline | 55文字以内 | `Japan real estate analytics across 10 prefectures.` |
 | Description | 2,000文字以内 | README.md 冒頭の英語説明 + 主要機能一覧（[external-listing-copy.md](./external-listing-copy.md) の英語版をベースに調整） |
-| Categories | 1〜5個 | Real Estate / Data & Analytics / Research（ポータルの選択肢に合わせて調整） |
+| Categories | 1〜5個 | `Data & Analytics`, `Other`（ポータル現行選択肢に合わせる） |
 | Documentation URL | — | `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp#readme` |
 | Privacy Policy URL | — | `https://realestate-mcp.jp/privacy-policy.html` |
 | Support contact | — | `info@sugu-kuru.co.jp` |
-| Icon | — | `assets/logo.svg` を元にPNGを用意（要 512×512等、ポータルの指定サイズに合わせる） |
+| Icon | — | `https://realestate-mcp.jp/assets/logo-512.png`（または `https://realestate-mcp.jp/favicon.ico`） |
 | URL slug | **公開後は変更不可** | `japan-real-estate-intel`（他候補と衝突する場合は `japan-real-estate-intel-mcp`） |
 
 MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以上, 3〜5枚, アプリ応答部分のみをクロップ、プロンプト文言は画像に含めない）:
@@ -135,13 +135,13 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 
 CI/スクリプトでは代行不可な最終手動確認。上から順に実施する:
 
-- [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.1.1",...}` を返すことを確認。
+- [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.1.2",...}` を返すことを確認。
 - [ ] **実際のCustom Connectorとして接続**: Claude.ai > Settings > Connectors > Add custom connector に `https://realestate-mcp.jp/mcp` を追加し、[free-demo-prompts.md](./free-demo-prompts.md) の3プロンプトを実行して結果とダッシュボードウィジェットが正しく表示されることを確認する。
 - [ ] **Pro/Enterpriseデモキーの発行**: 上記「7. Test & launch」の手順で`enterprise`ティアの期限付きキーを発行し、ツール引数 `_licenseKey`（または `X-License-Key` ヘッダー）経由で `generate_area_report`（PDFアーティファクト）など最低1つのPro限定ツールが実際に解放されることを本番URLに対して確認する（注意: クレデンシャルは公開フィールドに貼らず、レビュー担当者へのテストノート／指示があった経路のみに記載）。
 - [ ] **カルーセルスクリーンショット最終確認**: `pnpm run build:ui && pnpm run screenshots` を実行し、`docs/screenshots/` の4枚（`dashboard-overview` / `investment-mode` / `comparison-mode` / `inline-widget`）が実際のUIと一致していることを目視確認する。
-- [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.1.1` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
-- [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.1.1` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。
-- [ ] **GHCR (Docker) 公開の確認**: `docker pull ghcr.io/sugukuru-co-ltd/japan-real-estate-intel-mcp:8.1.1` が成功すること（`.github/workflows/docker.yml`、`test`ジョブ成功後に`build-push`が実行される）。
+- [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.1.2` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
+- [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.1.2` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。
+- [ ] **GHCR (Docker) 公開の確認**: `docker pull ghcr.io/sugukuru-co-ltd/japan-real-estate-intel-mcp:8.1.2` が成功すること（`.github/workflows/docker.yml`、`test`ジョブ成功後に`build-push`が実行される）。
 - [ ] **Claudeポータルから申請**: [https://claude.ai/directory/manage](https://claude.com/docs/connectors/building/submission) を開き、本ドキュメントおよび [AGENT-PROMPT-CLAUDE-SUBMISSION.md](./AGENT-PROMPT-CLAUDE-SUBMISSION.md) の内容で申請する。
 
 ## 申請後

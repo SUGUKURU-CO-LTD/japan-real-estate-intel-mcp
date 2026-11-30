@@ -85,10 +85,14 @@ describe('tool annotations (all 16 consolidated tools)', () => {
     }
   });
 
-  it('every tool has a human-readable title', () => {
+  it('every tool has a human-readable title and matching annotations.title', () => {
     for (const tool of tools) {
       expect(typeof tool.title, `Tool "${tool.name}" should have a string title`).toBe('string');
       expect(tool.title!.length, `Tool "${tool.name}" title should be non-empty`).toBeGreaterThan(0);
+      expect(
+        tool.annotations?.title,
+        `Tool "${tool.name}" should set annotations.title matching title`,
+      ).toBe(tool.title);
     }
   });
 

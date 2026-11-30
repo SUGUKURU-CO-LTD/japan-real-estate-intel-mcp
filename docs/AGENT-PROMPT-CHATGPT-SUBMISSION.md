@@ -9,7 +9,7 @@
 ---
 
 ```markdown
-You are submitting the **Japan Real Estate Intel** MCP App (v8.1.1) to OpenAI's **ChatGPT Apps Directory** at `https://platform.openai.com/apps-manage`.
+You are submitting the **Japan Real Estate Intel** MCP App (v8.1.2) to OpenAI's **ChatGPT Apps Directory** at `https://platform.openai.com/apps-manage`.
 
 Follow every step carefully and obey all safety constraints:
 - **NEVER** attempt to solve, click through, or bypass any CAPTCHA, human verification, or login/2FA prompt. Stop and ask the user if authentication or organization verification is required.
@@ -65,9 +65,9 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
   - `*.tile.openstreetmap.org`
   - `realestate-mcp.jp`
 
-## Step 5: Release Notes (`v8.1.1`)
+## Step 5: Release Notes (`v8.1.2`)
 Paste:
-`v8.1.1: 16 consolidated read-only tools (10 Free / 6 Pro), official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /.well-known/openai-apps-challenge verification endpoint, zero production npm audit vulnerabilities.`
+`v8.1.2: 16 consolidated read-only tools (10 Free / 6 Pro) with annotations.title on every tool, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /favicon.ico & /.well-known/openai-apps-challenge verification endpoint, zero production npm audit vulnerabilities.`
 
 ## Step 6: Enter Test Cases (5 Positive + 3 Negative)
 Enter these exact test cases if the portal requests Positive & Negative test prompts:

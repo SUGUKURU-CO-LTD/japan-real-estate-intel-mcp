@@ -165,6 +165,7 @@ describe('Directory submission readiness manifests & assets', () => {
       join(docsDir, 'screenshots', 'README.md'),
       join(docsDir, 'releases', 'v8.1.0.md'),
       join(docsDir, 'releases', 'v8.1.1.md'),
+      join(docsDir, 'releases', 'v8.1.2.md'),
     ];
 
     const broken: string[] = [];

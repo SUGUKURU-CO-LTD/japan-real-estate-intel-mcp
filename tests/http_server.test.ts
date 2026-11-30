@@ -237,7 +237,7 @@ describe('Rate limiting', () => {
     const res = await request(app).get('/health').set('Host', 'www.realestate-mcp.jp');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
-    expect(res.body.version).toBe('8.1.1');
+    expect(res.body.version).toBe('8.1.2');
   });
 
   it('accepts Cloud Run .run.app Host header only when K_SERVICE is set', async () => {
@@ -411,6 +411,17 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
 
     const logoPng = await request(app).get('/assets/logo-512.png').set('Host', 'localhost');
     expect(logoPng.status).toBe(200);
+
+    const faviconIco = await request(app).get('/favicon.ico').set('Host', 'localhost');
+    expect(faviconIco.status).toBe(200);
+    expect(faviconIco.headers['content-type']).toContain('image/x-icon');
+    expect(Buffer.isBuffer(faviconIco.body) && faviconIco.body.subarray(0, 4).toString('hex')).toBe(
+      '00000100',
+    );
+
+    const faviconSvg = await request(app).get('/favicon.svg').set('Host', 'localhost');
+    expect(faviconSvg.status).toBe(200);
+    expect(faviconSvg.headers['content-type']).toContain('image/svg+xml');
 
     const privacy = await request(app).get('/privacy-policy.html').set('Host', 'localhost');
     expect(privacy.status).toBe(200);

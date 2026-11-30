@@ -1,4 +1,11 @@
 # Changelog
+## [8.1.2] - 2026-11-30
+
+Claude Connectors portal feedback polish:
+- Added `annotations.title` on all 16 registered MCP tools (`src/server.ts`).
+- Added `GET /favicon.ico` (`assets/logo-192.png` wrapped as ICO) and `GET /favicon.svg` in `src/http.ts`.
+- Updated Claude Connectors submission guide and prompt docs (`8.1.2`, categories, icon URL, and first-party API clarification).
+
 ## [8.1.1] - 2026-11-30
 
 Cross-platform compliance update for Claude Connectors Directory, ChatGPT Apps Directory, and Google Antigravity MCP Apps / Plugins.

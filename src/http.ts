@@ -238,6 +238,49 @@ app.use('/assets', express.static(path.join(ROOT, 'assets')));
 // Redirect root to dashboard for convenience
 app.get('/', (_req, res) => res.redirect('/dashboard.html'));
 
+let cachedFaviconIco: Buffer | null = null;
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  if (!cachedFaviconIco) {
+    const pngPath = path.join(ROOT, 'assets', 'logo-192.png');
+    if (!existsSync(pngPath)) {
+      res.status(404).end();
+      return;
+    }
+    const png = readFileSync(pngPath);
+    const header = Buffer.alloc(22);
+    header.writeUInt16LE(0, 0);
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(1, 4);
+    header.writeUInt8(192, 6);
+    header.writeUInt8(192, 7);
+    header.writeUInt8(0, 8);
+    header.writeUInt8(0, 9);
+    header.writeUInt16LE(1, 10);
+    header.writeUInt16LE(32, 12);
+    header.writeUInt32LE(png.length, 14);
+    header.writeUInt32LE(22, 18);
+    cachedFaviconIco = Buffer.concat([header, png]);
+  }
+  res
+    .status(200)
+    .set('Content-Type', 'image/x-icon')
+    .set('Cache-Control', 'public, max-age=86400')
+    .send(cachedFaviconIco);
+});
+
+app.get('/favicon.svg', (_req: Request, res: Response) => {
+  const svgPath = path.join(ROOT, 'assets', 'logo.svg');
+  if (!existsSync(svgPath)) {
+    res.status(404).end();
+    return;
+  }
+  res
+    .status(200)
+    .set('Content-Type', 'image/svg+xml')
+    .set('Cache-Control', 'public, max-age=86400')
+    .send(readFileSync(svgPath));
+});
+
 // OpenAI Apps Directory domain verification endpoint
 app.get('/.well-known/openai-apps-challenge', (_req: Request, res: Response) => {
   const envToken = process.env.OPENAI_APPS_CHALLENGE_TOKEN?.trim();
@@ -258,7 +301,7 @@ app.get('/.well-known/openai-apps-challenge', (_req: Request, res: Response) => 
 
 // Optional API key authentication (applied AFTER static files so dashboard is public)
 function isPublicPath(p: string): boolean {
-  if (p === '/health' || p === '/') return true;
+  if (p === '/health' || p === '/' || p === '/favicon.ico' || p === '/favicon.svg') return true;
   if (p === '/.well-known/openai-apps-challenge') return true;
   if (
     p.startsWith('/dashboard') ||
@@ -534,7 +577,7 @@ app.get('/health', (_req, res) => {
   mcpActiveSessions.set(sessions.size);
   res.json({
     status: 'ok',
-    version: '8.1.1',
+    version: '8.1.2',
     sessions: sessions.size,
     uptime_s: Math.round(process.uptime()),
   });

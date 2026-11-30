@@ -1,4 +1,4 @@
-# Directory Submission Kit — Japan Real Estate Intel MCP (v8.1.1)
+# Directory Submission Kit — Japan Real Estate Intel MCP (v8.1.2)
 
 主要 MCP ディレクトリ（Anthropic MCP Registry / Glama / Claude Connectors / OpenAI Apps / Google Antigravity Plugin / Smithery / mcp.so / awesome-mcp-servers）へそのまま提出できるよう、本番確認手順と各ポータル用コピペ値を1ファイルにまとめた統合キットです。
 
