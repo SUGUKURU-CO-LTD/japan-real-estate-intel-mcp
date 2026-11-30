@@ -38,7 +38,7 @@
 | Repository | `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` |
 | Remote URL | `https://realestate-mcp.jp/mcp` |
 | Homepage | `https://realestate-mcp.jp/dashboard.html` |
-| Tags | `real-estate`, `japan`, `land-price`, `investment`, `mcp`, `nagoya`, `aichi` |
+| Tags | `real-estate`, `japan`, `land-price`, `investment`, `mcp`, `mcp-apps`, `zoning`, `cashflow` |
 | Description | 統一文言（英）+ Remote URL |
 
 4. Logo: upload `assets/logo-512.png` if requested  
@@ -65,12 +65,14 @@
 
 **要ログイン** — awesome-mcp マージ条件のため最優先。
 
+**既存掲載状況:** 旧URL `https://glama.ai/mcp/servers/sugukurukabe/japan-real-estate-intel-mcp` にはスコア **A** バッジで掲載済みです（新Org `SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` は未登録のため、リポジトリ移管／再申請で `Dockerfile.glama` と Remote Connector `https://realestate-mcp.jp/mcp` を紐付けてください）。
+
 1. https://glama.ai/mcp/servers → **Submit** / **Add**
 2. Repository: `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`
 3. Category: **Real Estate** or **Data**
 4. Description: 統一文言（英）
-5. **Dockerfile:** リポジトリの `Dockerfile.glama` をアップロード（stdio / `node dist/index.js`）。本番 HTTP 用の `Dockerfile` とは別。
-6. チェック通過後、上記 **Glama バッジ** を awesome-mcp PR #6630 に追記
+5. **Dockerfile:** リポジトリの `Dockerfile.glama` をアップロード（stdio / `node dist/index.js`）。本番 HTTP 用の `Dockerfile` とは別。Hosted endpoint / Connector 欄があれば `https://realestate-mcp.jp/mcp` も設定。
+6. チェック通過後、上記 **Glama バッジ** を新規 awesome-mcp PR に追記（旧 PR #6630 は未マージで Close 済み）
 
 | 画面 | 添付ファイル |
 |------|----------------|
