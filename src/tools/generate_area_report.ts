@@ -141,6 +141,7 @@ export async function generateAreaReport(
   notify(3, 6, 'Markdownレポート生成中…');
   const base = generateMarkdownReport({
     area: input.area,
+    prefecture: prefKey,
     purpose: input.purpose,
     analysis,
     population,

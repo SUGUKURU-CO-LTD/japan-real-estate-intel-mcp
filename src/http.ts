@@ -577,7 +577,7 @@ app.get('/health', (_req, res) => {
   mcpActiveSessions.set(sessions.size);
   res.json({
     status: 'ok',
-    version: '8.1.2',
+    version: '8.2.0',
     sessions: sessions.size,
     uptime_s: Math.round(process.uptime()),
   });

@@ -237,7 +237,7 @@ describe('Rate limiting', () => {
     const res = await request(app).get('/health').set('Host', 'www.realestate-mcp.jp');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
-    expect(res.body.version).toBe('8.1.2');
+    expect(res.body.version).toBe('8.2.0');
   });
 
   it('accepts Cloud Run .run.app Host header only when K_SERVICE is set', async () => {

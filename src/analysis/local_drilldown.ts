@@ -4,7 +4,9 @@ import { getLoader } from '../data-loaders/index.js';
 import { resolvePrefecture } from '../prefecture/resolver.js';
 import { geocode } from '../data/geocode.js';
 import { computeRisk } from './risk_score.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { summarizeLandPrices } from './price_trend.js';
+import { buildAttribution } from '../data/attribution.js';
+import { filterByCity, findByCity } from '../data/loader.js';
 
 export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   const prefKey = resolvePrefecture(input.prefecture);
@@ -38,13 +40,11 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   let pricePerSqm: number | null = null;
   let priceChangeRate: number | null = null;
   if (focus === 'all' || focus === 'price') {
-    const lps = loader
-      .getLandPrices()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const lps = filterByCity(loader.getLandPrices(), city);
     if (lps.length > 0) {
-      pricePerSqm = Math.round(lps.reduce((s, r) => s + r.price_per_sqm, 0) / lps.length);
-      priceChangeRate =
-        Math.round((lps.reduce((s, r) => s + r.change_rate, 0) / lps.length) * 10) / 10;
+      const lpSummary = summarizeLandPrices(lps);
+      pricePerSqm = lpSummary.medianPricePerSqm;
+      priceChangeRate = lpSummary.avgChangeRate;
     }
   }
 
@@ -58,9 +58,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
         aging: neighborhoodMatch.elderly_ratio,
       };
     } else {
-      const pop = loader
-        .getPopulation()
-        .find((r) => r.city.includes(city) || city.includes(r.city));
+      const pop = findByCity(loader.getPopulation(), city);
       if (pop) {
         population = {
           total: pop.population_2025,
@@ -367,7 +365,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
       : '',
     ``,
     `---`,
-    `${ATTRIBUTION}`,
+    `${buildAttribution(prefKey)}`,
   ]
     .filter((line) => line != null)
     .join('\n');

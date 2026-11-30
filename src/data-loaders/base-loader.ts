@@ -132,7 +132,131 @@ export abstract class BaseLoader implements PrefectureLoader {
   abstract getTransport(): TransportRecord[];
   abstract getCommercialFacilities(): CommercialFacilityRecord[];
   abstract getMedicalFacilities(): MedicalFacilityRecord[];
-  abstract getNeighborhoods(): NeighborhoodRecord[];
+
+  getNeighborhoods(): NeighborhoodRecord[] {
+    return this.loadNormalizedNeighborhoods();
+  }
+
+  protected normalizePercent(value: unknown): number {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return 0;
+    return num > 0 && num < 1 ? Math.round(num * 1000) / 10 : Math.round(num * 10) / 10;
+  }
+
+  protected loadNormalizedNeighborhoods(): NeighborhoodRecord[] {
+    return memo(`${this.key}:normalized_neighborhoods`, () => {
+      const raw = this.loadCsv<Record<string, unknown>>('neighborhoods.csv');
+      return raw.map((r) => {
+        const hasRatio = r.elderly_ratio !== undefined && r.elderly_ratio !== '';
+        const hasChild = r.child_ratio !== undefined && r.child_ratio !== '';
+        return {
+          city: String(r.city ?? ''),
+          district: String(r.district ?? ''),
+          neighborhood: String(r.neighborhood ?? r.district ?? ''),
+          population: Number(r.population ?? 0) || 0,
+          households: Number(r.households ?? 0) || 0,
+          pop_density_sqkm: Number(r.pop_density_sqkm ?? 0) || 0,
+          avg_age: Number(r.avg_age ?? 0) || 0,
+          child_ratio: hasChild ? this.normalizePercent(r.child_ratio) : 0,
+          elderly_ratio: hasRatio ? this.normalizePercent(r.elderly_ratio) : 0,
+          daytime_pop_ratio: Number(r.daytime_pop_ratio ?? 1) || 1,
+        };
+      });
+    });
+  }
+
+  protected loadNormalizedPopulation(): PopulationRecord[] {
+    return memo(`${this.key}:normalized_population`, () => {
+      const raw = this.loadCsv<Record<string, unknown>>('population.csv');
+      return raw.map((r) => {
+        const pop2025 = Number(r.population_2025 ?? r.population ?? 0) || 0;
+        const changeRate = Number(r.change_rate);
+        const pop2020 =
+          r.population_2020 !== undefined && r.population_2020 !== ''
+            ? Number(r.population_2020) || 0
+            : Number.isFinite(changeRate) && changeRate !== -100
+              ? Math.round(pop2025 / (1 + changeRate / 100))
+              : pop2025;
+        const hh2025 = Number(r.households_2025 ?? r.households ?? 0) || 0;
+        const hh2020 = Number(r.households_2020 ?? r.households ?? 0) || 0;
+        return {
+          city: String(r.city ?? ''),
+          population_2020: pop2020,
+          population_2025: pop2025,
+          households_2020: hh2020,
+          households_2025: hh2025,
+          density_per_sqkm: Number(r.density_per_sqkm ?? r.density ?? 0) || 0,
+          aging_rate: Number(r.aging_rate ?? 0) || 0,
+        };
+      });
+    });
+  }
+
+  protected loadNormalizedCommercial(): CommercialFacilityRecord[] {
+    return memo(`${this.key}:normalized_commercial`, () => {
+      const typeMap: Record<string, CommercialFacilityRecord['type']> = {
+        mall: 'mall',
+        shopping_mall: 'mall',
+        sc: 'sc',
+        cvs: 'cvs',
+        convenience_store: 'cvs',
+        drugstore: 'drugstore',
+        fast_food: 'fast_food',
+        cafe: 'cafe',
+        supermarket: 'supermarket',
+      };
+      const raw = this.loadCsv<Record<string, unknown>>('commercial_facilities.csv');
+      return raw.map((r) => {
+        const rawType = String(r.type ?? r.facility_type ?? 'mall').toLowerCase();
+        return {
+          city: String(r.city ?? ''),
+          district: String(r.district ?? ''),
+          facility_name: String(r.facility_name ?? ''),
+          type: typeMap[rawType] ?? 'mall',
+          chain_brand: String(r.chain_brand ?? ''),
+          lat: Number(r.lat ?? 0) || 0,
+          lng: Number(r.lng ?? 0) || 0,
+          gfa_sqm: Number(r.gfa_sqm ?? r.floor_area_sqm ?? 0) || 0,
+        };
+      });
+    });
+  }
+
+  protected loadNormalizedMedical(): MedicalFacilityRecord[] {
+    return memo(`${this.key}:normalized_medical`, () => {
+      const validTypes = new Set<MedicalFacilityRecord['type']>([
+        'hospital',
+        'clinic',
+        'pharmacy',
+        'dental',
+        'elderly_care',
+      ]);
+      const raw = this.loadCsv<Record<string, unknown>>('medical_facilities.csv');
+      return raw.map((r) => {
+        const bedsRaw = r.beds ?? r.bed_count;
+        const beds =
+          bedsRaw !== undefined && bedsRaw !== null && bedsRaw !== '' && Number.isFinite(Number(bedsRaw))
+            ? Number(bedsRaw)
+            : null;
+        const name = String(r.facility_name ?? r.hospital_name ?? '');
+        const rawType = String(r.type ?? '').toLowerCase() as MedicalFacilityRecord['type'];
+        const inferredType: MedicalFacilityRecord['type'] = validTypes.has(rawType)
+          ? rawType
+          : (beds !== null && beds >= 20) || name.includes('病院') || name.includes('センター')
+            ? 'hospital'
+            : 'clinic';
+        return {
+          city: String(r.city ?? ''),
+          district: String(r.district ?? ''),
+          facility_name: name,
+          type: inferredType,
+          lat: Number(r.lat ?? 0) || 0,
+          lng: Number(r.lng ?? 0) || 0,
+          beds,
+        };
+      });
+    });
+  }
 
   getZoning(): ZoningRecord[] {
     return this.loadCsv('zoning.csv');

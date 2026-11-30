@@ -7,7 +7,7 @@
 ---
 
 ```markdown
-You are submitting the **Japan Real Estate Intel** remote MCP server & MCP App (v8.1.2) to Anthropic's **Claude Connectors Directory** at `https://claude.ai/directory/manage`.
+You are submitting the **Japan Real Estate Intel** remote MCP server & MCP App (v8.2.0) to Anthropic's **Claude Connectors Directory** at `https://claude.ai/directory/manage`.
 
 Follow every step carefully and obey all safety constraints:
 - **NEVER** attempt to solve, click through, or bypass any CAPTCHA, human verification, or password/2FA login screen. If login, 2FA, or CAPTCHA appears, STOP immediately and ask the user to complete it manually.
@@ -16,7 +16,7 @@ Follow every step carefully and obey all safety constraints:
 
 ## Step 1: Pre-flight Live Endpoint Verification (Optional if browser-only)
 Verify these public endpoints return HTTP 200 (or report immediately if blocked):
-- `GET https://realestate-mcp.jp/health` -> JSON with `"status":"ok"` and `"version":"8.1.2"`
+- `GET https://realestate-mcp.jp/health` -> JSON with `"status":"ok"` and `"version":"8.2.0"`
 - `GET https://realestate-mcp.jp/privacy-policy.html` -> HTTP 200
 - `GET https://realestate-mcp.jp/terms.html` -> HTTP 200
 - `GET https://realestate-mcp.jp/assets/logo-512.png` & `/favicon.ico` -> HTTP 200
@@ -54,7 +54,7 @@ Japan Real Estate Intel provides structured market analysis across 10 major Japa
 Key Capabilities (Free Tier — No Login Required):
 - analyze_area: 5-axis composite scoring, land price trend, disaster risk, vacancy rate, and commute accessibility.
 - assess_property_risk: Flood, landslide, and earthquake risk assessment.
-- discover_opportunities & detect_arbitrage_signals: Municipality investment opportunity ranking and rosenka/koji/transaction price triangulation.
+- discover_opportunities & detect_arbitrage_signals: Municipality investment opportunity ranking and modeled-rosenka (0.80×koji benchmark), official koji land price, and transaction price spread screening.
 - simulate_leveraged_cashflow: 10-year pro-forma NOI, DSCR, after-tax cashflow, IRR, and equity multiple.
 - forecast_market_trend & check_zoning: Land price CAGR + NIPSSR demographic outlook and Japanese zoning compliance audit.
 - open_map_dashboard: On-demand 2D Leaflet dashboard with 6 thematic layers and side-by-side prefecture comparison.

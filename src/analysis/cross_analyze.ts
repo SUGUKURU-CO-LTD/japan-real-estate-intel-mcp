@@ -11,6 +11,7 @@ import {
   getCorporateForCity,
   filterByPropertyType,
   filterByTimeRange,
+  filterByCity,
 } from '../data/loader.js';
 import { computePriceTrend, computePriceHistory } from './price_trend.js';
 import { computeRisk } from './risk_score.js';
@@ -180,9 +181,7 @@ export function crossAnalyze(input: CrossAnalyzeInput): CrossAnalyzeOutput {
   let transportSummary: CrossAnalyzeOutput['transportSummary'];
   if (includeTransport) {
     if (loader.capabilities.transport) {
-      const records = loader
-        .getTransport()
-        .filter((r) => r.city.includes(area) || area.includes(r.city));
+      const records = filterByCity(loader.getTransport(), area);
       if (records.length > 0) {
         const totalDailyPassengers = records.reduce((s, r) => s + r.daily_passengers, 0);
         const stationCount = records.length;
@@ -200,9 +199,7 @@ export function crossAnalyze(input: CrossAnalyzeInput): CrossAnalyzeOutput {
   let commercialSummary: CrossAnalyzeOutput['commercialSummary'];
   if (includeCommercial) {
     if (loader.capabilities.commercial) {
-      const records = loader
-        .getCommercialFacilities()
-        .filter((r) => r.city.includes(area) || area.includes(r.city));
+      const records = filterByCity(loader.getCommercialFacilities(), area);
       if (records.length > 0) {
         const facilityCountByType: Record<string, number> = {};
         for (const r of records) {
@@ -220,9 +217,7 @@ export function crossAnalyze(input: CrossAnalyzeInput): CrossAnalyzeOutput {
   let medicalSummary: CrossAnalyzeOutput['medicalSummary'];
   if (includeMedical) {
     if (loader.capabilities.medical) {
-      const records = loader
-        .getMedicalFacilities()
-        .filter((r) => r.city.includes(area) || area.includes(r.city));
+      const records = filterByCity(loader.getMedicalFacilities(), area);
       if (records.length > 0) {
         const facilityCount = records.length;
         const hospitalCount = records.filter((r) => r.type === 'hospital').length;
@@ -270,7 +265,9 @@ export function crossAnalyze(input: CrossAnalyzeInput): CrossAnalyzeOutput {
 
   const summary = [
     `${loader.displayName} ${area}の${propertyType === 'mixed' ? '全種別' : propertyType}不動産市場分析（${timeRange}）。`,
-    avgPrice > 0 ? `平均取引価格: ${avgPrice.toLocaleString()}万円/㎡、` : '',
+    avgPrice > 0
+      ? `平均取引価格: ¥${avgPrice.toLocaleString()}/㎡（約${Math.round(avgPrice / 10000).toLocaleString()}万円/㎡）、`
+      : '',
     totalTransactions > 0
       ? `対象期間内取引件数: ${transactions.length}件（全${totalTransactions}件中）。`
       : '',

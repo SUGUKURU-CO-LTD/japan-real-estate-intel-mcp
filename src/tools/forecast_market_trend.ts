@@ -2,22 +2,9 @@ import type { ForecastMarketTrendInput, ForecastMarketTrendOutput } from '../sch
 import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { forecastDemographicShift } from '../analysis/demographic_forecast.js';
-import { ATTRIBUTION } from '../data/attribution.js';
-
-function linearRegression(
-  xs: number[],
-  ys: number[],
-): { slope: number; intercept: number } {
-  const n = xs.length;
-  const sumX = xs.reduce((a, b) => a + b, 0);
-  const sumY = ys.reduce((a, b) => a + b, 0);
-  const sumXY = xs.reduce((a, x, i) => a + x * ys[i], 0);
-  const sumX2 = xs.reduce((a, x) => a + x * x, 0);
-  const denom = n * sumX2 - sumX * sumX;
-  const slope = denom === 0 ? 0 : (n * sumXY - sumX * sumY) / denom;
-  const intercept = (sumY - slope * sumX) / n;
-  return { slope, intercept };
-}
+import { summarizeLandPrices } from '../analysis/price_trend.js';
+import { buildAttribution } from '../data/attribution.js';
+import { filterByCity, findByCity } from '../data/loader.js';
 
 export async function forecastMarketTrend(
   input: ForecastMarketTrendInput,
@@ -26,66 +13,54 @@ export async function forecastMarketTrend(
   const prefDisplay = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
 
-  // 1. Land price regression & CAGR
-  const cityPrices = loader
-    .getLandPrices()
-    .filter((r) => r.city.includes(input.city) || input.city.includes(r.city));
-  const byYear = new Map<number, number[]>();
-  for (const r of cityPrices) {
-    if (!byYear.has(r.year)) byYear.set(r.year, []);
-    byYear.get(r.year)!.push(r.price_per_sqm);
-  }
-  const historicalYears = [...byYear.keys()].sort((a, b) => a - b);
-  const historicalPrices = historicalYears.map((y) => {
-    const vals = byYear.get(y)!;
-    return vals.reduce((a, b) => a + b, 0) / vals.length;
-  });
+  // 1. Constant-composition land price summary & damped compound forecast
+  const cityPrices = filterByCity(loader.getLandPrices(), input.city);
+  const summaryPrices = summarizeLandPrices(cityPrices);
+  const historicalSeries = summaryPrices.annualizedSeries;
 
-  const latestYear = historicalYears.at(-1) ?? new Date().getFullYear();
+  const latestYear =
+    historicalSeries.length > 0 ? summaryPrices.latestYear : new Date().getFullYear();
   const currentPricePerSqm =
-    historicalPrices.length > 0 ? Math.round(historicalPrices.at(-1)!) : null;
+    historicalSeries.length > 0 ? summaryPrices.medianPricePerSqm : null;
   const horizonYears = input.horizon === '3y' ? 3 : input.horizon === '10y' ? 10 : 5;
 
-  const priceSeries: ForecastMarketTrendOutput['priceSeries'] = historicalYears.map((y, i) => ({
-    year: y,
-    price_per_sqm: Math.round(historicalPrices[i]),
+  const priceSeries: ForecastMarketTrendOutput['priceSeries'] = historicalSeries.map((pt) => ({
+    year: pt.year,
+    price_per_sqm: pt.price,
     isForecast: false,
   }));
 
   let priceCagrPct: number | null = null;
   let projectedPricePerSqm: number | null = currentPricePerSqm;
 
-  if (historicalPrices.length >= 2) {
-    const basePrice = historicalPrices[0];
-    const endPrice = historicalPrices.at(-1)!;
-    const span = Math.max(1, historicalYears.at(-1)! - historicalYears[0]);
-    priceCagrPct = Math.round((((endPrice / basePrice) ** (1 / span)) - 1) * 10000) / 100;
+  if (currentPricePerSqm !== null && currentPricePerSqm > 0) {
+    let rawAnnualPct = summaryPrices.avgChangeRate;
+    if (historicalSeries.length >= 2 && historicalSeries[0].price > 0) {
+      const basePrice = historicalSeries[0].price;
+      const endPrice = historicalSeries[historicalSeries.length - 1].price;
+      const span = Math.max(1, latestYear - historicalSeries[0].year);
+      rawAnnualPct = (((endPrice / basePrice) ** (1 / span)) - 1) * 100;
+    }
 
-    const xs = historicalYears.map((_, i) => i);
-    const reg = linearRegression(xs, historicalPrices);
-    const baseX = xs.length;
+    priceCagrPct = Math.round(rawAnnualPct * 100) / 100;
+    const boundedRate = Math.max(-0.08, Math.min(0.12, rawAnnualPct / 100));
+    const damping = 0.92;
+    let level = currentPricePerSqm;
+
     for (let i = 0; i < horizonYears; i += 1) {
-      const predicted = Math.max(0, reg.slope * (baseX + i) + reg.intercept);
-      const uncertainty = predicted * 0.04 * (i + 1);
-      const rounded = Math.round(predicted);
+      level *= 1 + boundedRate * Math.pow(damping, i);
+      const rounded = Math.round(level);
+      const uncertainty = rounded * 0.03 * (i + 1);
       priceSeries.push({
         year: latestYear + i + 1,
         price_per_sqm: rounded,
         isForecast: true,
         confidenceInterval: {
-          low: Math.round(Math.max(0, predicted - uncertainty)),
-          high: Math.round(predicted + uncertainty),
+          low: Math.round(Math.max(0, rounded - uncertainty)),
+          high: Math.round(rounded + uncertainty),
         },
       });
       projectedPricePerSqm = rounded;
-    }
-  } else if (currentPricePerSqm !== null) {
-    for (let i = 0; i < horizonYears; i += 1) {
-      priceSeries.push({
-        year: latestYear + i + 1,
-        price_per_sqm: currentPricePerSqm,
-        isForecast: true,
-      });
     }
   }
 
@@ -98,9 +73,7 @@ export async function forecastMarketTrend(
 
   // 2. NIPSSR population outlook & demographic shift
   const popProjs = loader.getPopulationProjection();
-  const cityProj = popProjs.find(
-    (p) => p.city.includes(input.city) || input.city.includes(p.city),
-  );
+  const cityProj = findByCity(popProjs, input.city);
   const pop2020 = cityProj?.pop_2020 ?? 100000;
   const pop2030 = cityProj?.pop_2030 ?? 98000;
   const pop2040 = cityProj?.pop_2040 ?? 92000;
@@ -158,6 +131,6 @@ export async function forecastMarketTrend(
     priceSeries,
     summary,
     markdownReport,
-    attribution: ATTRIBUTION,
+    attribution: buildAttribution(prefKey),
   };
 }

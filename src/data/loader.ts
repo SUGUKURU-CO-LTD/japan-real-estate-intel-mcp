@@ -17,19 +17,45 @@ export type {
   PlateauBuildingRecord,
 } from '../data-loaders/types.js';
 
+export function filterByCity<T extends { city: string }>(records: T[], city: string): T[] {
+  const target = city.trim();
+  if (!target) return records;
+
+  const exact = records.filter((r) => r.city === target);
+  if (exact.length > 0) return exact;
+
+  const suffix = records.filter(
+    (r) =>
+      r.city.length >= 2 &&
+      (r.city.endsWith(`市${target}`) ||
+        r.city.endsWith(`郡${target}`) ||
+        target.endsWith(r.city)),
+  );
+  if (suffix.length > 0) return suffix;
+
+  return records.filter((r) => r.city.includes(target) || target.includes(r.city));
+}
+
+export function findByCity<T extends { city: string }>(
+  records: T[],
+  city: string,
+): T | undefined {
+  return filterByCity(records, city)[0];
+}
+
 export function getLandPricesForCity(city: string, prefecture = 'aichi') {
   const loader = getLoader(resolvePrefecture(prefecture));
-  return loader.getLandPrices().filter((r) => r.city.includes(city) || city.includes(r.city));
+  return filterByCity(loader.getLandPrices(), city);
 }
 
 export function getTransactionsForCity(city: string, prefecture = 'aichi') {
   const loader = getLoader(resolvePrefecture(prefecture));
-  return loader.getTransactions().filter((r) => r.city.includes(city) || city.includes(r.city));
+  return filterByCity(loader.getTransactions(), city);
 }
 
 export function getPopulationForCity(city: string, prefecture = 'aichi') {
   const loader = getLoader(resolvePrefecture(prefecture));
-  return loader.getPopulation().find((r) => r.city.includes(city) || city.includes(r.city));
+  return findByCity(loader.getPopulation(), city);
 }
 
 export function getPopulation(prefecture = 'aichi') {
@@ -38,7 +64,7 @@ export function getPopulation(prefecture = 'aichi') {
 
 export function getEarthquakeForCity(city: string, prefecture = 'aichi') {
   const loader = getLoader(resolvePrefecture(prefecture));
-  return loader.getEarthquakeData().find((r) => r.city.includes(city) || city.includes(r.city));
+  return findByCity(loader.getEarthquakeData(), city);
 }
 
 export function getFloodZones(prefecture = 'aichi') {
@@ -73,9 +99,10 @@ export function filterByTimeRange<T extends { year: number }>(
   records: T[],
   timeRange: '1y' | '3y' | '5y',
 ): T[] {
-  const currentYear = new Date().getFullYear();
+  if (records.length === 0) return records;
+  const maxYear = records.reduce((max, r) => (r.year > max ? r.year : max), -Infinity);
   const yearsBack = timeRange === '1y' ? 1 : timeRange === '3y' ? 3 : 5;
-  const cutoff = currentYear - yearsBack;
+  const cutoff = maxYear - yearsBack;
   return records.filter((r) => r.year >= cutoff);
 }
 
@@ -122,7 +149,7 @@ export function getHumanFlow(prefecture = 'aichi') {
 }
 
 export function getHumanFlowForCity(city: string, prefecture = 'aichi') {
-  return getHumanFlow(prefecture).filter((r) => r.city.includes(city) || city.includes(r.city));
+  return filterByCity(getHumanFlow(prefecture), city);
 }
 
 export function getSchoolDistricts(prefecture = 'aichi') {
@@ -130,9 +157,7 @@ export function getSchoolDistricts(prefecture = 'aichi') {
 }
 
 export function getSchoolDistrictsForCity(city: string, prefecture = 'aichi') {
-  return getSchoolDistricts(prefecture).filter(
-    (r) => r.city.includes(city) || city.includes(r.city),
-  );
+  return filterByCity(getSchoolDistricts(prefecture), city);
 }
 
 export function getCorporateLocations(prefecture = 'aichi') {
@@ -140,9 +165,7 @@ export function getCorporateLocations(prefecture = 'aichi') {
 }
 
 export function getCorporateForCity(city: string, prefecture = 'aichi') {
-  return getCorporateLocations(prefecture).filter(
-    (r) => r.city.includes(city) || city.includes(r.city),
-  );
+  return filterByCity(getCorporateLocations(prefecture), city);
 }
 
 export function getCrimeStats(prefecture = 'aichi') {
@@ -150,7 +173,7 @@ export function getCrimeStats(prefecture = 'aichi') {
 }
 
 export function getCrimeStatsForCity(city: string, prefecture = 'aichi') {
-  return getCrimeStats(prefecture).find((r) => r.city.includes(city) || city.includes(r.city));
+  return findByCity(getCrimeStats(prefecture), city);
 }
 
 export function getPlateauBuildings(prefecture = 'aichi') {
@@ -158,7 +181,5 @@ export function getPlateauBuildings(prefecture = 'aichi') {
 }
 
 export function getPlateauBuildingsForCity(city: string, prefecture = 'aichi') {
-  return getPlateauBuildings(prefecture).filter(
-    (r) => r.city.includes(city) || city.includes(r.city),
-  );
+  return filterByCity(getPlateauBuildings(prefecture), city);
 }

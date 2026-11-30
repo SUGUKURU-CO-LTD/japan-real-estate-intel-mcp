@@ -9,7 +9,7 @@
 ---
 
 ```markdown
-You are submitting the **Japan Real Estate Intel** MCP App (v8.1.2) to OpenAI's **ChatGPT Apps Directory** at `https://platform.openai.com/apps-manage`.
+You are submitting the **Japan Real Estate Intel** MCP App (v8.2.0) to OpenAI's **ChatGPT Apps Directory** at `https://platform.openai.com/apps-manage`.
 
 Follow every step carefully and obey all safety constraints:
 - **NEVER** attempt to solve, click through, or bypass any CAPTCHA, human verification, or login/2FA prompt. Stop and ask the user if authentication or organization verification is required.
@@ -31,7 +31,7 @@ Japan Real Estate Intel provides structured property and neighborhood intelligen
 Core Free Capabilities:
 - analyze_area: 5-axis composite scoring, land price trends, disaster risk, vacancy rate, and commute accessibility.
 - assess_property_risk: Flood, landslide, and earthquake risk evaluation.
-- discover_opportunities & detect_arbitrage_signals: Municipal opportunity ranking and rosenka/koji/transaction price triangulation.
+- discover_opportunities & detect_arbitrage_signals: Municipal opportunity ranking and modeled-rosenka (0.80×koji benchmark), official koji land price, and transaction price spread screening.
 - simulate_leveraged_cashflow: 10-year pro-forma NOI, DSCR, IRR, and after-tax cashflow.
 - forecast_market_trend & check_zoning: Land price CAGR + NIPSSR demographic projection and Japanese zoning audit.
 - open_map_dashboard: Interactive 2D GSI map with 6 thematic layers and side-by-side prefecture comparison.
@@ -65,9 +65,9 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
   - `*.tile.openstreetmap.org`
   - `realestate-mcp.jp`
 
-## Step 5: Release Notes (`v8.1.2`)
+## Step 5: Release Notes (`v8.2.0`)
 Paste:
-`v8.1.2: 16 consolidated read-only tools (10 Free / 6 Pro) with annotations.title on every tool, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /favicon.ico & /.well-known/openai-apps-challenge verification endpoint, zero production npm audit vulnerabilities.`
+`v8.2.0: 16 consolidated read-only tools (10 Free / 6 Pro) with annotations.title on every tool, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /favicon.ico & /.well-known/openai-apps-challenge verification endpoint, balanced constant-composition land price trends & prefecture-accurate attribution, zero production npm audit vulnerabilities.`
 
 ## Step 6: Enter Test Cases (5 Positive + 3 Negative)
 Enter these exact test cases if the portal requests Positive & Negative test prompts:

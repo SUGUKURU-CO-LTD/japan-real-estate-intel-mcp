@@ -15,7 +15,6 @@ import type {
   TransportRecord,
   CommercialFacilityRecord,
   MedicalFacilityRecord,
-  NeighborhoodRecord,
 } from './types.js';
 
 const CHIBA_GEOCODE: Record<string, LatLng> = {
@@ -74,7 +73,7 @@ export class ChibaLoader extends BaseLoader {
     return this.loadCsv('transactions.csv');
   }
   getPopulation(): PopulationRecord[] {
-    return this.loadCsv('population.csv');
+    return this.loadNormalizedPopulation();
   }
   getEarthquakeData(): EarthquakeRecord[] {
     return this.loadJson('earthquake.json', []);
@@ -107,12 +106,9 @@ export class ChibaLoader extends BaseLoader {
     return this.loadCsv('transport_stations.csv');
   }
   getCommercialFacilities(): CommercialFacilityRecord[] {
-    return this.loadCsv('commercial_facilities.csv');
+    return this.loadNormalizedCommercial();
   }
   getMedicalFacilities(): MedicalFacilityRecord[] {
-    return this.loadCsv('medical_facilities.csv');
-  }
-  getNeighborhoods(): NeighborhoodRecord[] {
-    return this.loadCsv('neighborhoods.csv');
+    return this.loadNormalizedMedical();
   }
 }

@@ -12,7 +12,8 @@ import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { buildLocalDrillDown } from '../analysis/local_drilldown.js';
 import { getLoader } from '../data-loaders/registry.js';
 import { getPrefectureDisplayName } from '../prefecture/resolver.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { summarizeLandPrices } from '../analysis/price_trend.js';
+import { buildAttribution } from '../data/attribution.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
@@ -74,6 +75,8 @@ function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
     output_mode: 'detailed',
   });
 
+  const prefAttribution = buildAttribution(prefKey);
+
   const lines = [
     `# ${displayName} ${city} 不動産市場分析`,
     '',
@@ -93,7 +96,7 @@ function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
     ...result.keyInsights.map((i) => `- ${i}`),
     '',
     `---`,
-    ATTRIBUTION,
+    prefAttribution,
   ];
 
   return {
@@ -103,7 +106,7 @@ function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
     url,
     metadata: {
       source: 'analyze_area',
-      attribution: ATTRIBUTION,
+      attribution: prefAttribution,
       prefecture: prefKey,
       city,
     },
@@ -117,11 +120,10 @@ function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput 
   const caps = loader.capabilities;
   const landPrices = loader.getLandPrices();
   const population = loader.getPopulation();
+  const prefAttribution = buildAttribution(prefKey);
 
-  const avgPrice =
-    landPrices.length > 0
-      ? Math.round(landPrices.reduce((s, r) => s + r.price_per_sqm, 0) / landPrices.length)
-      : 0;
+  const lpSummary = summarizeLandPrices(landPrices);
+  const avgPrice = lpSummary.medianPricePerSqm;
   const totalPop = population.reduce(
     (s, r) => s + (r.population_2025 ?? r.population_2020 ?? 0),
     0,
@@ -139,7 +141,7 @@ function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput 
     `| 項目 | 値 |`,
     `|---|---|`,
     `| 地価データ件数 | ${landPrices.length} |`,
-    `| 平均地価 | ¥${avgPrice.toLocaleString()}/㎡ |`,
+    `| 最新基準地価（中央値） | ¥${avgPrice.toLocaleString()}/㎡ |`,
     `| 人口(2025推計) | ${totalPop.toLocaleString()} |`,
     `| 対応データ種別 | ${capsList} |`,
     '',
@@ -147,7 +149,7 @@ function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput 
     ...cities.map((c) => `- ${c}`),
     '',
     `---`,
-    ATTRIBUTION,
+    prefAttribution,
   ];
 
   return {
@@ -155,7 +157,7 @@ function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput 
     title: `${displayName} 概要`,
     text: lines.join('\n'),
     url,
-    metadata: { source: 'prefecture_overview', attribution: ATTRIBUTION, prefecture: prefKey },
+    metadata: { source: 'prefecture_overview', attribution: prefAttribution, prefecture: prefKey },
   };
 }
 
@@ -163,6 +165,7 @@ function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutpu
   const [prefKey, city, ...nhParts] = parts;
   const neighborhood = nhParts.join(':') || '';
   const displayName = getPrefectureDisplayName(prefKey ?? 'aichi');
+  const prefAttribution = buildAttribution(prefKey);
 
   const result = buildLocalDrillDown({
     prefecture: displayName,
@@ -179,7 +182,7 @@ function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutpu
     url,
     metadata: {
       source: 'analyze_area',
-      attribution: ATTRIBUTION,
+      attribution: prefAttribution,
       prefecture: prefKey ?? 'aichi',
       city,
       neighborhood,
@@ -291,16 +294,18 @@ function fetchDataSummary(id: string, url: string, parts: string[]): FetchOutput
       summary = `${kind} データは詳細ビューでご確認ください。`;
   }
 
+  const prefAttribution = buildAttribution(prefKey);
+
   return {
     id,
     title,
-    text: `# ${title}\n\n${summary}\n\n---\n${ATTRIBUTION}`,
+    text: `# ${title}\n\n${summary}\n\n---\n${prefAttribution}`,
     url,
     metadata: {
       source: 'data_summary',
       kind,
       prefecture: prefKey ?? 'aichi',
-      attribution: ATTRIBUTION,
+      attribution: prefAttribution,
     },
   };
 }
@@ -338,6 +343,7 @@ function fetchFutureInfrastructure(id: string, url: string, parts: string[]): Fe
       return { id, title: 'Unknown', text: `ID "${id}" is not recognized.`, url, metadata: {} };
     }
 
+    const prefAttribution = buildAttribution(prefKey);
     const title = `${displayName} ${match.project ?? target} — 将来インフラ影響`;
     const lines = [
       `# ${title}`,
@@ -355,7 +361,7 @@ function fetchFutureInfrastructure(id: string, url: string, parts: string[]): Fe
         ? [`## 概要・注意点`, match.notes ?? match.impact_summary ?? '', '']
         : []),
       `---`,
-      ATTRIBUTION,
+      prefAttribution,
     ];
 
     return {
@@ -366,7 +372,7 @@ function fetchFutureInfrastructure(id: string, url: string, parts: string[]): Fe
       metadata: {
         source: 'future_infrastructure',
         prefecture: prefKey,
-        attribution: ATTRIBUTION,
+        attribution: prefAttribution,
       },
     };
   } catch {

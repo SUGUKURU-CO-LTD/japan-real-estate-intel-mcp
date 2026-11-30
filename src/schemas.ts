@@ -85,7 +85,7 @@ export const CrossAnalyzeInput = z.object({
 export type CrossAnalyzeInput = z.infer<typeof CrossAnalyzeInput>;
 
 export const PriceTrend = z.object({
-  current: z.number().describe('現在の平均価格（万円/㎡）'),
+  current: z.number().describe('現在の基準地価（円/㎡）'),
   changeRate: z.number().describe('変化率（%）'),
   forecast: z.string().describe('簡易予測テキスト'),
 });

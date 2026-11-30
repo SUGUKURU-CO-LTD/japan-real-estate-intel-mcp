@@ -12,6 +12,8 @@ import type {
 } from '../data-loaders/types.js';
 import { getLoader } from '../data-loaders/index.js';
 import type { FreshTransactionSignal } from '../schemas.js';
+import { summarizeLandPrices } from './price_trend.js';
+import { filterByCity } from '../data/loader.js';
 
 export interface CityMetrics {
   city: string;
@@ -80,9 +82,10 @@ function aggregateByCity(
   crime: CrimeStatsRecord[],
   earthquake: EarthquakeRecord[],
 ): CityMetrics {
-  const lp = landPrices.filter((r) => matchCity(r.city, city));
-  const avgPrice = lp.length > 0 ? lp.reduce((s, r) => s + r.price_per_sqm, 0) / lp.length : null;
-  const avgChange = lp.length > 0 ? lp.reduce((s, r) => s + r.change_rate, 0) / lp.length : null;
+  const lp = filterByCity(landPrices, city);
+  const lpSummary = summarizeLandPrices(lp);
+  const avgPrice = lp.length > 0 ? lpSummary.medianPricePerSqm : null;
+  const avgChange = lp.length > 0 ? lpSummary.avgChangeRate : null;
 
   const pop = population.find((r) => matchCity(r.city, city)) ?? null;
 

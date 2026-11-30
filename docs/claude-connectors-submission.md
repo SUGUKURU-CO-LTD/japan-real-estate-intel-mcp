@@ -13,7 +13,7 @@
 
 ## 0. 事前チェック（コード側は完了済み）
 
-v8.1.2 の時点で [Pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) の各項目に対応済み:
+v8.2.0 の時点で [Pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria) の各項目に対応済み:
 
 | チェック項目 | 対応状況 |
 |---|---|
@@ -135,13 +135,13 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 
 CI/スクリプトでは代行不可な最終手動確認。上から順に実施する:
 
-- [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.1.2",...}` を返すことを確認。
+- [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.2.0",...}` を返すことを確認。
 - [ ] **実際のCustom Connectorとして接続**: Claude.ai > Settings > Connectors > Add custom connector に `https://realestate-mcp.jp/mcp` を追加し、[free-demo-prompts.md](./free-demo-prompts.md) の3プロンプトを実行して結果とダッシュボードウィジェットが正しく表示されることを確認する。
 - [ ] **Pro/Enterpriseデモキーの発行**: 上記「7. Test & launch」の手順で`enterprise`ティアの期限付きキーを発行し、ツール引数 `_licenseKey`（または `X-License-Key` ヘッダー）経由で `generate_area_report`（PDFアーティファクト）など最低1つのPro限定ツールが実際に解放されることを本番URLに対して確認する（注意: クレデンシャルは公開フィールドに貼らず、レビュー担当者へのテストノート／指示があった経路のみに記載）。
 - [ ] **カルーセルスクリーンショット最終確認**: `pnpm run build:ui && pnpm run screenshots` を実行し、`docs/screenshots/` の4枚（`dashboard-overview` / `investment-mode` / `comparison-mode` / `inline-widget`）が実際のUIと一致していることを目視確認する。
-- [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.1.2` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
-- [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.1.2` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。
-- [ ] **GHCR (Docker) 公開の確認**: `docker pull ghcr.io/sugukuru-co-ltd/japan-real-estate-intel-mcp:8.1.2` が成功すること（`.github/workflows/docker.yml`、`test`ジョブ成功後に`build-push`が実行される）。
+- [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.2.0` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
+- [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.2.0` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。
+- [ ] **GHCR (Docker) 公開の確認**: `docker pull ghcr.io/sugukuru-co-ltd/japan-real-estate-intel-mcp:8.2.0` が成功すること（`.github/workflows/docker.yml`、`test`ジョブ成功後に`build-push`が実行される）。
 - [ ] **Claudeポータルから申請**: [https://claude.ai/directory/manage](https://claude.com/docs/connectors/building/submission) を開き、本ドキュメントおよび [AGENT-PROMPT-CLAUDE-SUBMISSION.md](./AGENT-PROMPT-CLAUDE-SUBMISSION.md) の内容で申請する。
 
 ## 申請後

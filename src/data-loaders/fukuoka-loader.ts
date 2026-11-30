@@ -15,7 +15,6 @@ import type {
   TransportRecord,
   CommercialFacilityRecord,
   MedicalFacilityRecord,
-  NeighborhoodRecord,
 } from './types.js';
 
 const FUKUOKA_GEOCODE: Record<string, LatLng> = {
@@ -115,8 +114,5 @@ export class FukuokaLoader extends BaseLoader {
   }
   getMedicalFacilities(): MedicalFacilityRecord[] {
     return this.loadCsv('medical_facilities.csv');
-  }
-  getNeighborhoods(): NeighborhoodRecord[] {
-    return this.loadCsv('neighborhoods.csv');
   }
 }

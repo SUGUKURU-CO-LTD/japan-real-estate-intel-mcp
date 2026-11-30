@@ -15,7 +15,6 @@ import type {
   TransportRecord,
   CommercialFacilityRecord,
   MedicalFacilityRecord,
-  NeighborhoodRecord,
 } from './types.js';
 
 const AICHI_GEOCODE: Record<string, LatLng> = {
@@ -129,8 +128,5 @@ export class AichiLoader extends BaseLoader {
   }
   getMedicalFacilities(): MedicalFacilityRecord[] {
     return this.loadCsv('medical_facilities.csv');
-  }
-  getNeighborhoods(): NeighborhoodRecord[] {
-    return this.loadCsv('neighborhoods.csv');
   }
 }

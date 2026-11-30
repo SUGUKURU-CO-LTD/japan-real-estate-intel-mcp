@@ -6,7 +6,7 @@ import { MapView } from '../views/MapView';
 import { WidgetOverlay } from '../widgets/WidgetOverlay';
 import { getWidgetConfig } from '../widgets/registry';
 
-const APP_INFO = { name: 'japan-real-estate-intel', version: '8.1.2' };
+const APP_INFO = { name: 'japan-real-estate-intel', version: '8.2.0' };
 
 export interface ActiveTool {
   name: string | undefined;

@@ -1,7 +1,7 @@
 import type { ArbitrageScanInput, ArbitrageScanOutput, ArbitrageSignalItem } from '../schemas.js';
 import { getLoader } from '../data-loaders/index.js';
 import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { buildAttribution } from '../data/attribution.js';
 import {
   computeTriangulationForCity,
   tryFetchLiveTransactionMedian,
@@ -103,6 +103,6 @@ export async function detectArbitrageSignals(
     markdownReport,
     dataYear: latestDataYear,
     liveDataUsed,
-    attribution: ATTRIBUTION,
+    attribution: buildAttribution(prefKey),
   };
 }

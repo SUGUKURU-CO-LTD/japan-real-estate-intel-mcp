@@ -120,6 +120,7 @@ function applyOutputMode<R extends CallToolResult>(
   result: R,
   tldr: string,
   mode: 'compact' | 'detailed' = 'compact',
+  attribution: string = ATTRIBUTION,
 ): R {
   if (result.isError || result.content.length === 0) return result;
   const first = result.content[0];
@@ -128,7 +129,7 @@ function applyOutputMode<R extends CallToolResult>(
     return {
       ...result,
       content: [
-        { type: 'text' as const, text: `**[TL;DR]** ${tldr}\n\n> ${ATTRIBUTION}` },
+        { type: 'text' as const, text: `**[TL;DR]** ${tldr}\n\n> ${attribution}` },
         ...result.content.slice(1),
       ],
     };
@@ -167,7 +168,7 @@ export function createServer(
 ): McpServer {
   const server = new McpServer({
     name: 'japan-real-estate-intel-mcp',
-    version: '8.1.2',
+    version: '8.2.0',
   });
 
   let activeTier: Tier = 'free';
@@ -499,6 +500,7 @@ export function createServer(
           },
           result.summary,
           args.output_mode,
+          result.attribution,
         );
       }),
   );
@@ -620,7 +622,7 @@ export function createServer(
     {
       title: '価格トライアングル（裁定スキャン）',
       description:
-        'Cross-check rosenka (benchmark 0.80×koji), koji land price, and transaction prices to detect discount/inheritance/overheated markets (uses bundled NTA/MLIT data plus optional live MLIT API). | 路線価・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出（MLIT API任意連携）。',
+        'Cross-check modeled rosenka (estimated at 0.80×koji benchmark), koji official land price, and transaction prices to detect discount/inheritance/overheated markets (uses bundled MLIT/e-Stat benchmark data plus optional live MLIT API). | 推計路線価基準（公示地価×0.80モデル）・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出（MLIT API任意連携）。',
       inputSchema: ArbitrageScanInput,
       outputSchema: ArbitrageScanOutput,
       annotations: { ...RO_OPENWORLD, title: '価格トライアングル（裁定スキャン）' },
@@ -639,6 +641,7 @@ export function createServer(
           },
           tldr,
           args.output_mode,
+          output.attribution,
         );
       }),
   );
@@ -757,6 +760,7 @@ export function createServer(
           },
           output.summary,
           args.output_mode,
+          output.attribution,
         );
       }),
   );
@@ -1063,7 +1067,7 @@ export function createServer(
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `「Japan Real Estate Intel MCP」の代表的な使い方をユースケース（${args.use_case ?? 'all'}）に合わせて案内してください。\n\n主要ツール例:\n- analyze_area: 10都府県の総合スコア・地価・リスク・空き家・通勤を一括分析\n- discover_opportunities: 投資/出店/居住目的に合う有望エリアを発掘\n- detect_arbitrage_signals: 路線価・公示地価・取引価格の乖離を検知\n- simulate_leveraged_cashflow: 借入条件を含む10年キャッシュフロー・IRR・DSCRを試算\n- open_map_dashboard: インタラクティブ2D地図を表示`,
+            text: `「Japan Real Estate Intel MCP」の代表的な使い方をユースケース（${args.use_case ?? 'all'}）に合わせて案内してください。\n\n主要ツール例:\n- analyze_area: 10都府県の総合スコア・地価・リスク・空き家・通勤を一括分析\n- discover_opportunities: 投資/出店/居住目的に合う有望エリアを発掘\n- detect_arbitrage_signals: 推計路線価基準（公示×0.80モデル）・公示地価・取引価格の乖離を検知\n- simulate_leveraged_cashflow: 借入条件を含む10年キャッシュフロー・IRR・DSCRを試算\n- open_map_dashboard: インタラクティブ2D地図を表示`,
           },
         },
       ],

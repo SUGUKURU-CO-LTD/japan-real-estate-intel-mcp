@@ -1,4 +1,12 @@
 # Changelog
+## [8.2.0] - 2026-12-01
+
+Cross-prefecture data integrity, unit consistency, and directory copy clarity release:
+- **Unit & Scaling Fixes**: Removed erroneous `10000×` multipliers in `analyze_area` (`landPricePerSqm`, summary, family scoring) and fixed `万円/㎡` labels on `円/㎡` outputs in `cross_analyze`, `report`, `excel`, `schemas`, and `fetch`.
+- **Constant-Composition Land Price Trend (`summarizeLandPrices`)**: Anchored `current` land price across `price_trend`, `opportunity_provider`, `comparison`, `local_drilldown`, `fetch`, and `forecast_market_trend` to latest-year median with backward matched-spot growth chaining and damped compound projections, eliminating composition-shift `-35.9%` / `0 円/㎡` projection artifacts.
+- **Demographic & CSV Header Normalization**: Prioritized municipality-level `population.csv` `aging_rate` before neighborhood overrides in `demographic_forecast`, normalized `0..1` ratios to `0..100%` and normalized `Saitama`/`Chiba` alternate CSV schemas in `BaseLoader`, and added explicit `moderate_decline` forecast commentary.
+- **Prefecture-Aware Attribution & Rosenka Benchmark Clarity**: Added `buildAttribution(prefecture?)` in `src/data/attribution.ts` so non-Aichi outputs no longer cite Aichi Prefecture Police/Education Board, and clarified `detect_arbitrage_signals` descriptions (`modeled rosenka estimated at 0.80×koji benchmark`).
+
 ## [8.1.2] - 2026-11-30
 
 Claude Connectors portal feedback polish:

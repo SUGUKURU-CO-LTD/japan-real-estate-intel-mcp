@@ -15,6 +15,7 @@
  */
 
 import type { PrefectureLoader } from '../data-loaders/types.js';
+import { filterByCity } from '../data/loader.js';
 import type { ArbitrageSignalItem, ArbitrageSignalType } from '../schemas.js';
 import { MlitClient } from '../api-client/mlit.js';
 import { moduleLogger } from '../logger.js';
@@ -86,9 +87,12 @@ export function computeTriangulationForCity(
   loader: PrefectureLoader,
   city: string,
 ): TriangulationResult | null {
-  const rosenkaRows = loader.getRosenka().filter((r) => r.city === city);
-  const landPriceRows = loader.getLandPrices().filter((r) => r.city === city);
-  const txRows = loader.getTransactions().filter((r) => r.city === city && r.price_per_sqm > 0);
+  const rosenkaRows = filterByCity(loader.getRosenka(), city);
+  const landPriceRows = filterByCity(loader.getLandPrices(), city);
+  const txRows = filterByCity(
+    loader.getTransactions().filter((r) => r.price_per_sqm > 0),
+    city,
+  );
 
   if (rosenkaRows.length === 0 || landPriceRows.length === 0) return null;
 
@@ -192,7 +196,7 @@ export function buildMarkdownReport(
     '',
     '## 検出シグナル詳細',
     '',
-    '| 市区町村 | 路線価 (円/㎡) | 公示 (円/㎡) | 取引中央値 (円/㎡) | 路線/公示比 | 取引/公示比 | シグナル |',
+    '| 市区町村 | 推計路線価基準 (円/㎡) | 公示 (円/㎡) | 取引中央値 (円/㎡) | 路線/公示比 | 取引/公示比 | シグナル |',
     '|---------|-------------|-----------|-----------------|----------|----------|--------|',
   ];
 

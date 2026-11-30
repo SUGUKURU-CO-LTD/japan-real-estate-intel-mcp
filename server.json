@@ -3,7 +3,7 @@
   "name": "io.github.sugukurukabe/japan-real-estate-intel-mcp",
   "title": "Japan Real Estate Intel",
   "description": "Japan real estate intelligence across 10 prefectures: area scores, hazard risk, trends, cashflow.",
-  "version": "8.1.2",
+  "version": "8.2.0",
   "websiteUrl": "https://realestate-mcp.jp/dashboard.html",
   "repository": {
     "url": "https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp",
@@ -20,7 +20,7 @@
     {
       "registryType": "npm",
       "identifier": "@sugukuru/japan-real-estate-intel-mcp",
-      "version": "8.1.2",
+      "version": "8.2.0",
       "transport": {
         "type": "stdio"
       },

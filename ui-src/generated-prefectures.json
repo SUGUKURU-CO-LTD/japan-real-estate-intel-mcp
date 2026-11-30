@@ -1959,131 +1959,131 @@
     "commercial": {
       "千葉市中央区": {
         "facilities": 3,
-        "malls": 0,
+        "malls": 3,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 152500
       },
       "千葉市花見川区": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 333000
       },
       "船橋市": {
         "facilities": 3,
-        "malls": 0,
+        "malls": 3,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 345000
       },
       "松戸市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 60000
       },
       "柏市": {
         "facilities": 3,
-        "malls": 0,
+        "malls": 3,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 158000
       },
       "市川市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 25000
       },
       "浦安市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 87000
       },
       "成田市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 88000
       },
       "木更津市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 168000
       },
       "流山市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 82000
       },
       "習志野市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 45000
       }
     },
     "medical": {
       "千葉市中央区": {
         "facilities": 3,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 3,
+        "beds": 1670
       },
       "千葉市花見川区": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 360
       },
       "千葉市美浜区": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 440
       },
       "船橋市": {
         "facilities": 3,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 3,
+        "beds": 1620
       },
       "松戸市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 560
       },
       "柏市": {
         "facilities": 3,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 3,
+        "beds": 960
       },
       "市川市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 620
       },
       "浦安市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 1070
       },
       "成田市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 500
       },
       "木更津市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 620
       },
       "流山市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 180
       },
       "習志野市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 390
       }
     }
   },
@@ -7137,137 +7137,137 @@
     "commercial": {
       "さいたま市大宮区": {
         "facilities": 5,
-        "malls": 0,
+        "malls": 5,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 261000
       },
       "さいたま市浦和区": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 87000
       },
       "さいたま市中央区": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 42000
       },
       "川越市": {
         "facilities": 3,
-        "malls": 0,
+        "malls": 3,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 151000
       },
       "所沢市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 73000
       },
       "越谷市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 300000
       },
       "川口市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 2,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 140000
       },
       "熊谷市": {
         "facilities": 2,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 54000
       },
       "草加市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 28000
       },
       "春日部市": {
         "facilities": 1,
         "malls": 0,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 25000
       },
       "朝霞市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 68000
       },
       "和光市": {
         "facilities": 1,
-        "malls": 0,
+        "malls": 1,
         "cvs": 0,
-        "totalGfa": 0
+        "totalGfa": 18000
       }
     },
     "medical": {
       "さいたま市大宮区": {
         "facilities": 3,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 3,
+        "beds": 1921
       },
       "さいたま市浦和区": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 1100
       },
       "さいたま市中央区": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 337
       },
       "川越市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 1431
       },
       "所沢市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 918
       },
       "越谷市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 700
       },
       "川口市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 890
       },
       "熊谷市": {
         "facilities": 2,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 2,
+        "beds": 784
       },
       "草加市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 348
       },
       "春日部市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 498
       },
       "朝霞市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 280
       },
       "和光市": {
         "facilities": 1,
-        "hospitals": 0,
-        "beds": 0
+        "hospitals": 1,
+        "beds": 350
       }
     }
   },

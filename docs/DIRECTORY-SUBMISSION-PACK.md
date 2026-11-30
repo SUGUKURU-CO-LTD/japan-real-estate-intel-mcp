@@ -1,4 +1,4 @@
-# Directory Submission Kit — Japan Real Estate Intel MCP (v8.1.2)
+# Directory Submission Kit — Japan Real Estate Intel MCP (v8.2.0)
 
 主要 MCP ディレクトリ（Anthropic MCP Registry / Glama / Claude Connectors / OpenAI Apps / Google Antigravity Plugin / Smithery / mcp.so / awesome-mcp-servers）へそのまま提出できるよう、本番確認手順と各ポータル用コピペ値を1ファイルにまとめた統合キットです。
 
@@ -123,7 +123,7 @@ Japan Real Estate Intel provides structured market analysis across 10 major Japa
 Key Capabilities (Free Tier — No Login Required):
 - analyze_area: 5-axis composite scoring, land price trend, disaster risk, vacancy rate, and commute accessibility.
 - assess_property_risk: Flood, landslide, and earthquake risk assessment.
-- discover_opportunities & detect_arbitrage_signals: Municipality investment opportunity ranking and rosenka/koji/transaction price triangulation.
+- discover_opportunities & detect_arbitrage_signals: Municipality investment opportunity ranking and modeled-rosenka (0.80×koji benchmark), official koji land price, and transaction price spread screening.
 - simulate_leveraged_cashflow: 10-year pro-forma NOI, DSCR, after-tax cashflow, IRR, and equity multiple.
 - forecast_market_trend & check_zoning: Land price CAGR + NIPSSR demographic outlook and Japanese zoning compliance audit.
 - open_map_dashboard: On-demand 2D Leaflet dashboard with 6 thematic layers and side-by-side prefecture comparison.

@@ -142,6 +142,7 @@ describe('auditZoningCompliance analysis', () => {
   it('detects height limit violation', async () => {
     const tooTall: AuditZoningComplianceInput = {
       ...compliantInput,
+      city: '名古屋市千種区',
       proposedUse: 'residential',
       proposedHeightM: 100,
       proposedFloors: 25,

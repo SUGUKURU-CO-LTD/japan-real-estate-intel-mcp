@@ -13,8 +13,9 @@ import {
   getPopulationForCity,
   getCorporateForCity,
   getHumanFlowForCity,
+  findByCity,
 } from '../data/loader.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { buildAttribution } from '../data/attribution.js';
 
 const FOCUS_WEIGHTS: Record<
   AnalyzeAreaInput['focus'],
@@ -53,9 +54,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
     city: input.area,
   });
 
-  const vacancyMatch = loader
-    .getVacancy()
-    .find((v) => v.city.includes(input.area) || input.area.includes(v.city));
+  const vacancyMatch = findByCity(loader.getVacancy(), input.area);
   const vacancyRate = vacancyMatch ? Math.round(vacancyMatch.vacancy_rate * 10) / 10 : null;
 
   const insights = [...cross.keyInsights];
@@ -66,7 +65,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
       getCrimeStatsForCity(input.area, prefKey),
       getPopulationForCity(input.area, prefKey),
       cross.riskScore,
-      cross.priceTrend.current * 10000,
+      cross.priceTrend.current,
       input.area,
     );
     insights.push(...fam.insights.slice(0, 2));
@@ -105,7 +104,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
   const summary = [
     `${prefDisplay} ${input.area}${input.neighborhood ? ` (${input.neighborhood})` : ''}`,
     `総合スコア ${composite.compositeScore}/100 (Tier ${composite.tier})`,
-    `地価 ¥${(cross.priceTrend.current * 10000).toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`,
+    `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`,
     `災害リスク ${cross.riskScore}/100`,
     vacancyRate !== null ? `空き家率 ${vacancyRate}%` : '',
     `${commuteHubStation}まで約${commuteMinutes}分`,
@@ -122,7 +121,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
     tier: composite.tier,
     investmentScore: cross.investmentScore,
     riskScore: cross.riskScore,
-    landPricePerSqm: Math.round(cross.priceTrend.current * 10000),
+    landPricePerSqm: Math.round(cross.priceTrend.current),
     priceChangeRate: cross.priceTrend.changeRate,
     vacancyRate,
     commuteHubStation,
@@ -137,6 +136,6 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
     commuteDestinations: commute.destinations,
     ...(neighborhoodSummary ? { neighborhoodSummary } : {}),
     summary,
-    attribution: ATTRIBUTION,
+    attribution: buildAttribution(prefKey),
   };
 }

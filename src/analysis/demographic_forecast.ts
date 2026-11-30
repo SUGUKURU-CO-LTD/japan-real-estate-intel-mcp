@@ -2,6 +2,8 @@ import { moduleLogger } from '../logger.js';
 import type { ForecastDemographicShiftInput, ForecastDemographicShiftOutput, DemographicForecastYear } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
 import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { filterByCity, findByCity } from '../data/loader.js';
+import { buildAttribution } from '../data/attribution.js';
 
 const log = moduleLogger('demographic_forecast');
 
@@ -20,7 +22,7 @@ export async function forecastDemographicShift(input: ForecastDemographicShiftIn
 
   if (loader && loader.getPopulationProjection) {
     const projections = loader.getPopulationProjection();
-    const cityProj = projections.find(p => p.city.includes(input.city));
+    const cityProj = findByCity(projections, input.city);
     if (cityProj) {
       pop2020 = cityProj.pop_2020;
       pop2030 = cityProj.pop_2030;
@@ -29,21 +31,35 @@ export async function forecastDemographicShift(input: ForecastDemographicShiftIn
     }
   }
 
-  // Retrieve base aging rate and family ratio from neighborhoods/population statistics
+  // Retrieve city-level aging rate first; use normalized neighborhood values only when requested
   let baseAgingRate = 28.5; // %
   let baseFamilyRatio = 45.0; // %
   const baseFlow = 100; // Pedestrian flow index base
 
+  if (loader && loader.getPopulation) {
+    const cityPop = findByCity(loader.getPopulation(), input.city);
+    if (cityPop && cityPop.aging_rate > 0) {
+      baseAgingRate = cityPop.aging_rate;
+    }
+  }
+
   if (loader && loader.getNeighborhoods) {
-    const nbh = loader.getNeighborhoods();
-    const cityNbh = nbh.filter(n => n.city.includes(input.city));
-    if (cityNbh.length > 0) {
-      const targetNbh = input.neighborhood
-        ? cityNbh.find(n => n.neighborhood.includes(input.neighborhood!) || n.district.includes(input.neighborhood!)) ?? cityNbh[0]
-        : cityNbh[0];
-      baseAgingRate = targetNbh.elderly_ratio || baseAgingRate;
-      // child_ratio is used as proxy for family ratio
-      baseFamilyRatio = targetNbh.child_ratio ? targetNbh.child_ratio * 3 : baseFamilyRatio;
+    const cityNbh = filterByCity(loader.getNeighborhoods(), input.city);
+    if (cityNbh.length > 0 && input.neighborhood) {
+      const targetNbh = cityNbh.find(
+        (n) =>
+          n.neighborhood.includes(input.neighborhood!) ||
+          n.district.includes(input.neighborhood!),
+      );
+      if (targetNbh) {
+        if (targetNbh.elderly_ratio > 0) baseAgingRate = targetNbh.elderly_ratio;
+        if (targetNbh.child_ratio > 0) baseFamilyRatio = targetNbh.child_ratio * 3;
+      }
+    } else if (cityNbh.length > 0) {
+      const firstPositiveChild = cityNbh.find((n) => n.child_ratio > 0);
+      if (firstPositiveChild) {
+        baseFamilyRatio = firstPositiveChild.child_ratio * 3;
+      }
     }
   }
 
@@ -123,6 +139,8 @@ export async function forecastDemographicShift(input: ForecastDemographicShiftIn
     forecastSummaryJa += ' 若年層およびファミリー世帯の流入が顕著であり、長期不動産投資や商業地開発に極めて適しています。';
   } else if (growthCategory === 'rapid_decline') {
     forecastSummaryJa += ' 高齢化率が急速に上昇し、空き家増加や商業活動の減退リスクが非常に高いエリアです。投資の縮小または撤退を推奨します。';
+  } else if (growthCategory === 'moderate_decline') {
+    forecastSummaryJa += ' 緩やかな人口減少と高齢化が見込まれるため、駅徒歩圏・生活利便性の高い立地への選別投資や高齢者対応の物件戦略が有効です。';
   } else {
     forecastSummaryJa += ' 人流・人口動態は概ね堅調であり、安定的な賃貸インカム投資に向いています。';
   }
@@ -167,6 +185,6 @@ ${timeline.map(t => `| **${t.year}年** | ${t.estimatedPopulation.toLocaleString
     tenYearPedestrianFlowChangeRate,
     forecastSummaryJa,
     markdownReport,
-    attribution: 'Pro Demographic & Human Flow Predictive Forecaster',
+    attribution: buildAttribution(prefKey),
   };
 }

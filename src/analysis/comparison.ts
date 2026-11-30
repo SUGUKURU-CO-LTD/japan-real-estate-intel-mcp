@@ -6,8 +6,10 @@ import type {
 import { getLoader } from '../data-loaders/index.js';
 import { resolvePrefecture } from '../prefecture/resolver.js';
 import { computeRisk } from './risk_score.js';
+import { summarizeLandPrices } from './price_trend.js';
 import { geocode } from '../data/geocode.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { buildAttribution } from '../data/attribution.js';
+import { filterByCity } from '../data/loader.js';
 
 const DEFAULT_AREAS: Record<string, string> = {
   aichi: '名古屋市中区',
@@ -48,16 +50,10 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   const displayName = loader.displayName;
 
   // land price
-  const landPrices = loader
-    .getLandPrices()
-    .filter((r) => r.city.includes(area) || area.includes(r.city));
-  let price: number | null = null;
-  let priceChangeRate: number | null = null;
-  if (landPrices.length > 0) {
-    price = Math.round(landPrices.reduce((s, r) => s + r.price_per_sqm, 0) / landPrices.length);
-    priceChangeRate =
-      Math.round((landPrices.reduce((s, r) => s + r.change_rate, 0) / landPrices.length) * 10) / 10;
-  }
+  const landPrices = filterByCity(loader.getLandPrices(), area);
+  const lpSummary = summarizeLandPrices(landPrices);
+  const price: number | null = landPrices.length > 0 ? lpSummary.medianPricePerSqm : null;
+  const priceChangeRate: number | null = landPrices.length > 0 ? lpSummary.avgChangeRate : null;
 
   // risk
   let riskScore: number | null = null;
@@ -352,7 +348,7 @@ export function buildComparisonOutput(
         ? [`## データ対応状況`, ``, ...allNotes.map((n) => `- ${n}`), ``]
         : []),
       `---`,
-      `${ATTRIBUTION}`,
+      `${buildAttribution()}`,
     ].join('\n');
   }
 

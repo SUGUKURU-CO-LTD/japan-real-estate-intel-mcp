@@ -266,7 +266,7 @@ export function comparePrefecturesToXlsxBase64(result: ComparePrefecturesOutput)
       rows: result.scores.map((s) => [
         s.prefecture,
         s.area,
-        s.metrics.price ?? '-',
+        s.metrics.price != null ? Math.round((s.metrics.price / 10000) * 10) / 10 : '-',
         s.metrics.priceChangeRate ?? '-',
         s.metrics.riskScore ?? '-',
         s.metrics.humanFlowScore ?? '-',

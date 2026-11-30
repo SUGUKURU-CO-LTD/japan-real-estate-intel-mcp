@@ -1,9 +1,10 @@
 import type { CrossAnalyzeOutput, ChartsData } from '../schemas.js';
 import type { PopulationRecord } from '../data-loaders/types.js';
-import { ATTRIBUTION } from '../data/attribution.js';
+import { buildAttribution } from '../data/attribution.js';
 
 interface ReportParams {
   area: string;
+  prefecture?: string;
   purpose: 'investment' | 'development' | 'rental' | 'management';
   analysis: CrossAnalyzeOutput;
   population?: PopulationRecord;
@@ -22,7 +23,7 @@ export function generateMarkdownReport(params: ReportParams): {
   chartsData: ChartsData;
   riskHighlights: string[];
 } {
-  const { area, purpose, analysis, population, includeCharts } = params;
+  const { area, prefecture, purpose, analysis, population, includeCharts } = params;
   const purposeLabel = PURPOSE_LABELS[purpose] ?? purpose;
   const now = new Date().toISOString().split('T')[0];
 
@@ -51,7 +52,7 @@ export function generateMarkdownReport(params: ReportParams): {
 
   md += `## 価格動向\n\n`;
   md += `| 指標 | 値 |\n|------|----|\n`;
-  md += `| 現在平均価格 | ${analysis.priceTrend.current.toLocaleString()} 万円/㎡ |\n`;
+  md += `| 現在基準価格 | ¥${analysis.priceTrend.current.toLocaleString()} /㎡（約${Math.round(analysis.priceTrend.current / 10000).toLocaleString()}万円/㎡） |\n`;
   md += `| 変化率 | ${analysis.priceTrend.changeRate > 0 ? '+' : ''}${analysis.priceTrend.changeRate}% |\n`;
   md += `| 見通し | ${analysis.priceTrend.forecast} |\n\n`;
 
@@ -104,7 +105,7 @@ export function generateMarkdownReport(params: ReportParams): {
   }
 
   md += `---\n\n`;
-  md += `*${ATTRIBUTION}*\n`;
+  md += `*${buildAttribution(prefecture)}*\n`;
 
   return {
     markdownReport: md,
