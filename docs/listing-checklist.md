@@ -24,9 +24,8 @@
 ## 3. OpenAI Apps Directory
 
 - [x] Organization verified (`SUGUKURU CO LTD`) & Domain verified (`realestate-mcp.jp`) — [openai-apps-submission.md](openai-apps-submission.md)
-- [x] Draft 作成 & `Video walkthrough URL` 保存 + `MCPs` `Rescan` 完了（`https://platform.openai.com/plugins/manage/plugin_asdk_app_6b0d5484036c8191bbbeecda25fefa25` — 全16ツール認識 / Blocking findings 0件 / `Submit for review` ボタン有効化済み。動画URL: `https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/releases/download/v8.2.0/demo-preview.webm`）
-- [ ] （推奨）`Download draft ZIP` をベースに `8.2.0` ZIP へ更新し、Description の `"Remove pricing, subscription offers..."` 指摘（`Free`/`Pro` 表現）を解消して **`Upload new version`** → **`Submit for review`** を押下
-- [x] Screenshots in `docs/screenshots/`
+- [x] `v8.2.0` プラグイン ZIP 反映・`Video walkthrough URL` 保存・`MCPs` `Rescan`（16ツール / 0ブロッカー）・`Metadata checks` 警告 0 件を確認し、**審査へ提出済み（2026-12-01, `8.2.0 · In review`）** — `https://platform.openai.com/plugins/manage/plugin_asdk_app_6b0d5484036c8191bbbeecda25fefa25`
+- [x] Screenshots in `docs/screenshots/` & Demo Video (`https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/releases/download/v8.2.0/demo-preview.webm`)
 
 ## 4. awesome-mcp-servers
 
