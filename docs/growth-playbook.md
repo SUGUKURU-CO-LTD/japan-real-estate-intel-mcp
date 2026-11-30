@@ -1,9 +1,11 @@
 # Growth Playbook — 有名化・採用拡大（90日）
 
-実行チェックリストとコピペ文面のハブ。計画の詳細は Cursor 計画「知名度・採用拡大計画」を参照。
+実行チェックリストとコピペ文面のハブ。詳細は [competitive-positioning.md](./competitive-positioning.md) の **Primary / Secondary Target 定義** を基準に訴求を統一する。
 
+**Primary Target:** 収益不動産の投資家・仕入担当・投資系売買仲介  
+**Secondary Target:** 店舗開発（立地・用途地域チェック）・不動産AI開発者  
 **Registry 名:** `io.github.sugukurukabe/japan-real-estate-intel-mcp`  
-**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.1.0`  
+**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.2.0`（現在 npm 上は `6.16.0`、Registry 上は `6.15.1` — トークン設定後に `8.2.0` へ同期）  
 **統合提出キット:** [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md)  
 **検索確認:** https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel  
 **デモ（Freeのみ）:** [free-demo-prompts.md](./free-demo-prompts.md)
@@ -14,11 +16,11 @@
 
 | # | タスク | ドキュメント / コマンド | 完了 |
 |---|--------|-------------------------|------|
-| 1 | **Glama** 申請（awesome PR 必須） | [Glama 手順](./external-listing-copy.md#glama-手順) · `Dockerfile.glama` | [ ] |
-| 2 | Smithery 申請 | [Smithery 手順](./external-listing-copy.md#smithery-手順) → `.\scripts\open-external-listings.ps1` | [ ] |
-| 3 | mcp.so 申請 | [mcp.so 手順](./external-listing-copy.md#mcpso-手順) | [ ] |
-| 4 | README / checklist 整合 | [listing-checklist.md](./listing-checklist.md) | [x] |
-| 5 | awesome-mcp PR フォロー | https://github.com/punkpeye/awesome-mcp-servers/pull/6630 | [ ] |
+| 1 | **Glama** 申請 & Claim & `v8.2.0` ビルド合格 | [Glama 公開ページ](https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp) · `Dockerfile.glama` | [x] |
+| 2 | Smithery 状況確認 | `2026-10-31` にセルフサービス公開終了・Arcade.dev 移行済み（登録不要） | [x] |
+| 3 | mcp.so 確認 | [mcp.so 手順](./external-listing-copy.md#mcpso-手順)（Chrome 入力済み / `\$39` 有料または `chatmcp/mcp-directory` PR 待ち） | [ ] |
+| 4 | README / checklist / ターゲット整合 | [listing-checklist.md](./listing-checklist.md) · [competitive-positioning.md](./competitive-positioning.md) | [x] |
+| 5 | awesome-mcp PR 再提出 | Glama バッジ付きで新規 PR 作成（旧 `#6630` は Close 済み） | [ ] |
 
 ---
 
@@ -26,11 +28,11 @@
 
 | # | タスク | ドキュメント |
 |---|--------|--------------|
-| 6 | 3分デモ動画 | [demo-video-script.md](./demo-video-script.md) · `pnpm run demo:record` |
-| 7 | 技術記事（日） | [blog/registry-publish-story-ja.md](./blog/registry-publish-story-ja.md) |
-| 8 | 技術記事（英） / Show HN | [blog/registry-publish-story-en.md](./blog/registry-publish-story-en.md) |
+| 6 | 録画デモ動画（5.4 MB / GitHub Release `v8.2.0` 公開済み） | [demo-video-script.md](./demo-video-script.md) · `pnpm run demo:record` |
+| 7 | 投資家・仕入仲介向けユースケース記事（日） | [blog/registry-publish-story-ja.md](./blog/registry-publish-story-ja.md) |
+| 8 | 開発者・海外投資家向け記事（英） / Show HN | [blog/registry-publish-story-en.md](./blog/registry-publish-story-en.md) |
 | 9 | GitHub Profile README | [github-profile-readme.md](./github-profile-readme.md) |
-| 10 | v8.1.0 リリースノート | [releases/v8.1.0.md](./releases/v8.1.0.md) |
+| 10 | v8.2.0 リリースノート | [releases/v8.2.0.md](./releases/v8.2.0.md) |
 
 ---
 
@@ -38,11 +40,11 @@
 
 | # | タスク | ドキュメント | 状態 |
 |---|--------|--------------|------|
-| 11 | Claude Connectors Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#3-claude-connectors-directoryanthropic) | [ ] |
-| 12 | OpenAI Apps Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#4-openai-apps-directory--chatgpt-apps) | [ ] |
-| 13 | Pro 社内デモ | [pro-demo-setup.md](./pro-demo-setup.md) | [x] 手順 |
+| 11 | Claude Connectors Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#3-claude-connectors-directoryanthropic) | [x] 提出済み (`v8.2.0`) |
+| 12 | OpenAI Apps Directory | [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md#4-openai-apps-directory--chatgpt-apps) | [x] 審査中 (`8.2.0 · In review`) |
+| 13 | Pro 社内デモ（投資仲介・仕入営業向け） | [pro-demo-setup.md](./pro-demo-setup.md) | [x] 手順 |
 | 14 | Free 月間上限 | `src/tier-usage.ts` | [x] 実装 |
-| 15 | 共演アウトリーチ | [partner-outreach-template.md](./partner-outreach-template.md) | [ ] |
+| 15 | 共演アウトリーチ（不動産テック・MLIT系OSS） | [partner-outreach-template.md](./partner-outreach-template.md) | [ ] |
 
 ---
 

@@ -1321,7 +1321,7 @@ function showQuickStartExamples(): void {
     <button type="button" class="report-close" id="close-quickstart" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)">✕</button>
     <h2 style="margin-bottom:4px;font-size:18px">クイックスタート</h2>
     <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px">
-      クリックしてすぐに試せる代表的な対象エリアです。
+      不動産投資・仕入・出店判断ですぐに試せる代表的な検証エリアです。
     </p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:60vh;overflow-y:auto;padding-right:4px">
       ${cards}

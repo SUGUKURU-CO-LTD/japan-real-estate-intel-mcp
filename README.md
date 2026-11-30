@@ -16,6 +16,12 @@
 
 **Registry:** `io.github.sugukurukabe/japan-real-estate-intel-mcp` (`server.json` follows the `2025-12-11` registry schema; tool list lives in `_meta["io.modelcontextprotocol.registry/publisher-provided"].tools`).
 
+## Who This Is For (Target Audience)
+
+- **Primary Target — Income-Property Investors, Acquisitions Teams & Investment Brokers（収益不動産投資家・仕入・投資売買仲介）:** Run 60-second pre-acquisition screening across 10 major Japanese prefectures — combining official land prices, disaster hazard risk, zoning rules, 10-year leveraged cashflow (`DSCR`/`IRR`), and client-ready PDF/Excel outputs in one thread.
+- **Secondary Targets — Store Development & Real Estate AI Builders（店舗開発・不動産AI開発者）:** Evaluate retail/clinic catchment traffic (`evaluate_store_location`, `check_zoning`), or connect an authless Streamable HTTP MCP server (`https://realestate-mcp.jp/mcp`) with built-in `@modelcontextprotocol/ext-apps` inline UI cards.
+- **Not Designed For（対象外）:** Live consumer rental/for-sale property portal listings (individual unit vacancies/brochures), prefectures outside the 10 supported regions, or legally binding appraisals/tax filings.
+
 ## Try in 60 seconds (Free tier — no login required)
 
 Copy into Claude, Cursor, or ChatGPT after installing:

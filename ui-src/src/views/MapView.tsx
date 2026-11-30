@@ -30,7 +30,7 @@ export function MapView({
     <div id="app">
       <header id="header">
         <h1>日本不動産インテリジェンス</h1>
-        <span className="subtitle">10都府県・地価・ハザード・人口インテリジェンス</span>
+        <span className="subtitle">不動産投資・仕入・出店のための10都府県インテリジェンス</span>
         <div
           className="header-right-actions"
           style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}
