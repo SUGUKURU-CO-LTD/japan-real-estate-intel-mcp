@@ -189,4 +189,48 @@ describe('Data integrity regressions & 10-prefecture consistency (v8.2.0)', () =
       expect(zoning.primaryZoneType.length).toBeGreaterThan(0);
     }
   });
+
+  it('prevents umbrella aliases, sparse-year spikes, mixed floor-area false discounts, and ¥0/㎡ summary labels', async () => {
+    const aichiArb = await detectArbitrageSignals({
+      prefecture: '愛知県',
+      limit: 50,
+      includeLive: false,
+      output_mode: 'detailed',
+    });
+    expect(aichiArb.items.some((i) => i.city === '名古屋市')).toBe(false);
+
+    const nakamura = aichiArb.items.find((i) => i.city === '名古屋市中村区');
+    expect(nakamura).toBeDefined();
+    expect(nakamura!.transactionKojiRatio).toBeLessThan(2.75);
+
+    const naka = aichiArb.items.find((i) => i.city === '名古屋市中区');
+    if (naka && naka.assessmentGap >= 0) {
+      expect(naka.interpretation).not.toContain('路線価を下回る');
+    }
+
+    for (const pref of ['東京都', '大阪府']) {
+      const res = await detectArbitrageSignals({
+        prefecture: pref,
+        limit: 50,
+        includeLive: false,
+        output_mode: 'detailed',
+      });
+      for (const item of res.items) {
+        if (item.transactionKojiRatio < 0.45) {
+          expect(item.signal).not.toBe('discount');
+        }
+      }
+    }
+
+    const saitamaWest = await analyzeArea({
+      prefecture: '埼玉県',
+      area: 'さいたま市西区',
+      propertyType: 'mixed',
+      focus: 'balanced',
+      timeRange: '3y',
+      output_mode: 'compact',
+    });
+    expect(saitamaWest.summary).toContain('地価 データ未収録');
+    expect(saitamaWest.summary).not.toContain('地価 ¥0/㎡');
+  });
 });

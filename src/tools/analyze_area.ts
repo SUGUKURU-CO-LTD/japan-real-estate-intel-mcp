@@ -104,7 +104,9 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
   const summary = [
     `${prefDisplay} ${input.area}${input.neighborhood ? ` (${input.neighborhood})` : ''}`,
     `総合スコア ${composite.compositeScore}/100 (Tier ${composite.tier})`,
-    `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`,
+    cross.priceTrend.current > 0
+      ? `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`
+      : '地価 データ未収録',
     `災害リスク ${cross.riskScore}/100`,
     vacancyRate !== null ? `空き家率 ${vacancyRate}%` : '',
     `${commuteHubStation}まで約${commuteMinutes}分`,

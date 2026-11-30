@@ -15,7 +15,8 @@ export async function detectArbitrageSignals(
   const prefKey = resolvePrefecture(input.prefecture);
   const loader = getLoader(prefKey);
   const prefName = getPrefectureDisplayName(prefKey);
-  const cities = loader.getCities();
+  const landCities = [...new Set(loader.getLandPrices().map((r) => r.city))];
+  const cities = landCities.length > 0 ? landCities : loader.getCities();
 
   const items: ArbitrageSignalItem[] = [];
   let latestDataYear = new Date().getFullYear() - 1;

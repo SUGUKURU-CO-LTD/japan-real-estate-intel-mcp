@@ -100,21 +100,25 @@ export function WidgetOverlay({
       : `rei-widget-overlay${collapsed ? ' collapsed' : ''}`;
 
   return (
-    <div className={rootClass}>
+    <div className={rootClass} role="region" aria-label={effectiveConfig.title}>
       <div className="rei-widget-overlay-controls">
         {!isError && (
           <>
             <button
+              type="button"
               onClick={() => handleExport('csv')}
               disabled={exportStatus === 'busy'}
               title="CSVでダウンロード"
+              aria-label="CSVでダウンロード"
             >
               {exportStatus === 'error' ? '⚠️' : '⬇️ CSV'}
             </button>
             <button
+              type="button"
               onClick={() => handleExport('png')}
               disabled={exportStatus === 'busy'}
               title="画像(PNG)でダウンロード"
+              aria-label="画像(PNG)でダウンロード"
             >
               🖼️ PNG
             </button>
@@ -122,8 +126,10 @@ export function WidgetOverlay({
         )}
         {canFullscreen && (
           <button
+            type="button"
             onClick={handleToggleFullscreen}
             title={currentDisplayMode === 'fullscreen' ? 'インラインに戻す' : '全画面表示'}
+            aria-label={currentDisplayMode === 'fullscreen' ? 'インラインに戻す' : '全画面表示'}
           >
             {currentDisplayMode === 'fullscreen' ? '🗗 縮小' : '⛶ 全画面'}
           </button>
@@ -131,12 +137,15 @@ export function WidgetOverlay({
         {variant === 'overlay' && (
           <>
             <button
+              type="button"
               onClick={() => setCollapsed((c) => !c)}
               title={collapsed ? '展開' : '折りたたむ'}
+              aria-label={collapsed ? 'ウィジェットを展開' : 'ウィジェットを折りたたむ'}
+              aria-expanded={!collapsed}
             >
               {collapsed ? '▲' : '▼'}
             </button>
-            <button onClick={onDismiss} title="閉じる">
+            <button type="button" onClick={onDismiss} title="閉じる" aria-label="閉じる">
               ✕
             </button>
           </>
@@ -152,12 +161,12 @@ export function WidgetOverlay({
       {variant === 'inline' && !isError && (onOpenMap || canMessage) && (
         <div className="rei-widget-actions">
           {onOpenMap && (
-            <button className="rei-widget-action-btn primary" onClick={onOpenMap}>
+            <button type="button" className="rei-widget-action-btn primary" onClick={onOpenMap}>
               🗺️ 地図で開く
             </button>
           )}
           {canMessage && (
-            <button className="rei-widget-action-btn" onClick={handleFollowUp}>
+            <button type="button" className="rei-widget-action-btn" onClick={handleFollowUp}>
               💬 この結果を深掘り
             </button>
           )}

@@ -28,9 +28,10 @@ export const BENCHMARK = {
 };
 
 const SIGNAL_THRESHOLDS = {
-  discountMaxTxKojiRatio: 0.95, // 取引/公示 < 0.95 (路線価を下回る目安)
+  discountMaxTxKojiRatio: 0.95, // 取引/公示 < 0.95 (割安圏の目安)
   inheritanceEdgeMaxRosenkaKoji: 0.75,
   overheatMinTxKojiRatio: 1.3,
+  highFarBuildingTxMinRatio: 0.45, // 建物延床単価混在時の下限ガード
 };
 
 function median(arr: number[]): number {
@@ -40,7 +41,15 @@ function median(arr: number[]): number {
   return sorted.length % 2 === 0 ? Math.round((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!;
 }
 
-function classifySignal(rosenkaKojiRatio: number, txKojiRatio: number): ArbitrageSignalType {
+function classifySignal(
+  rosenkaKojiRatio: number,
+  txKojiRatio: number,
+): ArbitrageSignalType {
+  if (txKojiRatio < SIGNAL_THRESHOLDS.highFarBuildingTxMinRatio) {
+    return rosenkaKojiRatio < SIGNAL_THRESHOLDS.inheritanceEdgeMaxRosenkaKoji
+      ? 'inheritance_edge'
+      : 'fair';
+  }
   if (txKojiRatio < SIGNAL_THRESHOLDS.discountMaxTxKojiRatio) return 'discount';
   if (rosenkaKojiRatio < SIGNAL_THRESHOLDS.inheritanceEdgeMaxRosenkaKoji) return 'inheritance_edge';
   if (txKojiRatio > SIGNAL_THRESHOLDS.overheatMinTxKojiRatio) return 'overheated';
@@ -53,14 +62,25 @@ function buildInterpretation(
   rosenkaKojiRatio: number,
   txKojiRatio: number,
   assessmentGap: number,
+  koji: number,
+  txMedian: number,
+  hasBuildingTx = false,
 ): string {
   const gapStr =
     assessmentGap >= 0
       ? `+${Math.round(assessmentGap / 1000)}千円/㎡`
       : `${Math.round(assessmentGap / 1000)}千円/㎡`;
+  if (signal === 'fair' && txKojiRatio < SIGNAL_THRESHOLDS.highFarBuildingTxMinRatio) {
+    return hasBuildingTx
+      ? `【参考比較（建物延床単価含む）】${city}: 取引中央値（¥${txMedian.toLocaleString()}/㎡）は区分マンション・オフィス等の延床面積単価を含み、高容積率商業地の土地公示地価（¥${koji.toLocaleString()}/㎡）と単純比較できないため中立判定としています。`
+      : `【参考比較（地点・用途構成差）】${city}: 取引中央値（¥${txMedian.toLocaleString()}/㎡）と主要商業公示点中心の公示地価（¥${koji.toLocaleString()}/㎡）の対象地点・用途構成が大きく異なるため、割安シグナルとはみなさず中立判定としています。`;
+  }
   switch (signal) {
     case 'discount':
-      return `【割安シグナル】${city}: 取引実勢が路線価を下回る（路線/公示比 ${(rosenkaKojiRatio * 100).toFixed(0)}%、取引/公示比 ${(txKojiRatio * 100).toFixed(0)}%）。売り急ぎや需要低下が背景に可能性。差額 ${gapStr}。`;
+      if (assessmentGap < 0) {
+        return `【割安シグナル】${city}: 取引実勢が推計路線価を下回る（路線/公示比 ${(rosenkaKojiRatio * 100).toFixed(0)}%、取引/公示比 ${(txKojiRatio * 100).toFixed(0)}%）。売り急ぎや需要低下が背景の可能性。推計路線価比 ${gapStr}。`;
+      }
+      return `【割安シグナル】${city}: 取引実勢が公示地価を5%以上下回る割安圏（路線/公示比 ${(rosenkaKojiRatio * 100).toFixed(0)}%、取引/公示比 ${(txKojiRatio * 100).toFixed(0)}%、推計路線価比 ${gapStr}）。個別地点や用途差に留意しつつ検討余地あり。`;
     case 'inheritance_edge':
       return `【相続有利】${city}: 路線価/公示比が${(rosenkaKojiRatio * 100).toFixed(0)}%と全国標準（80%）より低く、相続税評価額が特に抑えられるエリア。資産承継・相続計画で有利。`;
     case 'overheated':
@@ -109,10 +129,18 @@ export function computeTriangulationForCity(
   );
 
   const latestTxYear = txRows.length > 0 ? Math.max(...txRows.map((r) => r.year)) : 0;
+  const latestYearTx = txRows.filter((r) => r.year === latestTxYear);
+  const windowedTx =
+    txRows.length === 0
+      ? []
+      : latestYearTx.length < 3 && txRows.length >= 3
+        ? txRows.filter((r) => r.year >= latestTxYear - 2)
+        : latestYearTx;
+  const landTx = windowedTx.filter((r) => r.property_type === 'land');
+  const selectedTx = landTx.length > 0 ? landTx : windowedTx;
+  const hasBuildingTx = selectedTx.some((r) => r.property_type !== 'land');
   const txMedian =
-    txRows.length > 0
-      ? median(txRows.filter((r) => r.year === latestTxYear).map((r) => r.price_per_sqm))
-      : koji; // fallback to koji when no tx data
+    selectedTx.length > 0 ? median(selectedTx.map((r) => r.price_per_sqm)) : koji; // fallback to koji when no tx data
 
   if (rosenka === 0 || koji === 0) return null;
 
@@ -126,6 +154,9 @@ export function computeTriangulationForCity(
     rosenkaKojiRatio,
     transactionKojiRatio,
     assessmentGap,
+    koji,
+    txMedian,
+    hasBuildingTx,
   );
 
   return {
