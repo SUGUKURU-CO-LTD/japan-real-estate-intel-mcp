@@ -4,7 +4,7 @@ import type {
   PrefectureScore,
 } from '../schemas.js';
 import { getLoader } from '../data-loaders/index.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture } from '../prefecture/resolver.js';
 import { computeRisk } from './risk_score.js';
 import { summarizeLandPrices } from './price_trend.js';
 import { geocode } from '../data/geocode.js';
@@ -367,7 +367,7 @@ export function buildComparisonOutput(
 export function analyzePrefecturesForComparison(
   input: ComparePrefecturesInput,
 ): ComparePrefecturesOutput {
-  const dedup = Array.from(new Set(input.prefectures.map(resolvePrefecture)));
+  const dedup = Array.from(new Set(input.prefectures.map((p) => assertSupportedPrefecture(p))));
   const area = input.area ?? '';
 
   const allNotes: string[] = [];

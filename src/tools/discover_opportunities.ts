@@ -9,7 +9,7 @@ import type { OpportunityDataProvider } from '../analysis/opportunity_provider.j
 import { LocalCsvProvider } from '../analysis/opportunity_provider.js';
 import { tryFetchMlitFreshness } from '../analysis/external_freshness.js';
 import type { FreshSignalMap } from '../analysis/external_freshness.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 import { generateNarrativeBatch, isGeminiAvailable } from '../analysis/gemini_narrative.js';
 import {
@@ -42,7 +42,7 @@ export async function discoverOpportunitiesTool(
   deps?: DiscoverOpportunitiesDeps,
 ): Promise<DiscoverOpportunitiesOutput> {
   const provider = deps?.provider ?? new LocalCsvProvider();
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefDisplay = getPrefectureDisplayName(prefKey);
 
   const cities = provider.getCities(prefKey);

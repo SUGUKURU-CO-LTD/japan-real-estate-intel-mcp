@@ -1,11 +1,11 @@
 import type { AssessRiskInput, AssessRiskOutput } from '../schemas.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { computeRisk } from '../analysis/risk_score.js';
 import { geocode } from '../data/geocode.js';
 
 export function assessPropertyRisk(input: AssessRiskInput): AssessRiskOutput {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const loader = getLoader(prefKey);
   let lat: number;
   let lng: number;

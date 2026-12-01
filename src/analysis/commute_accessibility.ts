@@ -1,7 +1,7 @@
 import { moduleLogger } from '../logger.js';
 import type { AnalyzeCommuteAccessibilityInput, AnalyzeCommuteAccessibilityOutput, CommuteDestination } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 
 const log = moduleLogger('commute_accessibility');
 
@@ -83,7 +83,7 @@ export async function analyzeCommuteAccessibility(
   input: AnalyzeCommuteAccessibilityInput,
   fetchImpl: typeof fetch = fetch,
 ): Promise<AnalyzeCommuteAccessibilityOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefName = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
 

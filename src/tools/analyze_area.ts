@@ -1,5 +1,5 @@
 import type { AnalyzeAreaInput, AnalyzeAreaOutput } from '../schemas.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { computeCompositeValueScore } from '../analysis/composite_value.js';
@@ -28,7 +28,7 @@ const FOCUS_WEIGHTS: Record<
 };
 
 export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefDisplay = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
 

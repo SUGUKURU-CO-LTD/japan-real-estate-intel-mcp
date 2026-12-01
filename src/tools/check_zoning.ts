@@ -1,11 +1,11 @@
 import type { CheckZoningInput, CheckZoningOutput } from '../schemas.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { auditZoningCompliance } from '../analysis/zoning_compliance.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 
 export async function checkZoning(input: CheckZoningInput): Promise<CheckZoningOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefDisplay = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
 

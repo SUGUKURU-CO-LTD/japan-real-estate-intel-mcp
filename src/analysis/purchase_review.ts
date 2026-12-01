@@ -5,7 +5,7 @@ import type {
   PurchaseDecision,
 } from '../schemas.js';
 import { ATTRIBUTION } from '../data/attribution.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 
 interface KeyNumbers {
@@ -422,7 +422,7 @@ ${ATTRIBUTION}
 export async function reviewPurchaseRecommendation(
   input: PurchaseReviewInput,
 ): Promise<PurchaseReviewOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const loader = getLoader(prefKey);
 
   // Auto-populate missing market benchmarks from bundled prefecture data
@@ -594,7 +594,7 @@ export async function reviewPurchaseRecommendation(
     recommendedClauses,
   );
 
-  const prefecture = resolvePrefecture(input.prefecture) || input.prefecture;
+  const prefecture = prefKey || input.prefecture;
   const publicBase = (process.env.MCP_PUBLIC_URL ?? 'https://realestate-mcp.jp').replace(/\/$/, '');
   const dashboardUri = `${publicBase}/dashboard?prefecture=${encodeURIComponent(
     prefecture,

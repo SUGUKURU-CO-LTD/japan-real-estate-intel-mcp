@@ -1,6 +1,6 @@
 import type { ArbitrageScanInput, ArbitrageScanOutput, ArbitrageSignalItem } from '../schemas.js';
 import { getLoader } from '../data-loaders/index.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { buildAttribution } from '../data/attribution.js';
 import {
   computeTriangulationForCity,
@@ -12,7 +12,7 @@ import {
 export async function detectArbitrageSignals(
   input: ArbitrageScanInput,
 ): Promise<ArbitrageScanOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const loader = getLoader(prefKey);
   const prefName = getPrefectureDisplayName(prefKey);
   const landCities = [...new Set(loader.getLandPrices().map((r) => r.city))];

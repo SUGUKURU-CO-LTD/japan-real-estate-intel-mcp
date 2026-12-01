@@ -1,5 +1,5 @@
 import { MacroSnapshotInput, MacroSnapshotOutput } from '../schemas.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { buildMacroSnapshotCore } from '../analysis/macro_snapshot.js';
 import { EstatClient } from '../api-client/estat.js';
@@ -13,7 +13,7 @@ export async function getRealEstateMacroSnapshotTool(rawArgs: Record<string, unk
   structuredContent: Record<string, unknown>;
 }> {
   const input = MacroSnapshotInput.parse(rawArgs);
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefDisplay = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
   const core = buildMacroSnapshotCore(loader, input.area);

@@ -1,5 +1,5 @@
 import type { ForecastMarketTrendInput, ForecastMarketTrendOutput } from '../schemas.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
 import { getLoader } from '../data-loaders/index.js';
 import { forecastDemographicShift } from '../analysis/demographic_forecast.js';
 import { summarizeLandPrices } from '../analysis/price_trend.js';
@@ -9,7 +9,7 @@ import { filterByCity, findByCity } from '../data/loader.js';
 export async function forecastMarketTrend(
   input: ForecastMarketTrendInput,
 ): Promise<ForecastMarketTrendOutput> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const prefDisplay = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
 

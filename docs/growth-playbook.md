@@ -18,7 +18,7 @@
 |---|--------|-------------------------|------|
 | 1 | **Glama** 申請 & Claim & `v8.2.0` ビルド合格 | [Glama 公開ページ](https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp) · `Dockerfile.glama` | [x] |
 | 2 | Smithery 状況確認 | `2026-10-31` にセルフサービス公開終了・Arcade.dev 移行済み（登録不要） | [x] |
-| 3 | mcp.so 確認 | [mcp.so 手順](./external-listing-copy.md#mcpso-手順)（Chrome 入力済み / `\$39` 有料または `chatmcp/mcp-directory` PR 待ち） | [ ] |
+| 3 | mcp.so 確認 | [mcp.so 手順](./external-listing-copy.md#mcpso-手順)（Chrome 入力済み / `$39` 有料または `chatmcp/mcp-directory` PR 待ち） | [ ] |
 | 4 | README / checklist / ターゲット整合 | [listing-checklist.md](./listing-checklist.md) · [competitive-positioning.md](./competitive-positioning.md) | [x] |
 | 5 | awesome-mcp PR 再提出 | Glama バッジ付きで新規 PR 作成（旧 `#6630` は Close 済み） | [ ] |
 

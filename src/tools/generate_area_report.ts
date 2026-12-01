@@ -1,5 +1,5 @@
 import type { GenerateReportInput, GenerateReportOutput } from '../schemas.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture } from '../prefecture/resolver.js';
 import { getPopulationForCity } from '../data/loader.js';
 import { getLoader } from '../data-loaders/index.js';
 import { crossAnalyze } from '../analysis/cross_analyze.js';
@@ -115,7 +115,7 @@ export async function generateAreaReport(
   input: GenerateReportInput,
   onProgress?: ProgressFn,
 ): Promise<GenerateReportOutput & { pdfBase64?: string }> {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const loader = getLoader(prefKey);
   const notify = onProgress ?? (() => {});
 

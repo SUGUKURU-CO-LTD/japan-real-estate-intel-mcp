@@ -1,3 +1,5 @@
+import { InvalidPrefectureError } from '../errors.js';
+
 const PREFECTURE_KEYS: Record<string, string> = {
   愛知県: 'aichi',
   愛知: 'aichi',
@@ -74,4 +76,12 @@ export function getPrefectureDisplayName(key: string): string {
 
 export function isKnownPrefecture(key: string): boolean {
   return key in DISPLAY_NAMES;
+}
+
+export function assertSupportedPrefecture(input: string | undefined | null): string {
+  const key = resolvePrefecture(input);
+  if (!isKnownPrefecture(key)) {
+    throw new InvalidPrefectureError(input?.trim() || key);
+  }
+  return key;
 }

@@ -1,7 +1,7 @@
 import type { StoreLocationInput, StoreLocationOutput, KeyCompetitor } from '../schemas.js';
 import type { NeighborhoodRecord } from '../data-loaders/types.js';
 import { getLoader } from '../data-loaders/index.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture } from '../prefecture/resolver.js';
 import { geocode } from '../data/geocode.js';
 import { computeRisk } from './risk_score.js';
 import { ATTRIBUTION } from '../data/attribution.js';
@@ -83,7 +83,7 @@ function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): num
 }
 
 export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreLocationOutput {
-  const prefKey = resolvePrefecture(input.prefecture);
+  const prefKey = assertSupportedPrefecture(input.prefecture);
   const loader = getLoader(prefKey);
   const { city, neighborhood, storeType, radiusM, customWeights, includeMarkdown } = input;
   const now = new Date().toISOString().split('T')[0];
