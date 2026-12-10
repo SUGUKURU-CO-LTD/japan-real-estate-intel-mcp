@@ -36,6 +36,12 @@ discover_opportunities で愛知県の investment 向けエリアを探して。
 
 Interactive 2D Map: [Dashboard (Aichi)](https://realestate-mcp.jp/dashboard.html?prefecture=aichi)
 
+### Try Online Before Installing (Glama & MCP Inspector)
+
+Visit our [Glama MCP server listing](https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp) (and [hosted Remote Connector](https://glama.ai/mcp/connectors/io.github.sugukurukabe/japan-real-estate-intel-mcp)) to:
+- browse all 16 read-only tools and check the server's quality score
+- test live queries online with [MCP Inspector](https://glama.ai/mcp/inspector) without installing anything locally
+
 > **Smart Freemium — Zero dead-end paywalls:** Free tier includes **all 16 analytical tools** (on-screen JSON/Markdown/UI widgets) and **all 6 guided prompts** with no login required (up to 50 tool calls / month per session UTC). **Pro / Enterprise** (`X-License-Key` header or `_licenseKey` argument) unlocks downloadable **PDF** (`generate_area_report` `format: "pdf"` & custom branding), **Excel `.xlsx`** (`compare_prefectures` `exportFormat: "xlsx"`), **CSV** (`optimize_portfolio` `exportCsv: true`) artifacts, and **unlimited** monthly tool calls.
 
 ## Data Freshness & Trust

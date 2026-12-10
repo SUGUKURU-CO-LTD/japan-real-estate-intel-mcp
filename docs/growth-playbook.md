@@ -5,7 +5,7 @@
 **Primary Target:** 収益不動産の投資家・仕入担当・投資系売買仲介  
 **Secondary Target:** 店舗開発（立地・用途地域チェック）・不動産AI開発者  
 **Registry 名:** `io.github.sugukurukabe/japan-real-estate-intel-mcp`  
-**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.2.0`（npm は `8.2.0` 公開済み、MCP Registry は現在 `6.15.1` — `MCP_REGISTRY_TOKEN` 設定後に `8.2.0` へ同期）  
+**npm / MCP Registry:** `@sugukuru/japan-real-estate-intel-mcp@8.2.0`（npm・Official MCP Registry ともに `8.2.0` `isLatest: true` で公開済み）  
 **統合提出キット:** [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md)  
 **検索確認:** https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel  
 **デモ（Freeのみ）:** [free-demo-prompts.md](./free-demo-prompts.md)
@@ -20,7 +20,7 @@
 | 2 | Smithery 状況確認 | `2026-10-31` にセルフサービス公開終了・Arcade.dev 移行済み（登録不要） | [x] |
 | 3 | mcp.so 確認 | [mcp.so 手順](./external-listing-copy.md#mcpso-手順)（Chrome 入力済み / `$39` 有料または `chatmcp/mcp-directory` PR 待ち） | [ ] |
 | 4 | README / checklist / ターゲット整合 | [listing-checklist.md](./listing-checklist.md) · [competitive-positioning.md](./competitive-positioning.md) | [x] |
-| 5 | awesome-mcp PR 再提出 | Glama バッジ付きで新規 PR 作成（旧 `#6630` は Close 済み） | [ ] |
+| 5 | awesome-mcp PR 再提出 | [PR #22488](https://github.com/punkpeye/awesome-mcp-servers/pull/22488) 提出済み（Glama バッジ付き / 旧 `#6630` は Close 済み） | [x] |
 
 ---
 

@@ -11,13 +11,13 @@
 - [x] `https://realestate-mcp.jp` に `API_KEY` を設定していないことを確認（`GET /health` → HTTP 200, `"version":"8.2.0"`）
 - [x] カルーセルスクリーンショット4枚を確認済み（`dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png`, `inline-widget.png`）
 - [ ] （審査チームから要望があった場合のみ）Pro/Enterprise確認用の期限付きデモライセンスキー（`enterprise`ティア）を発行して案内（本番の`LICENSE_PRIVATE_KEY_PEM`で`node scripts/generate-license.js "Anthropic Reviewer" enterprise 3`を実行。詳細は[licensing-and-stripe-integration.md](licensing-and-stripe-integration.md)）
-- [ ] MCP Registry（現在 `6.15.1`・旧リポジトリURL `sugukurukabe/...` → `8.2.0` 未同期）/ GHCR を `8.2.0` へ同期（npm `@sugukuru/japan-real-estate-intel-mcp` は `8.2.0` 公開済み。`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` の GitHub Actions Secrets に `MCP_REGISTRY_TOKEN` を設定して再発行。[publish-secrets-setup.md](publish-secrets-setup.md) 参照）
+- [x] MCP Registry `8.2.0`（`isLatest: true`・新リポジトリ URL `SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`・16ツール・`https://realestate-mcp.jp/mcp`）および npm `@sugukuru/japan-real-estate-intel-mcp@8.2.0` 公開確認済み（`2026-12-01` 公開・`2026-12-10` API 再確認）
 
 ## 2. Anthropic MCP Registry (Official)
 
 - [x] npm `@sugukuru/japan-real-estate-intel-mcp` with `mcpName: io.github.sugukurukabe/japan-real-estate-intel-mcp` (verify `server.json` matches all 16 tools via `tests/server_json_tools_sync.test.ts`)
 - [x] `mcp-publisher login github` + `publish --file server.json`（初期掲載 `6.15.1` 公開済み）
-- [x] Active on Registry — search: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel （現在 `6.15.1`、`8.2.0` へ更新するには `MCP_REGISTRY_TOKEN` 設定後に再発行）
+- [x] Active on Registry — search: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel （`v8.2.0` が `isLatest: true` / `SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` で公開済み）
 - [ ] (Optional) DNS namespace `jp.realestate-mcp/server` — [registry-submission.md](registry-submission.md)
 - [x] CI workflow — [.github/workflows/registry-publish.yml](../.github/workflows/registry-publish.yml) (`MCP_REGISTRY_TOKEN` secret を要設定)
 
@@ -30,7 +30,7 @@
 ## 4. awesome-mcp-servers
 
 - [x] PR https://github.com/punkpeye/awesome-mcp-servers/pull/6630 （旧 `sugukurukabe/...` PR は 2026-05-29 に未マージで Close）
-- [ ] Glama 掲載 & バッジ検証完了済みのため、`v8.2.0`（16ツール + `SUGUKURU-CO-LTD` URL + Glamaバッジ）で新規 PR を作成・マージ後に README バッジ追記（[external-listing-copy.md](external-listing-copy.md)）
+- [x] 新規 PR 提出済み: https://github.com/punkpeye/awesome-mcp-servers/pull/22488 （`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`・16ツール・Glama スコアバッジ付き・`Real Estate` アルファベット順配置）。マージ後に README バッジ追記（[external-listing-copy.md](external-listing-copy.md)）
 
 ## 5. Smithery (smithery.ai)
 
@@ -44,7 +44,7 @@
 
 - [x] https://glama.ai/mcp/servers/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp — Claim・Maintainer 認証・`mcp-proxy` ビルドテスト合格（`2026-12-01`）・`v8.2.0` リリース公開済み（バッジ SVG `HTTP 200` 確認済み）
 - [x] https://glama.ai/mcp/connectors/io.github.sugukurukabe/japan-real-estate-intel-mcp — Remote Connector (`https://realestate-mcp.jp/mcp`) `Healthy`・16ツール・Score `A` で稼働済み
-- [ ] 新規 awesome-mcp PR へ Glama score badge (`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`) を記載
+- [x] 新規 awesome-mcp PR（#22488）へ Glama score badge (`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp`) を記載済み
 
 ## 8. Cursor / npm discoverability
 
