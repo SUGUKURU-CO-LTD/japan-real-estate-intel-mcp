@@ -105,6 +105,36 @@ describe('simulateLeveragedCashflow', () => {
     );
   });
 
+  it('returns null IRR and equityMultiple when exitCapRatePct is omitted, and warns clearly', async () => {
+    const base = sampleInput();
+    const assumptionsWithoutExit = { ...base.assumptions };
+    delete assumptionsWithoutExit.exitCapRatePct;
+    const output = await simulateLeveragedCashflow(
+      sampleInput({
+        assumptions: assumptionsWithoutExit,
+      }),
+    );
+
+    expect(output.summaryKpis.terminalSaleProceeds).toBeNull();
+    expect(output.summaryKpis.tenYearIrrPct).toBeNull();
+    expect(output.summaryKpis.equityMultiple).toBeNull();
+    expect(output.summary).toContain('出口キャップレート未指定');
+    expect(output.markdownReport).toContain('N/A（出口キャップレート未指定）');
+    expect(output.markdownReport).toContain('年次複利計算');
+  });
+
+  it('flags 0-yen operating expenses, property tax, and annual capex assumptions', async () => {
+    const output = await simulateLeveragedCashflow(
+      sampleInput({
+        operatingExpenseAnnual: 0,
+        propertyTaxAnnual: 0,
+        annualCapex: 0,
+      }),
+    );
+
+    expect(output.redFlags.some((flag) => flag.includes('0円前提'))).toBe(true);
+  });
+
   it('is registered as an MCP App tool with output schema', () => {
     const server = createServer() as unknown as {
       _registeredTools: Record<string, RegisteredTool>;

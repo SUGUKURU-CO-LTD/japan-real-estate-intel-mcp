@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Papa from 'papaparse';
 import { getLoader, listAvailable } from '../src/data-loaders/index.js';
+import { stripPrefecturePrefix } from '../src/data/loader.js';
 import type {
   CommercialFacilityRecord,
   CorporateLocationRecord,
@@ -131,8 +132,9 @@ function loadFloodByCity(prefKey: string): Record<string, number> {
   const parsed = Papa.parse<Record<string, string>>(raw, { header: true, skipEmptyLines: true });
   const byCity: Record<string, number> = {};
   for (const row of parsed.data) {
-    const city = row.city?.trim();
-    if (!city) continue;
+    const rawCity = row.city?.trim();
+    if (!rawCity) continue;
+    const city = stripPrefecturePrefix(rawCity);
     byCity[city] = floodScoreFromCsvRow(row);
   }
   return byCity;
@@ -141,8 +143,9 @@ function loadFloodByCity(prefKey: string): Record<string, number> {
 function buildLandPricesByCity(records: LandPriceRecord[]): Record<string, { price: number; change: number }> {
   const byCity = new Map<string, LandPriceRecord[]>();
   for (const r of records) {
-    const city = r.city?.trim();
-    if (!city) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const city = stripPrefecturePrefix(rawCity);
     let list = byCity.get(city);
     if (!list) {
       list = [];
@@ -183,8 +186,9 @@ function buildRisk(
 ): Record<string, { flood: number; earthquake: string; overall: number }> {
   const out: Record<string, { flood: number; earthquake: string; overall: number }> = {};
   for (const eq of earthquake) {
-    const city = eq.city?.trim();
-    if (!city) continue;
+    const rawCity = eq.city?.trim();
+    if (!rawCity) continue;
+    const city = stripPrefecturePrefix(rawCity);
     const flood = floodByCity[city] ?? 35;
     out[city] = {
       flood,
@@ -198,8 +202,9 @@ function buildRisk(
 function buildHumanFlow(records: HumanFlowRecord[]): UiPrefectureConfig['humanFlow'] {
   const byCity = new Map<string, HumanFlowRecord[]>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     let list = byCity.get(c);
     if (!list) {
       list = [];
@@ -227,8 +232,9 @@ function buildHumanFlow(records: HumanFlowRecord[]): UiPrefectureConfig['humanFl
 function buildSchool(records: SchoolDistrictRecord[]): UiPrefectureConfig['school'] {
   const agg = new Map<string, { score: number; advancement: number }>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     const prev = agg.get(c) ?? { score: 0, advancement: 0 };
     agg.set(c, {
       score: Math.max(prev.score, r.education_score ?? 0),
@@ -241,8 +247,9 @@ function buildSchool(records: SchoolDistrictRecord[]): UiPrefectureConfig['schoo
 function buildCorporate(records: CorporateLocationRecord[]): UiPrefectureConfig['corporate'] {
   const byCity = new Map<string, { establishments: number; major: number; employees: number }>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     const prev = byCity.get(c) ?? { establishments: 0, major: 0, employees: 0 };
     byCity.set(c, {
       establishments: prev.establishments + (r.total_establishments ?? 0),
@@ -256,7 +263,7 @@ function buildCorporate(records: CorporateLocationRecord[]): UiPrefectureConfig[
 function buildPlateau(records: PlateauBuildingRecord[]): UiPrefectureConfig['plateau'] {
   return records.map(r => ({
     name: r.building_name,
-    city: r.city,
+    city: stripPrefecturePrefix(r.city),
     height: r.height_m,
     lat: r.lat,
     lng: r.lng,
@@ -266,8 +273,9 @@ function buildPlateau(records: PlateauBuildingRecord[]): UiPrefectureConfig['pla
 function buildTransport(records: TransportRecord[]): UiPrefectureConfig['transport'] {
   const byCity = new Map<string, TransportRecord[]>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     let list = byCity.get(c);
     if (!list) {
       list = [];
@@ -300,8 +308,9 @@ function buildTransport(records: TransportRecord[]): UiPrefectureConfig['transpo
 function buildCommercial(records: CommercialFacilityRecord[]): UiPrefectureConfig['commercial'] {
   const byCity = new Map<string, CommercialFacilityRecord[]>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     let list = byCity.get(c);
     if (!list) {
       list = [];
@@ -332,8 +341,9 @@ function buildCommercial(records: CommercialFacilityRecord[]): UiPrefectureConfi
 function buildMedical(records: MedicalFacilityRecord[]): UiPrefectureConfig['medical'] {
   const byCity = new Map<string, MedicalFacilityRecord[]>();
   for (const r of records) {
-    const c = r.city?.trim();
-    if (!c) continue;
+    const rawCity = r.city?.trim();
+    if (!rawCity) continue;
+    const c = stripPrefecturePrefix(rawCity);
     let list = byCity.get(c);
     if (!list) {
       list = [];

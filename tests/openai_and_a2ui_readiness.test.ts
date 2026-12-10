@@ -242,7 +242,7 @@ describe('A2UI v0.9 MCP resources, tool result surfaces, HTTP catalog & client e
   let app: Express;
 
   beforeAll(async () => {
-    const server = createServer('free');
+    const server = createServer('free', 'ephemeral:a2ui-readiness-test');
     client = new Client({ name: 'a2ui-test', version: '1.0.0' });
     const [ct, st] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(st), client.connect(ct)]);

@@ -83,7 +83,7 @@ describe('MCP Apps integration', () => {
     expect(html).not.toContain('Dashboard not built');
   });
 
-  it('dashboard UI resource specifies MCP App MIME type, domain, prefersBorder=false, and minimal CSP', async () => {
+  it('dashboard UI resource specifies MCP App MIME type, prefersBorder=false, and minimal CSP', async () => {
     const res = await client.readResource({ uri: 'ui://japan-real-estate-intel/dashboard' });
     const item = res.contents[0] as {
       uri: string;
@@ -99,7 +99,8 @@ describe('MCP Apps integration', () => {
     };
 
     expect(item.mimeType).toBe(RESOURCE_MIME_TYPE);
-    expect(item._meta?.ui?.domain).toBe('https://realestate-mcp.jp');
+    // Omit host-dependent `_meta.ui.domain` so Claude's sandbox validator assigns a valid default origin
+    expect(item._meta?.ui?.domain).toBeUndefined();
     expect(item._meta?.ui?.prefersBorder).toBe(false);
     expect(item._meta?.ui?.csp?.resourceDomains).toContain('https://cyberjapandata.gsi.go.jp');
     expect(item._meta?.ui?.csp?.resourceDomains).not.toContain('https://cdn.jsdelivr.net');

@@ -26,7 +26,7 @@ Follow every step carefully and obey all safety constraints:
 - **Short description (tagline):** `Cross-analyze Japanese real estate across 10 prefectures via MCP (16 tools + inline UI widgets).`
 - **Full description:**
 ```
-Japan Real Estate Intel provides structured property and neighborhood intelligence across 10 major Japanese prefectures (Tokyo, Aichi, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 read-only MCP tools (all 16 analytical tools and all 6 prompts available on Free tier without login) with interactive MCP Apps inline widgets and an on-demand 2D Leaflet map powered by Geospatial Information Authority of Japan (GSI) tiles.
+Japan Real Estate Intel provides structured property and neighborhood intelligence across 10 major Japanese prefectures (Tokyo, Aichi, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 read-only MCP tools (all 16 analytical tools and all 6 prompts available on Free tier without login) with interactive A2UI v0.9 inline widgets (Scoring Focus switchers, What-If LTV & rate sliders with live 10-year server recalculation, interactive tabs, sources modals, CSV/PNG export, EN/JA & light/dark sync) and an on-demand 2D Leaflet map powered by Geospatial Information Authority of Japan (GSI) tiles.
 
 Core Free Capabilities (All 16 Tools On-Screen):
 - analyze_area & assess_property_risk: 5-axis composite scoring, land price trends, flood/landslide/earthquake risk, vacancy rate, and commute accessibility.
@@ -53,11 +53,12 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
 
 ## Step 4: Upload Media Assets & Declare CSP Domains
 - **App Logo (512x512 PNG):** `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\assets\logo-512.png`
-- **Screenshots (1280x800 PNG, upload all 4):**
-  1. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\dashboard-overview.png`
-  2. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\investment-mode.png`
-  3. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\comparison-mode.png`
-  4. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\inline-widget.png`
+- **Screenshots (pure-UI HiDPI/1280x800 PNGs, upload all 5 — also hosted over HTTPS at `https://realestate-mcp.jp/screenshots/*.png`):**
+  1. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\area-analysis-widget.png`
+  2. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\inline-widget.png`
+  3. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\dashboard-overview.png`
+  4. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\investment-mode.png`
+  5. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\comparison-mode.png`
 - **Demo Video Recording (if requested):** `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\demo-preview.webm`
 - **Allowed CSP Domains (`connectDomains` / `resourceDomains` — zero wildcards, zero external CDNs):**
   - `cyberjapandata.gsi.go.jp`
@@ -65,7 +66,7 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
 
 ## Step 5: Release Notes (`v8.2.0`)
 Paste:
-`v8.2.0: 16 consolidated read-only tools (Smart Freemium: all 16 tools & 6 prompts Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls) with annotations.title, serverInfo icons & instructions, full OpenAI Apps SDK compatibility (_meta openai/outputTemplate, openai/widgetAccessible, openai/toolInvocation/*, openai/widgetCSP with zero wildcards, window.openai dual bridge), A2UI v0.9 declarative UI surfaces (a2ui:// resources, application/a2ui+json, interactive tabs/score bars/cashflow what-if sliders), EN/JA & Light/Dark theme adaptation, and dual-era MCP 2026-07-28 + 2025 HTTP support.`
+`v8.2.0: 16 consolidated read-only tools (Smart Freemium: all 16 tools & 6 prompts Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls) with annotations.title, serverInfo icons & instructions, full OpenAI Apps SDK compatibility (_meta openai/outputTemplate, openai/widgetAccessible, openai/toolInvocation/*, openai/widgetCSP with zero wildcards, window.openai dual bridge), A2UI v0.9 declarative UI surfaces (a2ui:// resources, application/a2ui+json, Scoring Focus ChoicePicker, live 10Y cashflow What-If server recalculation), multi-host sandbox compatibility, exit-cap & Tokyo dataset precision fixes, EN/JA & Light/Dark theme adaptation, and dual-era MCP 2026-07-28 + 2025 HTTP support.`
 
 ## Step 6: Enter Test Cases (5 Positive + 3 Negative)
 Enter these exact test cases if the portal requests Positive & Negative test prompts:

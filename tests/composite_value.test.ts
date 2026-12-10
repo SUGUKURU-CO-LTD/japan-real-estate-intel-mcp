@@ -108,4 +108,22 @@ describe('composite_value_score', () => {
     expect(result.attribution).toBeTruthy();
     expect(typeof result.attribution).toBe('string');
   });
+
+  it('resolves prefecture-prefixed Tokyo CSVs (transport, education, safety) for 新宿区', () => {
+    const result = computeCompositeValueScore('tokyo', '新宿区');
+    const transportAxis = result.axes.find((a) => a.axis === 'transport');
+    const educationAxis = result.axes.find((a) => a.axis === 'education');
+    const riskSafetyAxis = result.axes.find((a) => a.axis === 'riskSafety');
+
+    expect(transportAxis).toBeDefined();
+    expect(transportAxis!.rawValue).not.toContain('未収録');
+    expect(transportAxis!.score).toBeGreaterThanOrEqual(80);
+
+    expect(educationAxis).toBeDefined();
+    expect(educationAxis!.rawValue).not.toContain('未収録');
+
+    expect(riskSafetyAxis).toBeDefined();
+    expect(riskSafetyAxis!.label).toBe('防災・治安安全性');
+    expect(riskSafetyAxis!.rawValue).toContain('高いほど安全');
+  });
 });

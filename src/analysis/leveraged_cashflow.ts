@@ -267,13 +267,24 @@ function projectRows(params: ProjectionParams): {
   }
 
   const terminalSale = terminalSaleProceeds(input, rows[rows.length - 1]?.noi ?? 0, balance);
+  if (terminalSale == null) {
+    return {
+      rows,
+      terminalSale: null,
+      irr: null,
+      equityMultiple: null,
+      initialEquity: equity,
+      loanAmount: amount,
+    };
+  }
+
   const cashflows = [-equity, ...rows.map((row) => row.afterTaxCashflow)];
-  if (terminalSale != null && cashflows.length > 1) {
+  if (cashflows.length > 1) {
     cashflows[cashflows.length - 1] += terminalSale;
   }
 
   const sumOperatingCf = rows.reduce((s, row) => s + row.afterTaxCashflow, 0);
-  const totalEquityDistributions = sumOperatingCf + (terminalSale ?? 0);
+  const totalEquityDistributions = sumOperatingCf + terminalSale;
   const equityMultiple =
     equity > 0 ? Math.round((totalEquityDistributions / equity) * 100) / 100 : null;
 
@@ -334,6 +345,15 @@ function buildRedFlags(
   if (y1 && y1.estimatedTax > y1.beforeTaxCashflow) {
     flags.push('税額が税前キャッシュフローを上回る年があり、手元資金に注意');
   }
+  if (
+    input.operatingExpenseAnnual === 0 &&
+    input.propertyTaxAnnual === 0 &&
+    input.annualCapex === 0
+  ) {
+    flags.push(
+      '運営経費・固定資産税・年間修繕費が0円前提のため、NOI・DSCRは経費控除前の上振れ試算です（実務上は家賃収入の15〜25%程度の経費設定を推奨）',
+    );
+  }
   return flags;
 }
 
@@ -378,7 +398,7 @@ function buildMarkdownReport(
   const sensitivity = output.sensitivity
     .map(
       (row) =>
-        `| ${row.label} | ${row.interestRatePct}% | ${row.vacancyRate}% | ${row.tenYearIrrPct ?? 'N/A'}% | ${row.minDscr ?? 'N/A'} |`,
+        `| ${row.label} | ${row.interestRatePct}% | ${row.vacancyRate}% | ${row.tenYearIrrPct != null ? `${row.tenYearIrrPct}%` : 'N/A（出口未設定）'} | ${row.minDscr ?? 'N/A'} |`,
     )
     .join('\n');
   const flags =
@@ -387,11 +407,25 @@ function buildMarkdownReport(
       : '- 重大なレッドフラグなし';
   const recommendations = output.recommendations.map((rec) => `- ${rec}`).join('\n');
 
+  const noExitNote = 'N/A（出口キャップレート未指定）';
+  const terminalText =
+    output.summaryKpis.terminalSaleProceeds != null
+      ? formatYen(output.summaryKpis.terminalSaleProceeds)
+      : noExitNote;
+  const irrText =
+    output.summaryKpis.tenYearIrrPct != null
+      ? `${output.summaryKpis.tenYearIrrPct}%`
+      : noExitNote;
+  const emText =
+    output.summaryKpis.equityMultiple != null
+      ? `${output.summaryKpis.equityMultiple}倍`
+      : noExitNote;
+
   return `# レバレッジ${yr}年キャッシュフロー試算
 
 **対象**: ${input.prefecture}${input.city}${input.district ? ` ${input.district}` : ''}（${input.propertyType}）
 **購入価格**: ${formatYen(input.askingPrice)}
-**借入**: ${formatYen(output.summaryKpis.loanAmount)} / LTV ${output.summaryKpis.ltvPct}% / 年利 ${output.assumptions.interestRatePct}% / ${output.assumptions.termYears}年（${input.loan.paymentType === 'equal_payment' ? '元利均等' : '元金均等'}）
+**借入**: ${formatYen(output.summaryKpis.loanAmount)} / LTV ${output.summaryKpis.ltvPct}% / 年利 ${output.assumptions.interestRatePct}% / ${output.assumptions.termYears}年（${input.loan.paymentType === 'equal_payment' ? '元利均等' : '元金均等'}・年次複利計算）
 
 ## 主要KPI
 
@@ -401,9 +435,9 @@ function buildMarkdownReport(
 - 初年度CCR: ${output.summaryKpis.year1CashOnCashPct ?? 'N/A'}%
 - 最低DSCR: ${output.summaryKpis.minDscr ?? 'N/A'}倍
 - ${yr}年税引後CF累計（運用）: ${formatYen(output.summaryKpis.totalAfterTaxCashflow)}
-- 売却控除後手取り: ${formatYen(output.summaryKpis.terminalSaleProceeds)}
-- ${yr}年期間IRR: ${output.summaryKpis.tenYearIrrPct ?? 'N/A'}%
-- Equity Multiple（運用CF+売却手取り / 自己資金）: ${output.summaryKpis.equityMultiple ?? 'N/A'}倍
+- 売却控除後手取り: ${terminalText}
+- ${yr}年期間IRR: ${irrText}
+- Equity Multiple（運用CF+売却手取り / 自己資金）: ${emText}
 
 ## 年次プロフォーマ
 
@@ -475,11 +509,16 @@ export async function simulateLeveragedCashflow(
   });
   const dashboardUri = publicDashboardDeepLink(dashParams.toString());
 
+  const summary =
+    projection.irr != null
+      ? `${resolvedCity}: ${yr}年期間IRR ${projection.irr}%、初年度CCR ${nullableRoundPct(year1CashOnCashPct) ?? 'N/A'}%、最低DSCR ${minDscr ?? 'N/A'}倍、税引後運用CF累計 ${formatYen(totalAfterTaxCashflow)}（売却手取り ${formatYen(projection.terminalSale)}・年次返済計算）`
+      : `${resolvedCity}: 初年度CCR ${nullableRoundPct(year1CashOnCashPct) ?? 'N/A'}%、最低DSCR ${minDscr ?? 'N/A'}倍、${yr}年税引後運用CF累計 ${formatYen(totalAfterTaxCashflow)}（※出口キャップレート未指定のため売却手取り・IRR・EMはN/A／年次返済計算）`;
+
   const baseOutput = {
     prefecture: loc.prefDisplay,
     city: resolvedCity,
     district: normalizedInput.district ?? null,
-    summary: `${resolvedCity}: ${yr}年期間IRR ${projection.irr ?? 'N/A'}%、最低DSCR ${minDscr ?? 'N/A'}倍、税引後CF累計 ${formatYen(totalAfterTaxCashflow)}`,
+    summary,
     summaryKpis: {
       initialEquity: projection.initialEquity,
       loanAmount: projection.loanAmount,

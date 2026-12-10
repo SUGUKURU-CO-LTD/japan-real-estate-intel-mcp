@@ -72,7 +72,7 @@ function computeLandPriceAxis(
 }
 
 function computeEducationAxis(m: CityMetrics): { score: number; rawValue: string } {
-  if (!m.education) return { score: 50, rawValue: 'データなし' };
+  if (!m.education) return { score: 50, rawValue: '学区データ未収録（中立基準値 50/100）' };
   const score = Math.max(0, Math.min(100, m.education.avgScore));
   return {
     score: Math.round(score),
@@ -81,11 +81,11 @@ function computeEducationAxis(m: CityMetrics): { score: number; rawValue: string
 }
 
 function computeTransportAxis(m: CityMetrics): { score: number; rawValue: string } {
+  if (!m.transport) return { score: 45, rawValue: '駅乗降データ未収録（基準値 45/100）' };
   const score = computeTransportComponent(m);
-  if (!m.transport) return { score, rawValue: 'データなし' };
   return {
     score,
-    rawValue: `${m.transport.stationCount}駅, 平均${m.transport.avgPassengers.toLocaleString()}人/日`,
+    rawValue: `${m.transport.stationCount}駅・路線, 平均${Math.round(m.transport.avgPassengers).toLocaleString()}人/日`,
   };
 }
 
@@ -158,7 +158,7 @@ function computeRiskSafetyAxis(
 
   return {
     score: Math.max(0, Math.min(100, Math.round(safetyScore))),
-    rawValue: parts.length > 0 ? parts.join(', ') : '安全性データなし',
+    rawValue: parts.length > 0 ? `${parts.join(', ')}（高いほど安全）` : '安全性データ未収録（基準値 85/100）',
   };
 }
 
@@ -335,7 +335,7 @@ export function computeCompositeValueScore(
     },
     {
       axis: 'riskSafety',
-      label: 'リスク・安全性',
+      label: '防災・治安安全性',
       score: riskSafetyResult.score,
       rawValue: riskSafetyResult.rawValue,
       evidence: '内閣府地震想定・警察庁犯罪統計',

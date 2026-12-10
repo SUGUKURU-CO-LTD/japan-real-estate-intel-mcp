@@ -102,22 +102,22 @@ function computeGrowthComponent(m: CityMetrics): number {
 }
 
 export function computeRiskComponent(m: CityMetrics): number {
-  let score = 60;
+  let score = 85;
   if (m.earthquake) {
     const intensityPenalty: Record<string, number> = {
-      '7': 50,
-      '6強': 40,
-      '6弱': 30,
-      '5強': 20,
-      '5弱': 10,
-      '4': 5,
+      '7': 45,
+      '6強': 28,
+      '6弱': 20,
+      '5強': 12,
+      '5弱': 6,
+      '4': 3,
     };
     score -= intensityPenalty[m.earthquake.max_intensity] ?? 0;
-    if (m.earthquake.liquefaction_risk === 'high') score -= 15;
+    if (m.earthquake.liquefaction_risk === 'high') score -= 12;
     else if (m.earthquake.liquefaction_risk === 'medium') score -= 5;
   }
   if (m.crime) {
-    score = score * 0.6 + m.crime.safety_score * 0.4;
+    score = score * 0.65 + m.crime.safety_score * 0.35;
   }
   return Math.max(0, Math.min(100, score));
 }

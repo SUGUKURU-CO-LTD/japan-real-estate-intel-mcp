@@ -165,7 +165,7 @@ describe('End-to-end tool usability, schema completeness, and Free-tier guidance
   let proClient: Client;
 
   beforeAll(async () => {
-    const freeServer = createServer('free');
+    const freeServer = createServer('free', 'ephemeral:usability-free-test');
     freeClient = new Client({ name: 'free-usability-test', version: '1.0.0' });
     const [fct, fst] = InMemoryTransport.createLinkedPair();
 

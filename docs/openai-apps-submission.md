@@ -35,7 +35,7 @@
 | Privacy policy | https://realestate-mcp.jp/privacy-policy.html |
 | Terms of service | https://realestate-mcp.jp/terms.html |
 | Logo | `assets/logo-512.png`（512×512） |
-| Screenshots | `docs/screenshots/` 内 4 枚 (`dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png`, `inline-widget.png`) |
+| Screenshots | `docs/screenshots/` 内 5 枚 (`area-analysis-widget.png`, `inline-widget.png`, `dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png` — `https://realestate-mcp.jp/screenshots/*.png` でも HTTPS 配信済み) |
 | Demo video | `docs/screenshots/demo-preview.webm` |
 
 ---
@@ -77,7 +77,8 @@ OpenAI が要求する場合（`src/server.ts` の `DASHBOARD_CSP` / `OPENAI_WID
 ## 7. OpenAI Apps SDK & A2UI v0.9 準拠メタデータ
 
 - **サーバー識別情報**: `serverInfo` に `title`, `description`, `websiteUrl`, `icons` (SVG + 512px PNG) および `instructions` を宣言
-- **ツール `_meta`**: UI対象13ツールすべてに標準 `_meta.ui`（`resourceUri`, `visibility`）、OpenAI互換キー（`openai/outputTemplate`, `openai/widgetAccessible`, `openai/toolInvocation/invoking`, `openai/toolInvocation/invoked`）、および A2UI v0.9（`org.a2ui/ui`）を併用
+- **ツール `_meta`**: UI対象13ツールすべてに標準 `_meta.ui`（`resourceUri`, `visibility`）、OpenAI互換キー（`openai/outputTemplate`, `openai/widgetAccessible`, `openai/toolInvocation/invoking`, `openai/toolInvocation/invoked`）、および A2UI v0.9（`org.a2ui/ui`）を併用（マルチホスト互換のため `_meta.ui.domain` は省略し `openai/widgetDomain` のみ明示）
+- **インタラクティブ操作**: What-If スライダーからの 10年サーバーライブ再計算（`simulate_leveraged_cashflow`）、分析視点 `ChoicePicker` インライン切替（`analyze_area`）、出口キャップレート未指定時の IRR/売却手取り明示、東京・兵庫 CSV の都道府県プレフィックス正規化を実装
 - **UIリソース `_meta`**: `_meta.ui.csp` と `openai/widgetCSP`（ワイルドカード無し）、`openai/widgetDomain`, `openai/widgetPrefersBorder`, `openai/widgetDescription` を宣言
 - **A2UI v0.9 リソース**: `a2ui://japan-real-estate-intel/catalog`・`a2ui://japan-real-estate-intel/surface/{tool}`（`application/a2ui+json`）・`https://realestate-mcp.jp/a2ui/v0_9/catalog.json`
 - **UI/UX 審査対応**: Light / Dark テーマ自動同期（`hostContext.theme` / `window.openai.theme`）、EN / JA 自動ロケール切替（`hostContext.locale` / `window.openai.locale` + 手動切替）、`window.openai` デュアルブリッジ、レスポンシブ `maxHeight` / `safeArea` 対応

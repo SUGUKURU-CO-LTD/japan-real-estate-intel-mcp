@@ -143,7 +143,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
           cross.priceTrend.current > 0
             ? `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`
             : '地価 データ未収録',
-          `災害リスク ${cross.riskScore}/100`,
+          `災害リスク ${cross.riskScore}/100（低いほど安全）`,
           vacancyRate !== null ? `空き家率 ${vacancyRate}%` : '',
           `${commuteHubStation}まで約${commuteMinutes}分`,
         ]

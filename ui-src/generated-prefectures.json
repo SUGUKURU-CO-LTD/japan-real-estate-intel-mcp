@@ -3061,31 +3061,31 @@
         "stay": 38,
         "trend": "stable"
       },
-      "北海道旭川市": {
+      "旭川市": {
         "weekday": 143000,
         "weekend": 137000,
         "stay": 63,
         "trend": "stable"
       },
-      "北海道函館市": {
+      "函館市": {
         "weekday": 141000,
         "weekend": 208000,
         "stay": 93,
         "trend": "increasing"
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "weekday": 83000,
         "weekend": 104000,
         "stay": 65,
         "trend": "increasing"
       },
-      "北海道帯広市": {
+      "帯広市": {
         "weekday": 82000,
         "weekend": 83000,
         "stay": 48,
         "trend": "stable"
       },
-      "北海道釧路市": {
+      "釧路市": {
         "weekday": 66000,
         "weekend": 95000,
         "stay": 72,
@@ -3133,23 +3133,23 @@
         "score": 73,
         "advancement": 63.5
       },
-      "北海道旭川市": {
+      "旭川市": {
         "score": 72,
         "advancement": 62
       },
-      "北海道函館市": {
+      "函館市": {
         "score": 74,
         "advancement": 65
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "score": 70,
         "advancement": 60
       },
-      "北海道帯広市": {
+      "帯広市": {
         "score": 71,
         "advancement": 61.5
       },
-      "北海道釧路市": {
+      "釧路市": {
         "score": 68,
         "advancement": 57
       }
@@ -3190,27 +3190,27 @@
         "major": 30,
         "employees": 19500
       },
-      "北海道旭川市": {
+      "旭川市": {
         "establishments": 3630,
         "major": 113,
         "employees": 54000
       },
-      "北海道函館市": {
+      "函館市": {
         "establishments": 3370,
         "major": 113,
         "employees": 53000
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "establishments": 3380,
         "major": 110,
         "employees": 64500
       },
-      "北海道帯広市": {
+      "帯広市": {
         "establishments": 1580,
         "major": 52,
         "employees": 24000
       },
-      "北海道釧路市": {
+      "釧路市": {
         "establishments": 2200,
         "major": 70,
         "employees": 35000
@@ -3282,7 +3282,7 @@
           "地下鉄南北線"
         ]
       },
-      "北海道旭川市": {
+      "旭川市": {
         "stations": 3,
         "dailyPassengers": 46000,
         "lines": [
@@ -3291,7 +3291,7 @@
           "JR石北本線"
         ]
       },
-      "北海道函館市": {
+      "函館市": {
         "stations": 4,
         "dailyPassengers": 43200,
         "lines": [
@@ -3299,21 +3299,21 @@
           "函館市電"
         ]
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "stations": 1,
         "dailyPassengers": 15500,
         "lines": [
           "JR室蘭本線"
         ]
       },
-      "北海道帯広市": {
+      "帯広市": {
         "stations": 1,
         "dailyPassengers": 12800,
         "lines": [
           "JR根室本線"
         ]
       },
-      "北海道釧路市": {
+      "釧路市": {
         "stations": 2,
         "dailyPassengers": 13700,
         "lines": [
@@ -3321,14 +3321,14 @@
           "JR釧網本線"
         ]
       },
-      "北海道小樽市": {
+      "小樽市": {
         "stations": 1,
         "dailyPassengers": 14500,
         "lines": [
           "JR函館本線"
         ]
       },
-      "北海道千歳市": {
+      "千歳市": {
         "stations": 2,
         "dailyPassengers": 40500,
         "lines": [
@@ -3367,13 +3367,13 @@
         "cvs": 1,
         "totalGfa": 595
       },
-      "北海道旭川市": {
+      "旭川市": {
         "facilities": 5,
         "malls": 0,
         "cvs": 2,
         "totalGfa": 3176
       },
-      "北海道函館市": {
+      "函館市": {
         "facilities": 4,
         "malls": 0,
         "cvs": 1,
@@ -3385,19 +3385,19 @@
         "cvs": 1,
         "totalGfa": 125
       },
-      "北海道帯広市": {
+      "帯広市": {
         "facilities": 1,
         "malls": 0,
         "cvs": 0,
         "totalGfa": 290
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "facilities": 1,
         "malls": 1,
         "cvs": 0,
         "totalGfa": 65000
       },
-      "北海道釧路市": {
+      "釧路市": {
         "facilities": 1,
         "malls": 1,
         "cvs": 0,
@@ -3430,27 +3430,27 @@
         "hospitals": 1,
         "beds": 605
       },
-      "北海道旭川市": {
+      "旭川市": {
         "facilities": 4,
         "hospitals": 2,
         "beds": 1102
       },
-      "北海道函館市": {
+      "函館市": {
         "facilities": 4,
         "hospitals": 2,
         "beds": 988
       },
-      "北海道苫小牧市": {
+      "苫小牧市": {
         "facilities": 2,
         "hospitals": 1,
         "beds": 406
       },
-      "北海道帯広市": {
+      "帯広市": {
         "facilities": 2,
         "hospitals": 1,
         "beds": 444
       },
-      "北海道釧路市": {
+      "釧路市": {
         "facilities": 1,
         "hospitals": 1,
         "beds": 388
@@ -3759,37 +3759,37 @@
         "stay": 71,
         "trend": "stable"
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "weekday": 123000,
         "weekend": 146000,
         "stay": 91,
         "trend": "stable"
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "weekday": 173000,
         "weekend": 127000,
         "stay": 53,
         "trend": "stable"
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "weekday": 106000,
         "weekend": 110000,
         "stay": 67,
         "trend": "stable"
       },
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "weekday": 42000,
         "weekend": 48000,
         "stay": 70,
         "trend": "stable"
       },
-      "兵庫県伊丹市": {
+      "伊丹市": {
         "weekday": 55000,
         "weekend": 45000,
         "stay": 52,
         "trend": "stable"
       },
-      "兵庫県明石市": {
+      "明石市": {
         "weekday": 110000,
         "weekend": 100000,
         "stay": 52,
@@ -3797,7 +3797,7 @@
       }
     },
     "school": {
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "score": 92,
         "advancement": 78.5
       },
@@ -3805,7 +3805,7 @@
         "score": 88,
         "advancement": 74.2
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "score": 86,
         "advancement": 71.8
       },
@@ -3841,19 +3841,19 @@
         "score": 71,
         "advancement": 57.2
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "score": 76,
         "advancement": 62.5
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "score": 68,
         "advancement": 53.8
       },
-      "兵庫県伊丹市": {
+      "伊丹市": {
         "score": 78,
         "advancement": 64
       },
-      "兵庫県明石市": {
+      "明石市": {
         "score": 75,
         "advancement": 61
       }
@@ -3889,32 +3889,32 @@
         "major": 62,
         "employees": 35000
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "establishments": 6050,
         "major": 445,
         "employees": 216000
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "establishments": 4100,
         "major": 280,
         "employees": 147000
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "establishments": 3050,
         "major": 203,
         "employees": 106000
       },
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "establishments": 620,
         "major": 38,
         "employees": 22000
       },
-      "兵庫県伊丹市": {
+      "伊丹市": {
         "establishments": 1680,
         "major": 110,
         "employees": 62000
       },
-      "兵庫県明石市": {
+      "明石市": {
         "establishments": 1450,
         "major": 88,
         "employees": 48000
@@ -3992,7 +3992,7 @@
           "JR神戸線"
         ]
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "stations": 3,
         "dailyPassengers": 168000,
         "lines": [
@@ -4001,7 +4001,7 @@
           "山陽電気鉄道本線"
         ]
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "stations": 2,
         "dailyPassengers": 200000,
         "lines": [
@@ -4009,7 +4009,7 @@
           "阪神本線"
         ]
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "stations": 2,
         "dailyPassengers": 153000,
         "lines": [
@@ -4017,7 +4017,7 @@
           "阪神本線"
         ]
       },
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "stations": 2,
         "dailyPassengers": 60000,
         "lines": [
@@ -4025,14 +4025,14 @@
           "阪急神戸本線"
         ]
       },
-      "兵庫県伊丹市": {
+      "伊丹市": {
         "stations": 1,
         "dailyPassengers": 42000,
         "lines": [
           "阪急伊丹線"
         ]
       },
-      "兵庫県明石市": {
+      "明石市": {
         "stations": 3,
         "dailyPassengers": 108500,
         "lines": [
@@ -4054,19 +4054,19 @@
         "cvs": 1,
         "totalGfa": 134590
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "facilities": 5,
         "malls": 2,
         "cvs": 1,
         "totalGfa": 130935
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "facilities": 3,
         "malls": 1,
         "cvs": 0,
         "totalGfa": 82950
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "facilities": 3,
         "malls": 1,
         "cvs": 1,
@@ -4078,7 +4078,7 @@
         "cvs": 1,
         "totalGfa": 28170
       },
-      "兵庫県明石市": {
+      "明石市": {
         "facilities": 1,
         "malls": 1,
         "cvs": 0,
@@ -4096,7 +4096,7 @@
         "cvs": 0,
         "totalGfa": 2800
       },
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "facilities": 2,
         "malls": 0,
         "cvs": 1,
@@ -4114,17 +4114,17 @@
         "hospitals": 1,
         "beds": 420
       },
-      "兵庫県西宮市": {
+      "西宮市": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 1000
       },
-      "兵庫県姫路市": {
+      "姫路市": {
         "facilities": 4,
         "hospitals": 2,
         "beds": 1080
       },
-      "兵庫県尼崎市": {
+      "尼崎市": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 720
@@ -4139,17 +4139,17 @@
         "hospitals": 1,
         "beds": 320
       },
-      "兵庫県明石市": {
+      "明石市": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 360
       },
-      "兵庫県伊丹市": {
+      "伊丹市": {
         "facilities": 1,
         "hospitals": 1,
         "beds": 500
       },
-      "兵庫県芦屋市": {
+      "芦屋市": {
         "facilities": 2,
         "hospitals": 0,
         "beds": 0
@@ -4534,31 +4534,31 @@
         "stay": 44,
         "trend": "stable"
       },
-      "神奈川県相模原市": {
+      "相模原市": {
         "weekday": 125000,
         "weekend": 105000,
         "stay": 50,
         "trend": "stable"
       },
-      "神奈川県藤沢市": {
+      "藤沢市": {
         "weekday": 118000,
         "weekend": 135000,
         "stay": 58,
         "trend": "stable"
       },
-      "神奈川県平塚市": {
+      "平塚市": {
         "weekday": 88000,
         "weekend": 78000,
         "stay": 48,
         "trend": "stable"
       },
-      "神奈川県小田原市": {
+      "小田原市": {
         "weekday": 72000,
         "weekend": 85000,
         "stay": 55,
         "trend": "stable"
       },
-      "神奈川県鎌倉市": {
+      "鎌倉市": {
         "weekday": 58000,
         "weekend": 145000,
         "stay": 95,
@@ -4610,23 +4610,23 @@
         "score": 87,
         "advancement": 82.5
       },
-      "神奈川県相模原市": {
+      "相模原市": {
         "score": 72,
         "advancement": 67.5
       },
-      "神奈川県藤沢市": {
+      "藤沢市": {
         "score": 75,
         "advancement": 70.5
       },
-      "神奈川県平塚市": {
+      "平塚市": {
         "score": 68,
         "advancement": 62
       },
-      "神奈川県小田原市": {
+      "小田原市": {
         "score": 70,
         "advancement": 65.5
       },
-      "神奈川県鎌倉市": {
+      "鎌倉市": {
         "score": 88,
         "advancement": 83
       }
@@ -4687,22 +4687,22 @@
         "major": 8,
         "employees": 32000
       },
-      "神奈川県相模原市": {
+      "相模原市": {
         "establishments": 2250,
         "major": 22,
         "employees": 72000
       },
-      "神奈川県藤沢市": {
+      "藤沢市": {
         "establishments": 1850,
         "major": 18,
         "employees": 58000
       },
-      "神奈川県平塚市": {
+      "平塚市": {
         "establishments": 1650,
         "major": 15,
         "employees": 52000
       },
-      "神奈川県鎌倉市": {
+      "鎌倉市": {
         "establishments": 850,
         "major": 8,
         "employees": 22000
@@ -6028,31 +6028,31 @@
         "stay": 28,
         "trend": "stable"
       },
-      "大阪府豊中市": {
+      "豊中市": {
         "weekday": 200000,
         "weekend": 177000,
         "stay": 47,
         "trend": "stable"
       },
-      "大阪府吹田市": {
+      "吹田市": {
         "weekday": 213000,
         "weekend": 180000,
         "stay": 48,
         "trend": "stable"
       },
-      "大阪府東大阪市": {
+      "東大阪市": {
         "weekday": 88000,
         "weekend": 82000,
         "stay": 44,
         "trend": "stable"
       },
-      "大阪府枚方市": {
+      "枚方市": {
         "weekday": 82000,
         "weekend": 88000,
         "stay": 48,
         "trend": "stable"
       },
-      "大阪府堺市": {
+      "堺市": {
         "weekday": 95000,
         "weekend": 105000,
         "stay": 52,
@@ -6108,23 +6108,23 @@
         "score": 62,
         "advancement": 47
       },
-      "大阪府豊中市": {
+      "豊中市": {
         "score": 87,
         "advancement": 71.8
       },
-      "大阪府吹田市": {
+      "吹田市": {
         "score": 89,
         "advancement": 73.5
       },
-      "大阪府東大阪市": {
+      "東大阪市": {
         "score": 74,
         "advancement": 57.2
       },
-      "大阪府枚方市": {
+      "枚方市": {
         "score": 77,
         "advancement": 60
       },
-      "大阪府堺市": {
+      "堺市": {
         "score": 75,
         "advancement": 58.5
       }
@@ -6180,22 +6180,22 @@
         "major": 12,
         "employees": 11000
       },
-      "大阪府豊中市": {
+      "豊中市": {
         "establishments": 3920,
         "major": 213,
         "employees": 170000
       },
-      "大阪府吹田市": {
+      "吹田市": {
         "establishments": 5130,
         "major": 310,
         "employees": 240000
       },
-      "大阪府東大阪市": {
+      "東大阪市": {
         "establishments": 1850,
         "major": 72,
         "employees": 65000
       },
-      "大阪府堺市": {
+      "堺市": {
         "establishments": 2450,
         "major": 98,
         "employees": 88000
@@ -7626,115 +7626,115 @@
       }
     },
     "humanFlow": {
-      "東京都新宿区": {
+      "新宿区": {
         "weekday": 935000,
         "weekend": 490000,
         "stay": 73,
         "trend": "increasing"
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "weekday": 600000,
         "weekend": 608000,
         "stay": 85,
         "trend": "increasing"
       },
-      "東京都千代田区": {
+      "千代田区": {
         "weekday": 650000,
         "weekend": 430000,
         "stay": 72,
         "trend": "increasing"
       },
-      "東京都中央区": {
+      "中央区": {
         "weekday": 395000,
         "weekend": 267000,
         "stay": 68,
         "trend": "stable"
       },
-      "東京都港区": {
+      "港区": {
         "weekday": 473000,
         "weekend": 388000,
         "stay": 79,
         "trend": "increasing"
       },
-      "東京都豊島区": {
+      "豊島区": {
         "weekday": 305000,
         "weekend": 258000,
         "stay": 80,
         "trend": "stable"
       },
-      "東京都台東区": {
+      "台東区": {
         "weekday": 333000,
         "weekend": 367000,
         "stay": 100,
         "trend": "increasing"
       },
-      "東京都墨田区": {
+      "墨田区": {
         "weekday": 145000,
         "weekend": 128000,
         "stay": 68,
         "trend": "stable"
       },
-      "東京都江東区": {
+      "江東区": {
         "weekday": 118000,
         "weekend": 95000,
         "stay": 72,
         "trend": "increasing"
       },
-      "東京都品川区": {
+      "品川区": {
         "weekday": 132000,
         "weekend": 88000,
         "stay": 60,
         "trend": "increasing"
       },
-      "東京都目黒区": {
+      "目黒区": {
         "weekday": 88000,
         "weekend": 105000,
         "stay": 92,
         "trend": "increasing"
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "weekday": 173000,
         "weekend": 223000,
         "stay": 92,
         "trend": "increasing"
       },
-      "東京都杉並区": {
+      "杉並区": {
         "weekday": 72000,
         "weekend": 98000,
         "stay": 88,
         "trend": "stable"
       },
-      "東京都中野区": {
+      "中野区": {
         "weekday": 112000,
         "weekend": 95000,
         "stay": 70,
         "trend": "stable"
       },
-      "東京都北区": {
+      "北区": {
         "weekday": 125000,
         "weekend": 108000,
         "stay": 65,
         "trend": "stable"
       },
-      "東京都荒川区": {
+      "荒川区": {
         "weekday": 88000,
         "weekend": 72000,
         "stay": 55,
         "trend": "stable"
       },
-      "東京都板橋区": {
+      "板橋区": {
         "weekday": 78000,
         "weekend": 85000,
         "stay": 62,
         "trend": "decreasing"
       },
-      "東京都練馬区": {
+      "練馬区": {
         "weekday": 95000,
         "weekend": 88000,
         "stay": 60,
         "trend": "stable"
       },
-      "東京都足立区": {
+      "足立区": {
         "weekday": 145000,
         "weekend": 128000,
         "stay": 68,
@@ -7742,170 +7742,170 @@
       }
     },
     "school": {
-      "東京都文京区": {
+      "文京区": {
         "score": 92,
         "advancement": 86.5
       },
-      "東京都千代田区": {
+      "千代田区": {
         "score": 94,
         "advancement": 90.5
       },
-      "東京都港区": {
+      "港区": {
         "score": 93,
         "advancement": 89
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "score": 88,
         "advancement": 83.5
       },
-      "東京都目黒区": {
+      "目黒区": {
         "score": 85,
         "advancement": 79.8
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "score": 87,
         "advancement": 81.5
       },
-      "東京都杉並区": {
+      "杉並区": {
         "score": 81,
         "advancement": 75
       },
-      "東京都中野区": {
+      "中野区": {
         "score": 75,
         "advancement": 68
       },
-      "東京都豊島区": {
+      "豊島区": {
         "score": 80,
         "advancement": 74.5
       },
-      "東京都新宿区": {
+      "新宿区": {
         "score": 85,
         "advancement": 79.5
       },
-      "東京都台東区": {
+      "台東区": {
         "score": 74,
         "advancement": 66
       },
-      "東京都北区": {
+      "北区": {
         "score": 72,
         "advancement": 64.5
       },
-      "東京都板橋区": {
+      "板橋区": {
         "score": 76,
         "advancement": 69
       },
-      "東京都練馬区": {
+      "練馬区": {
         "score": 77,
         "advancement": 70.5
       },
-      "東京都江東区": {
+      "江東区": {
         "score": 78,
         "advancement": 71.5
       },
-      "東京都品川区": {
+      "品川区": {
         "score": 79,
         "advancement": 73
       },
-      "東京都足立区": {
+      "足立区": {
         "score": 68,
         "advancement": 60
       },
-      "東京都葛飾区": {
+      "葛飾区": {
         "score": 67,
         "advancement": 59.5
       },
-      "東京都江戸川区": {
+      "江戸川区": {
         "score": 66,
         "advancement": 58
       }
     },
     "corporate": {
-      "東京都千代田区": {
+      "千代田区": {
         "establishments": 44500,
         "major": 1085,
         "employees": 1215000
       },
-      "東京都中央区": {
+      "中央区": {
         "establishments": 27300,
         "major": 555,
         "employees": 670000
       },
-      "東京都港区": {
+      "港区": {
         "establishments": 35500,
         "major": 865,
         "employees": 1060000
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "establishments": 23000,
         "major": 525,
         "employees": 635000
       },
-      "東京都新宿区": {
+      "新宿区": {
         "establishments": 24000,
         "major": 515,
         "employees": 618000
       },
-      "東京都豊島区": {
+      "豊島区": {
         "establishments": 10500,
         "major": 195,
         "employees": 245000
       },
-      "東京都台東区": {
+      "台東区": {
         "establishments": 8200,
         "major": 120,
         "employees": 165000
       },
-      "東京都墨田区": {
+      "墨田区": {
         "establishments": 6800,
         "major": 95,
         "employees": 138000
       },
-      "東京都江東区": {
+      "江東区": {
         "establishments": 9500,
         "major": 185,
         "employees": 225000
       },
-      "東京都品川区": {
+      "品川区": {
         "establishments": 8800,
         "major": 175,
         "employees": 210000
       },
-      "東京都目黒区": {
+      "目黒区": {
         "establishments": 5500,
         "major": 88,
         "employees": 118000
       },
-      "東京都文京区": {
+      "文京区": {
         "establishments": 4800,
         "major": 72,
         "employees": 95000
       },
-      "東京都北区": {
+      "北区": {
         "establishments": 5200,
         "major": 68,
         "employees": 105000
       },
-      "東京都荒川区": {
+      "荒川区": {
         "establishments": 4200,
         "major": 52,
         "employees": 85000
       },
-      "東京都板橋区": {
+      "板橋区": {
         "establishments": 4500,
         "major": 55,
         "employees": 88000
       },
-      "東京都練馬区": {
+      "練馬区": {
         "establishments": 5800,
         "major": 62,
         "employees": 108000
       },
-      "東京都足立区": {
+      "足立区": {
         "establishments": 6500,
         "major": 75,
         "employees": 125000
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "establishments": 6200,
         "major": 95,
         "employees": 132000
@@ -8103,7 +8103,7 @@
       }
     ],
     "transport": {
-      "東京都千代田区": {
+      "千代田区": {
         "stations": 6,
         "dailyPassengers": 1860000,
         "lines": [
@@ -8113,7 +8113,7 @@
           "東京メトロ丸ノ内線"
         ]
       },
-      "東京都新宿区": {
+      "新宿区": {
         "stations": 6,
         "dailyPassengers": 2610000,
         "lines": [
@@ -8125,7 +8125,7 @@
           "都営新宿線"
         ]
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "stations": 4,
         "dailyPassengers": 1030000,
         "lines": [
@@ -8135,7 +8135,7 @@
           "東急田園都市線"
         ]
       },
-      "東京都港区": {
+      "港区": {
         "stations": 4,
         "dailyPassengers": 845000,
         "lines": [
@@ -8145,7 +8145,7 @@
           "都営大江戸線"
         ]
       },
-      "東京都中央区": {
+      "中央区": {
         "stations": 2,
         "dailyPassengers": 175000,
         "lines": [
@@ -8153,7 +8153,7 @@
           "東京メトロ銀座線"
         ]
       },
-      "東京都豊島区": {
+      "豊島区": {
         "stations": 4,
         "dailyPassengers": 1230000,
         "lines": [
@@ -8163,7 +8163,7 @@
           "西武池袋線"
         ]
       },
-      "東京都台東区": {
+      "台東区": {
         "stations": 3,
         "dailyPassengers": 455000,
         "lines": [
@@ -8172,7 +8172,7 @@
           "東京メトロ銀座線"
         ]
       },
-      "東京都文京区": {
+      "文京区": {
         "stations": 2,
         "dailyPassengers": 127000,
         "lines": [
@@ -8180,21 +8180,21 @@
           "東京メトロ南北線"
         ]
       },
-      "東京都江東区": {
+      "江東区": {
         "stations": 2,
         "dailyPassengers": 130000,
         "lines": [
           "東京メトロ有楽町線"
         ]
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "stations": 1,
         "dailyPassengers": 105000,
         "lines": [
           "東急田園都市線"
         ]
       },
-      "東京都杉並区": {
+      "杉並区": {
         "stations": 1,
         "dailyPassengers": 145000,
         "lines": [
@@ -8203,55 +8203,55 @@
       }
     },
     "commercial": {
-      "東京都新宿区": {
+      "新宿区": {
         "facilities": 6,
         "malls": 2,
         "cvs": 2,
         "totalGfa": 123665
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "facilities": 6,
         "malls": 2,
         "cvs": 2,
         "totalGfa": 116725
       },
-      "東京都千代田区": {
+      "千代田区": {
         "facilities": 4,
         "malls": 2,
         "cvs": 1,
         "totalGfa": 82280
       },
-      "東京都港区": {
+      "港区": {
         "facilities": 4,
         "malls": 2,
         "cvs": 1,
         "totalGfa": 133300
       },
-      "東京都豊島区": {
+      "豊島区": {
         "facilities": 5,
         "malls": 2,
         "cvs": 1,
         "totalGfa": 120555
       },
-      "東京都台東区": {
+      "台東区": {
         "facilities": 3,
         "malls": 1,
         "cvs": 1,
         "totalGfa": 18380
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "facilities": 3,
         "malls": 1,
         "cvs": 1,
         "totalGfa": 15395
       },
-      "東京都杉並区": {
+      "杉並区": {
         "facilities": 3,
         "malls": 1,
         "cvs": 1,
         "totalGfa": 25310
       },
-      "東京都江東区": {
+      "江東区": {
         "facilities": 1,
         "malls": 1,
         "cvs": 0,
@@ -8259,47 +8259,47 @@
       }
     },
     "medical": {
-      "東京都新宿区": {
+      "新宿区": {
         "facilities": 4,
         "hospitals": 1,
         "beds": 850
       },
-      "東京都千代田区": {
+      "千代田区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 480
       },
-      "東京都港区": {
+      "港区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 900
       },
-      "東京都渋谷区": {
+      "渋谷区": {
         "facilities": 4,
         "hospitals": 1,
         "beds": 300
       },
-      "東京都豊島区": {
+      "豊島区": {
         "facilities": 4,
         "hospitals": 1,
         "beds": 1050
       },
-      "東京都台東区": {
+      "台東区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 350
       },
-      "東京都江東区": {
+      "江東区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 400
       },
-      "東京都文京区": {
+      "文京区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 1000
       },
-      "東京都世田谷区": {
+      "世田谷区": {
         "facilities": 3,
         "hospitals": 1,
         "beds": 700
