@@ -325,6 +325,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 app.use(express.static(path.join(ROOT, 'ui'), { extensions: ['html'] }));
 app.use('/assets', express.static(path.join(ROOT, 'assets')));
+app.use('/screenshots', express.static(path.join(ROOT, 'docs', 'screenshots')));
 
 // Redirect root to dashboard for convenience
 app.get('/', (_req, res) => res.redirect('/dashboard.html'));
@@ -670,6 +671,7 @@ function isPublicPath(p: string): boolean {
     p.startsWith('/dashboard') ||
     p.startsWith('/icons/') ||
     p.startsWith('/assets/') ||
+    p.startsWith('/screenshots/') ||
     // Unguessable UUID is the access-control boundary here (like a Stripe
     // Checkout session link) — same rationale as /api/license below.
     p.startsWith('/artifacts/')

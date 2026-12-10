@@ -42,6 +42,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/ui ./ui
 COPY --from=builder /app/data ./data
 COPY --from=builder /app/assets ./assets
+COPY --from=builder /app/docs/screenshots ./docs/screenshots
 COPY --from=builder /app/config ./config
 COPY --from=builder /app/glama.json ./glama.json
 COPY --from=builder /app/server.json ./server.json

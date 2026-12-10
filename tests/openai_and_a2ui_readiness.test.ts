@@ -427,6 +427,19 @@ describe('A2UI v0.9 MCP resources, tool result surfaces, HTTP catalog & client e
     const icons = cardRes.body.icons as Array<{ src: string }>;
     expect(icons.some((i) => i.src.endsWith('/assets/logo.svg'))).toBe(true);
     expect(icons.some((i) => i.src.endsWith('/assets/logo-512.png'))).toBe(true);
+
+    // Claude Interactive Connectors carousel screenshots served over HTTPS from our domain
+    for (const file of [
+      'area-analysis-widget.png',
+      'inline-widget.png',
+      'dashboard-overview.png',
+      'investment-mode.png',
+      'comparison-mode.png',
+    ]) {
+      const shotRes = await request(app).get(`/screenshots/${file}`);
+      expect(shotRes.status, `/screenshots/${file}`).toBe(200);
+      expect(shotRes.headers['content-type']).toContain('image/png');
+    }
   });
 
   it('client A2UI engine handles standard v0.9 plain literals, optional rootId, OpenAI callTool shapes, prototype guards & exact annual What-If math', () => {

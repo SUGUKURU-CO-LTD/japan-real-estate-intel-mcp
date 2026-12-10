@@ -12,4 +12,7 @@ coverage
 *.md
 !README.md
 tests
-docs
+docs/*
+!docs/screenshots
+docs/screenshots/*
+!docs/screenshots/*.png
