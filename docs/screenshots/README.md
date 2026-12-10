@@ -6,10 +6,11 @@ Place screenshots and demo recordings here for README and directory submissions.
 
 | File | Description | Size |
 |------|-------------|------|
-| `dashboard-overview.png` | Main 2D map dashboard with panels (6 layers, 10 prefectures) | 1280x800 recommended |
+| `area-analysis-widget.png` | A2UI v0.9 interactive area analysis card (`analyze_area`, Scoring Focus ChoicePicker + 5-axis bars) | 1520px HiDPI (pure UI) |
+| `inline-widget.png` | A2UI v0.9 interactive cashflow card (`simulate_leveraged_cashflow`, What-If sliders + live 10Y recalculate) | 1520px HiDPI (pure UI) |
+| `dashboard-overview.png` | Main 2D map dashboard with panels (6 layers, 10 prefectures) | 1280x800 |
 | `investment-mode.png` | 不動産投資 (investment) mode — area drilldown with investment score | 1280x800 |
 | `comparison-mode.png` | Prefecture side-by-side comparison map + radar chart | 1280x800 |
-| `inline-widget.png` | MCP Apps inline card widget (`simulate_leveraged_cashflow`) inside host iframe | 1280x800 |
 | `demo-preview.webm` | ~45s dashboard demo (`pnpm run demo:record`) | 1280x800 |
 
 ## How to Capture

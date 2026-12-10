@@ -30,12 +30,14 @@ import {
 } from '../src/a2ui/index.js';
 import {
   applyA2uiMessages,
+  buildCashflowRerunArgs,
   buildFallbackA2uiMessages,
   computeCashflowWhatIf,
   resolveBoundValue,
   resolvePointer,
   setPointerImmutable,
 } from '../ui-src/src/a2ui/engine.js';
+import { LeveragedCashflowInput } from '../src/schemas.js';
 import { extractA2uiPayload, mergeToolResult } from '../ui-src/src/bridge/toolResult.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -503,5 +505,47 @@ describe('A2UI v0.9 MCP resources, tool result surfaces, HTTP catalog & client e
     const fallbackState = applyA2uiMessages(fallback);
     expect(fallbackState?.surfaceId).toBe('rei-custom_unknown_tool');
     expect(fallbackState?.components.has('root')).toBe(true);
+
+    // Live What-If cashflow rerun args builder: preserves lastArgs, drops stale fixed loanAmount,
+    // and passes strict LeveragedCashflowInput Zod validation even when lastArgs is absent
+    const rerunWithArgs = buildCashflowRerunArgs(
+      { prefecture: '愛知県', city: '名古屋市中区', ...model },
+      {
+        prefecture: 'Aichi',
+        city: 'Naka-ku, Nagoya',
+        askingPrice: 50_000_000,
+        annualRent: 3_800_000,
+        loan: { ltvPct: 75, loanAmount: 37_500_000, interestRatePct: 2.0, termYears: 25 },
+      },
+      80,
+      2.5,
+    );
+    expect(rerunWithArgs).not.toBeNull();
+    expect((rerunWithArgs?.loan as Record<string, unknown>)?.loanAmount).toBeUndefined();
+    expect((rerunWithArgs?.loan as Record<string, unknown>)?.ltvPct).toBe(80);
+    expect((rerunWithArgs?.loan as Record<string, unknown>)?.interestRatePct).toBe(2.5);
+    expect(LeveragedCashflowInput.safeParse(rerunWithArgs).success).toBe(true);
+
+    // Fallback reconstruction strictly from structuredContent when host omits toolInput
+    const rerunFromResultOnly = buildCashflowRerunArgs(
+      {
+        prefecture: '東京都',
+        city: '新宿区',
+        summaryKpis: { initialEquity: 15_000_000, loanAmount: 45_000_000, ltvPct: 75, year1Noi: 3_600_000 },
+        assumptions: { simulationYears: 10, termYears: 25, vacancyRate: 5, paymentType: 'equal_payment' },
+        yearlyRows: [{ grossRent: 4_200_000, operatingExpense: 300_000, propertyTax: 90_000 }],
+      },
+      undefined,
+      65,
+      1.75,
+    );
+    expect(rerunFromResultOnly).not.toBeNull();
+    expect(rerunFromResultOnly?.askingPrice).toBe(60_000_000);
+    expect(rerunFromResultOnly?.annualRent).toBe(4_200_000);
+    expect(rerunFromResultOnly?.vacancyRate).toBe(0.05);
+    expect(LeveragedCashflowInput.safeParse(rerunFromResultOnly).success).toBe(true);
+
+    // Missing required context returns null safely
+    expect(buildCashflowRerunArgs({}, undefined, 70, 2.0)).toBeNull();
   });
 });

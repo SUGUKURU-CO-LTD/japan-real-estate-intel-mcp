@@ -195,6 +195,132 @@ export function computeCashflowWhatIf(
   };
 }
 
+/**
+ * Builds valid `simulate_leveraged_cashflow` arguments from the prior tool input
+ * and/or structured tool result when the user triggers a live 10-year server
+ * recalculation from the What-If sliders.
+ */
+export function buildCashflowRerunArgs(
+  toolResult: Record<string, unknown> | null | undefined,
+  lastArgs: Record<string, unknown> | undefined,
+  ltvPct: number,
+  interestRatePct: number,
+): Record<string, unknown> | null {
+  if (!Number.isFinite(ltvPct) || !Number.isFinite(interestRatePct)) return null;
+  const clampedLtv = Math.min(100, Math.max(0, Math.round(ltvPct * 10) / 10));
+  const clampedRate = Math.min(20, Math.max(0, Math.round(interestRatePct * 100) / 100));
+
+  const nextArgs: Record<string, unknown> = lastArgs ? { ...lastArgs } : {};
+  const kpis =
+    toolResult?.summaryKpis && typeof toolResult.summaryKpis === 'object'
+      ? (toolResult.summaryKpis as Record<string, unknown>)
+      : undefined;
+  const resultAssumptions =
+    toolResult?.assumptions && typeof toolResult.assumptions === 'object'
+      ? (toolResult.assumptions as Record<string, unknown>)
+      : undefined;
+  const yearlyRows = Array.isArray(toolResult?.yearlyRows)
+    ? (toolResult.yearlyRows as Array<Record<string, unknown>>)
+    : [];
+  const year1 = yearlyRows[0];
+
+  const prefecture =
+    (typeof nextArgs.prefecture === 'string' && nextArgs.prefecture.trim()
+      ? nextArgs.prefecture
+      : undefined) ??
+    (typeof toolResult?.prefecture === 'string' && toolResult.prefecture.trim()
+      ? toolResult.prefecture
+      : undefined);
+  const city =
+    (typeof nextArgs.city === 'string' && nextArgs.city.trim() ? nextArgs.city : undefined) ??
+    (typeof toolResult?.city === 'string' && toolResult.city.trim() ? toolResult.city : undefined);
+  if (!prefecture || !city) return null;
+  nextArgs.prefecture = prefecture;
+  nextArgs.city = city;
+
+  if (typeof nextArgs.askingPrice !== 'number' || nextArgs.askingPrice <= 0) {
+    const origLoan = typeof kpis?.loanAmount === 'number' ? kpis.loanAmount : 0;
+    const origLtv = typeof kpis?.ltvPct === 'number' ? kpis.ltvPct : 0;
+    const origEquity = typeof kpis?.initialEquity === 'number' ? kpis.initialEquity : 0;
+    const inferredPrice =
+      origLoan > 0 && origLtv > 0
+        ? Math.round(origLoan / (origLtv / 100))
+        : origEquity + origLoan > 0
+          ? Math.round(origEquity + origLoan)
+          : 0;
+    if (inferredPrice <= 0) return null;
+    nextArgs.askingPrice = inferredPrice;
+  }
+
+  if (typeof nextArgs.vacancyRate !== 'number' || nextArgs.vacancyRate < 0 || nextArgs.vacancyRate > 1) {
+    const rawVacPct =
+      typeof resultAssumptions?.vacancyRate === 'number' ? resultAssumptions.vacancyRate : 5;
+    nextArgs.vacancyRate = Math.min(0.95, Math.max(0, rawVacPct > 1 ? rawVacPct / 100 : rawVacPct));
+  }
+
+  if (typeof nextArgs.annualRent !== 'number' || nextArgs.annualRent <= 0) {
+    const grossRent = typeof year1?.grossRent === 'number' ? year1.grossRent : 0;
+    const year1Noi = typeof kpis?.year1Noi === 'number' ? kpis.year1Noi : 0;
+    const vac = typeof nextArgs.vacancyRate === 'number' ? nextArgs.vacancyRate : 0.05;
+    const inferredRent =
+      grossRent > 0
+        ? Math.round(grossRent)
+        : year1Noi > 0
+          ? Math.round(year1Noi / Math.max(0.1, 1 - vac))
+          : 0;
+    if (inferredRent <= 0) return null;
+    nextArgs.annualRent = inferredRent;
+  }
+
+  if (nextArgs.operatingExpenseAnnual === undefined && typeof year1?.operatingExpense === 'number') {
+    nextArgs.operatingExpenseAnnual = Math.max(0, Math.round(year1.operatingExpense));
+  }
+  if (nextArgs.propertyTaxAnnual === undefined && typeof year1?.propertyTax === 'number') {
+    nextArgs.propertyTaxAnnual = Math.max(0, Math.round(year1.propertyTax));
+  }
+
+  const prevLoan =
+    nextArgs.loan && typeof nextArgs.loan === 'object'
+      ? { ...(nextArgs.loan as Record<string, unknown>) }
+      : {};
+  // Always clear fixed loanAmount so the server recomputes loan amount from the new ltvPct
+  delete prevLoan.loanAmount;
+  const nextLoan: Record<string, unknown> = {
+    ...prevLoan,
+    ltvPct: clampedLtv,
+    interestRatePct: clampedRate,
+  };
+  if (nextLoan.termYears === undefined && typeof resultAssumptions?.termYears === 'number') {
+    nextLoan.termYears = Math.max(1, Math.min(50, Math.round(resultAssumptions.termYears)));
+  }
+  if (nextLoan.paymentType === undefined && typeof resultAssumptions?.paymentType === 'string') {
+    nextLoan.paymentType = resultAssumptions.paymentType;
+  }
+  nextArgs.loan = nextLoan;
+
+  if (nextArgs.assumptions && typeof nextArgs.assumptions === 'object') {
+    nextArgs.assumptions = { ...(nextArgs.assumptions as Record<string, unknown>) };
+  } else if (resultAssumptions) {
+    const restoredAssumptions: Record<string, unknown> = {};
+    for (const key of [
+      'simulationYears',
+      'rentGrowthPct',
+      'expenseGrowthPct',
+      'depreciationYears',
+      'marginalTaxRatePct',
+    ] as const) {
+      if (typeof resultAssumptions[key] === 'number' && Number.isFinite(resultAssumptions[key])) {
+        restoredAssumptions[key] = resultAssumptions[key];
+      }
+    }
+    if (Object.keys(restoredAssumptions).length > 0) {
+      nextArgs.assumptions = restoredAssumptions;
+    }
+  }
+
+  return nextArgs;
+}
+
 function dotPathToPointer(dotPath: string): string {
   return '/' + dotPath.split('.').join('/');
 }

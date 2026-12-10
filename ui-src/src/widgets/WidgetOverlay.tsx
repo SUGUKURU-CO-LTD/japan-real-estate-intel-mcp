@@ -13,7 +13,7 @@ import {
 } from '../bridge/hostAdapter';
 import { extractA2uiPayload, mergeToolResult } from '../bridge/toolResult';
 import { A2uiSurfaceRenderer } from '../a2ui/A2uiSurfaceRenderer';
-import { buildFallbackA2uiMessages } from '../a2ui/engine';
+import { buildCashflowRerunArgs, buildFallbackA2uiMessages } from '../a2ui/engine';
 import type { A2uiToolResultMeta, A2uiUserAction } from '../a2ui/types';
 import { getUiStrings, type UiLocale } from '../utils/i18n';
 import { getWidgetConfig } from './registry';
@@ -55,6 +55,7 @@ export function WidgetOverlay({
   const [exportStatus, setExportStatus] = useState<ExportStatus>('idle');
   const [busyAction, setBusyAction] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [choiceResetToken, setChoiceResetToken] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const config = getWidgetConfig(tool.name);
@@ -155,6 +156,77 @@ export function WidgetOverlay({
       return;
     }
 
+    if (name === 'rerun_cashflow') {
+      const ltvPct = typeof context?.ltvPct === 'number' ? context.ltvPct : Number(context?.ltvPct);
+      const interestRatePct =
+        typeof context?.interestRatePct === 'number'
+          ? context.interestRatePct
+          : Number(context?.interestRatePct);
+      const nextArgs = buildCashflowRerunArgs(
+        tool.result,
+        tool.name === 'simulate_leveraged_cashflow' ? lastArgs : undefined,
+        ltvPct,
+        interestRatePct,
+      );
+
+      if (canCallServerTool && nextArgs) {
+        setBusyAction(true);
+        setActionError(null);
+        setActionNotice(null);
+        try {
+          const rawRes = await hostCallTool(app, 'simulate_leveraged_cashflow', nextArgs);
+          if (!rawRes || typeof rawRes !== 'object') {
+            setActionError(strings.actionFailedFallback);
+            return;
+          }
+          const merged = mergeToolResult(rawRes as Parameters<typeof mergeToolResult>[0]);
+          if (!merged || merged.__isError === true) {
+            setActionError(
+              typeof merged?.errorMessage === 'string' && merged.errorMessage.trim()
+                ? merged.errorMessage
+                : strings.actionFailedFallback,
+            );
+            return;
+          }
+          const nextA2ui = extractA2uiPayload(rawRes);
+          onToolResultUpdate?.('simulate_leveraged_cashflow', merged, nextA2ui, nextArgs);
+          const nextKpis =
+            merged.summaryKpis && typeof merged.summaryKpis === 'object'
+              ? (merged.summaryKpis as Record<string, unknown>)
+              : undefined;
+          void hostUpdateContext(app, {
+            sourceTool: 'simulate_leveraged_cashflow',
+            recalculatedLoan: { ltvPct, interestRatePct },
+            tenYearIrrPct: nextKpis?.tenYearIrrPct ?? null,
+            year1Dscr: nextKpis?.year1Dscr ?? null,
+          });
+          setActionNotice(
+            strings.whatIfRecalculated
+              .replace('{ltv}', String(ltvPct))
+              .replace('{rate}', String(interestRatePct)),
+          );
+        } catch {
+          setActionError(strings.actionFailedFallback);
+        } finally {
+          setBusyAction(false);
+        }
+      } else if (canMessage) {
+        setActionError(null);
+        setActionNotice(null);
+        const prompt =
+          locale === 'en'
+            ? `Re-run simulate_leveraged_cashflow with LTV ${ltvPct}% and annual interest rate ${interestRatePct}% while keeping the other property assumptions.`
+            : `先ほどの物件前提のまま、LTV ${ltvPct}%・金利 ${interestRatePct}% に変更して simulate_leveraged_cashflow を再計算してください。`;
+        const sent = await hostSendMessage(app, prompt);
+        if (!sent) {
+          setActionError(strings.actionFailedFallback);
+        }
+      } else {
+        setActionError(strings.actionFailedFallback);
+      }
+      return;
+    }
+
     if (name === 'call_tool' && typeof context?.toolName === 'string') {
       const targetTool = context.toolName;
       const basePref =
@@ -185,6 +257,7 @@ export function WidgetOverlay({
       if (canCallServerTool) {
         setBusyAction(true);
         setActionError(null);
+        setActionNotice(null);
         try {
           const rawRes = await hostCallTool(app, targetTool, nextArgs);
           if (!rawRes || typeof rawRes !== 'object') {
@@ -204,6 +277,10 @@ export function WidgetOverlay({
           }
           const nextA2ui = extractA2uiPayload(rawRes);
           onToolResultUpdate?.(targetTool, merged, nextA2ui, nextArgs);
+          void hostUpdateContext(app, {
+            sourceTool: targetTool,
+            appliedArgs: nextArgs,
+          });
         } catch {
           setChoiceResetToken((n) => n + 1);
           setActionError(strings.actionFailedFallback);
@@ -315,6 +392,21 @@ export function WidgetOverlay({
             type="button"
             className="a2ui-action-alert-dismiss"
             onClick={() => setActionError(null)}
+            aria-label={strings.dismissNotice}
+            title={strings.dismissNotice}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {actionNotice && !actionError && (
+        <div className="a2ui-action-success" role="status" aria-live="polite">
+          <span>✓ {actionNotice}</span>
+          <button
+            type="button"
+            className="a2ui-action-alert-dismiss"
+            onClick={() => setActionNotice(null)}
             aria-label={strings.dismissNotice}
             title={strings.dismissNotice}
           >

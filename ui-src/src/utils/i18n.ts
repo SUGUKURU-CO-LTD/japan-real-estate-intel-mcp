@@ -49,6 +49,8 @@ export interface UiStrings {
   whatIfReset: string;
   whatIfRerun: string;
   whatIfUpdating: string;
+  whatIfRecalculated: string;
+  whatIfRateLabel: string;
   actionFailedFallback: string;
   dismissNotice: string;
   mapTitle: string;
@@ -89,6 +91,8 @@ const JA_STRINGS: UiStrings = {
   whatIfReset: 'リセット',
   whatIfRerun: 'この条件で10年再計算',
   whatIfUpdating: '再計算中…',
+  whatIfRecalculated: 'サーバー再計算を反映しました（LTV {ltv}% / 金利 {rate}%）',
+  whatIfRateLabel: '金利',
   actionFailedFallback: '再計算に失敗しました。条件を確認してもう一度お試しください。',
   dismissNotice: '通知を閉じる',
   mapTitle: '日本不動産インテリジェンス',
@@ -129,6 +133,8 @@ const EN_STRINGS: UiStrings = {
   whatIfReset: 'Reset',
   whatIfRerun: 'Re-run 10Y Model',
   whatIfUpdating: 'Recalculating…',
+  whatIfRecalculated: 'Updated with live 10Y model (LTV {ltv}% / Rate {rate}%)',
+  whatIfRateLabel: 'Rate',
   actionFailedFallback: 'Could not refresh the analysis. Please try again.',
   dismissNotice: 'Dismiss notice',
   mapTitle: 'Japan Real Estate Intel',

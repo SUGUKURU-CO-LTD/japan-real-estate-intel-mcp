@@ -42,14 +42,15 @@ Verify these public endpoints return HTTP 200 (or report immediately if blocked)
 - **Privacy Policy URL:** `https://realestate-mcp.jp/privacy-policy.html`
 - **Support Contact:** `info@sugu-kuru.co.jp`
 - **Icon URL (if URL field shown):** `https://realestate-mcp.jp/assets/logo-512.png` (or leave default `/favicon.ico`)
-- **Carousel Screenshots (upload all 4 files in order, 1280x800 PNG):**
-  1. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\dashboard-overview.png`
-  2. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\investment-mode.png`
-  3. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\comparison-mode.png`
-  4. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\inline-widget.png`
+- **Carousel Screenshots (upload all 5 clean pure-UI PNG files in order, >=1280px wide, no prompt chrome):**
+  1. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\area-analysis-widget.png`
+  2. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\inline-widget.png`
+  3. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\dashboard-overview.png`
+  4. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\investment-mode.png`
+  5. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\comparison-mode.png`
 - **Description:**
 ```
-Japan Real Estate Intel provides structured market analysis across 10 major Japanese prefectures (Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 focused, read-only MCP tools (all 16 tools and all 6 prompts available on Free tier without login) with official MCP Apps inline widgets and an on-demand 2D interactive map powered by Geospatial Information Authority of Japan (GSI) tiles.
+Japan Real Estate Intel is an interactive MCP App delivering structured market analysis across 10 major Japanese prefectures (Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 read-only MCP tools (all 16 tools and all 6 prompts available on Free tier without login). Thirteen tools render live interactive A2UI v0.9 widgets right inside Claude—complete with Scoring Focus switchers, What-If LTV & interest-rate sliders with live 10-year server recalculation, interactive tabs, sources modals, CSV/PNG export, EN/JA toggle, fullscreen mode, and an on-demand 2D interactive map powered by Geospatial Information Authority of Japan (GSI) tiles.
 
 Key Capabilities (Free Tier — All 16 Tools, No Login Required):
 - analyze_area & assess_property_risk: 5-axis composite scoring, land price trend, flood/landslide/earthquake hazard risk, vacancy rate, and commute accessibility.
@@ -63,7 +64,7 @@ Optional Pro Tier (via signed _licenseKey argument or X-License-Key header): unl
 ```
 
 ## Step 5: Fill Use Cases, Data Handling, Company & Testing Notes
-- **Company name:** `株式会社スグクル (Sugukuru Inc.)`
+- **Company name:** `スグクル株式会社 (Sugukuru Inc.)`
 - **Company website:** `https://realestate-mcp.jp`
 - **Use cases:**
 ```

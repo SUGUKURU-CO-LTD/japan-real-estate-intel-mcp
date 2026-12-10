@@ -194,6 +194,27 @@ export function A2uiSurfaceRenderer({
             </strong>
           </div>
         </div>
+        {canInvokeActions && (
+          <div className="a2ui-whatif-footer">
+            <span className="a2ui-whatif-params">
+              LTV {effectiveLtv}% / {strings.whatIfRateLabel} {effectiveRate}%
+            </span>
+            <button
+              type="button"
+              className="rei-widget-action-btn a2ui-btn primary a2ui-whatif-rerun"
+              disabled={busyAction}
+              onClick={() =>
+                emitAction('whatif_rerun_btn', 'rerun_cashflow', {
+                  ltvPct: effectiveLtv,
+                  interestRatePct: effectiveRate,
+                })
+              }
+            >
+              <span aria-hidden="true">↻ </span>
+              {busyAction ? strings.whatIfUpdating : strings.whatIfRerun}
+            </button>
+          </div>
+        )}
       </div>
     );
   }

@@ -119,24 +119,38 @@ describe('Directory submission readiness manifests & assets', () => {
     expect(pkg.files).toContain('skills');
   });
 
-  it('all 4 current 1280x800 PNG screenshots exist and legacy screenshots are removed', () => {
-    const expected = [
+  it('all 5 current >=1000px PNG screenshots exist and legacy screenshots are removed', () => {
+    const mapScreenshots = [
       'dashboard-overview.png',
       'investment-mode.png',
       'comparison-mode.png',
-      'inline-widget.png',
     ];
-    for (const file of expected) {
+    const widgetScreenshots = [
+      'inline-widget.png',
+      'area-analysis-widget.png',
+    ];
+
+    for (const file of mapScreenshots) {
       const fullPath = join(ROOT, 'docs', 'screenshots', file);
       expect(existsSync(fullPath), `Missing screenshot: ${file}`).toBe(true);
       const buf = readFileSync(fullPath);
-      // PNG magic header
       expect(buf.subarray(0, 4).toString('hex')).toBe('89504e47');
-      // IHDR width and height (big-endian uint32 at bytes 16 and 20)
       const width = buf.readUInt32BE(16);
       const height = buf.readUInt32BE(20);
       expect(width, `${file} width`).toBe(1280);
       expect(height, `${file} height`).toBe(800);
+    }
+
+    for (const file of widgetScreenshots) {
+      const fullPath = join(ROOT, 'docs', 'screenshots', file);
+      expect(existsSync(fullPath), `Missing screenshot: ${file}`).toBe(true);
+      const buf = readFileSync(fullPath);
+      expect(buf.subarray(0, 4).toString('hex')).toBe('89504e47');
+      const width = buf.readUInt32BE(16);
+      const height = buf.readUInt32BE(20);
+      // Claude Interactive Connector / MCP Apps requires >= 1000px wide pure-UI PNGs
+      expect(width, `${file} width`).toBeGreaterThanOrEqual(1000);
+      expect(height, `${file} height`).toBeGreaterThanOrEqual(800);
     }
 
     expect(existsSync(join(ROOT, 'docs', 'screenshots', '3d-view.png'))).toBe(false);

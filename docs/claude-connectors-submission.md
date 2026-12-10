@@ -67,12 +67,13 @@ pnpm build && pnpm test tests/tool_annotations.test.ts tests/output_schemas.test
 | Icon | — | `https://realestate-mcp.jp/assets/logo-512.png`（または `https://realestate-mcp.jp/favicon.ico`） |
 | URL slug | **公開後は変更不可** | `japan-real-estate-intel`（他候補と衝突する場合は `japan-real-estate-intel-mcp`） |
 
-MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以上, 3〜5枚, アプリ応答部分のみをクロップ、プロンプト文言は画像に含めない）:
+MCP Apps（インタラクティブコネクター）のカルーセルスクリーンショット仕様（PNG, 幅1000px以上, 3〜5枚, アプリ応答UIのみをクロップしプロンプト文言や擬似チャットヘッダーは含めない）:
 
-- `docs/screenshots/dashboard-overview.png`
-- `docs/screenshots/investment-mode.png`
-- `docs/screenshots/comparison-mode.png`
-- `docs/screenshots/inline-widget.png`
+- `docs/screenshots/area-analysis-widget.png`（1520px HiDPI: A2UI v0.9 エリア総合分析カード — 分析視点 ChoicePicker・KPI・5軸バー・地図/災害リスク/深掘りアクション）
+- `docs/screenshots/inline-widget.png`（1520px HiDPI: A2UI v0.9 キャッシュフロー試算カード — 感応度タブ・What-If スライダー・`この条件で10年再計算` ライブ再計算・感応度テーブル）
+- `docs/screenshots/dashboard-overview.png`（1280×800: 国土地理院 2D インタラクティブ地図ダッシュボード・名古屋市中区）
+- `docs/screenshots/investment-mode.png`（1280×800: 投資分析モード・名古屋市中村区）
+- `docs/screenshots/comparison-mode.png`（1280×800: 都道府県比較モード・愛知県 vs 東京都）
 
 再生成: `pnpm run build:ui && pnpm run screenshots`（Playwright Chromiumが必要、初回のみ `pnpm exec playwright install chromium`）。各画像に対応するプロンプト文言は [free-demo-prompts.md](./free-demo-prompts.md) を参照して個別に用意する。
 
@@ -81,7 +82,7 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 ## 4. Use cases / Data handling
 
 **Use cases:**
-- 主な用途: 日本の不動産データ（地価・取引価格・災害リスク・人口統計・用途地域・融資CF・市場予測など）のクロス分析、投資判断支援、店舗出店戦略。
+- 主な用途: 日本の不動産データ（地価・取引価格・災害リスク・人口統計・用途地域・融資CF・市場予測など）のクロス分析、投資判断支援、店舗出店戦略。16ツール中13ツールが MCP Apps + A2UI v0.9 のインタラクティブ UI（分析視点 ChoicePicker によるインライン再分析、What-If スライダー＋ライブ10年サーバー再計算、タブ切替、出典モーダル、2D 国土地理院地図、全画面表示、EN/JA切替、CSV/PNG書き出し）を提供。
 - 接続前に必要なもの: **なし**（アカウント登録不要）。全16ツールの画面・Markdown分析および全6プロンプトはFreeプランでそのまま利用可能。Pro/Enterprise機能（PDF/XLSX/CSVアーティファクト出力・自社ブランディング・月間無制限呼び出し）はツール引数 `_licenseKey` または `X-License-Key` ヘッダー（Stripe購入後に発行）で任意に解放。
 - 読み取り/書き込み: **読み取りのみ**（データ分析結果を返すのみで、外部システムへの書き込みは一切行わない）。
 
@@ -96,7 +97,7 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 
 | フィールド | 値 |
 |---|---|
-| Company name | 株式会社スグクル (Sugukuru Inc.) |
+| Company name | スグクル株式会社 (Sugukuru Inc.) |
 | Website | https://realestate-mcp.jp |
 | Review contact | 申請者（壁）のアカウント情報が自動入力される |
 
@@ -138,7 +139,7 @@ CI/スクリプトでは代行不可な最終手動確認。上から順に実�
 - [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.2.0",...}` を返すことを確認。
 - [ ] **実際のCustom Connectorとして接続**: Claude.ai > Settings > Connectors > Add custom connector に `https://realestate-mcp.jp/mcp` を追加し、[free-demo-prompts.md](./free-demo-prompts.md) の3プロンプトを実行して結果とダッシュボードウィジェットが正しく表示されることを確認する。
 - [ ] **Pro/Enterpriseデモキーの発行**: 上記「7. Test & launch」の手順で`enterprise`ティアの期限付きキーを発行し、ツール引数 `_licenseKey`（または `X-License-Key` ヘッダー）経由で `generate_area_report`（`format: "pdf"` アーティファクト）などPro限定エクスポート機能が実際に解放されることを本番URLに対して確認する（注意: クレデンシャルは公開フィールドに貼らず、レビュー担当者へのテストノート／指示があった経路のみに記載）。
-- [ ] **カルーセルスクリーンショット最終確認**: `pnpm run build:ui && pnpm run screenshots` を実行し、`docs/screenshots/` の4枚（`dashboard-overview` / `investment-mode` / `comparison-mode` / `inline-widget`）が実際のUIと一致していることを目視確認する。
+- [ ] **カルーセルスクリーンショット最終確認**: `pnpm run build:ui && pnpm run screenshots` を実行し、`docs/screenshots/` の5枚（`area-analysis-widget` / `inline-widget` / `dashboard-overview` / `investment-mode` / `comparison-mode`）が実際のインタラクティブUIのみをクロップしていることを目視確認する。
 - [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.2.0` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
 - [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.2.0` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。
 - [ ] **GHCR (Docker) 公開の確認**: `docker pull ghcr.io/sugukuru-co-ltd/japan-real-estate-intel-mcp:8.2.0` が成功すること（`.github/workflows/docker.yml`、`test`ジョブ成功後に`build-push`が実行される）。

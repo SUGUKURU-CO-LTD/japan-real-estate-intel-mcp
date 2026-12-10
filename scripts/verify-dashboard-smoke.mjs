@@ -372,6 +372,109 @@ iframe.src = '/dashboard.html';
 </body>
 </html>`;
 
+const CASHFLOW_SERVER_TOOLS_HOST_HTML = `<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="UTF-8"><title>Cashflow What-If ServerTools Host</title></head>
+<body>
+<iframe id="app-frame" style="width:900px;height:660px;border:0"></iframe>
+<script>
+const iframe = document.getElementById('app-frame');
+const initialPayload = ${JSON.stringify(WIDGET_TEST_PAYLOAD)};
+const initialMeta = ${JSON.stringify(WIDGET_A2UI_META)};
+const updatedPayload = {
+  ...initialPayload,
+  summary: '愛知県 名古屋市中区（LTV 85% / 金利 2.5%）再計算: 10年IRR 10.8%、1年目DSCR 1.24x。',
+  summaryKpis: {
+    ...initialPayload.summaryKpis,
+    initialEquity: 7500000,
+    loanAmount: 42500000,
+    ltvPct: 85.0,
+    year1Dscr: 1.24,
+    year1CashOnCashPct: 7.4,
+    tenYearIrrPct: 10.8,
+    equityMultiple: 2.04,
+  },
+  assumptions: { ...initialPayload.assumptions, interestRatePct: 2.5 },
+};
+const updatedMeta = {
+  'org.a2ui/ui': {
+    ...initialMeta['org.a2ui/ui'],
+    messages: [
+      initialMeta['org.a2ui/ui'].messages[0],
+      initialMeta['org.a2ui/ui'].messages[1],
+      { version: 'v0.9', updateDataModel: { surfaceId: 'rei-simulate_leveraged_cashflow', path: '/', value: updatedPayload } },
+    ],
+  },
+};
+window.__calledTools = [];
+window.addEventListener('message', (event) => {
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== '2.0') return;
+  if (msg.method === 'ui/initialize' && msg.id !== undefined) {
+    iframe.contentWindow.postMessage({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: {
+        protocolVersion: '2026-01-26',
+        hostInfo: { name: 'cf-smoke-host', version: '1.0.0' },
+        hostCapabilities: { message: {}, serverTools: {}, updateModelContext: {} },
+        hostContext: {
+          theme: 'dark',
+          locale: 'ja-JP',
+          availableDisplayModes: ['inline', 'fullscreen'],
+          toolInfo: {
+            tool: {
+              name: 'simulate_leveraged_cashflow',
+              description: 'Leveraged cashflow',
+              inputSchema: { type: 'object', properties: {} }
+            }
+          }
+        }
+      }
+    }, '*');
+  } else if (msg.method === 'ui/notifications/initialized') {
+    iframe.contentWindow.postMessage({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/tool-input',
+      params: {
+        arguments: {
+          prefecture: '愛知県',
+          city: '名古屋市中区',
+          askingPrice: 50000000,
+          annualRent: 3800000,
+          loan: { ltvPct: 75, loanAmount: 37500000, interestRatePct: 2.0, termYears: 25 }
+        }
+      }
+    }, '*');
+    iframe.contentWindow.postMessage({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/tool-result',
+      params: {
+        content: [{ type: 'text', text: initialPayload.summary }],
+        structuredContent: initialPayload,
+        _meta: initialMeta
+      }
+    }, '*');
+  } else if (msg.method === 'tools/call' && msg.id !== undefined) {
+    window.__calledTools.push(msg.params);
+    iframe.contentWindow.postMessage({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: {
+        content: [{ type: 'text', text: updatedPayload.summary }],
+        structuredContent: updatedPayload,
+        _meta: updatedMeta
+      }
+    }, '*');
+  } else if (msg.method === 'ui/update-model-context' && msg.id !== undefined) {
+    iframe.contentWindow.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+  }
+});
+iframe.src = '/dashboard.html';
+</script>
+</body>
+</html>`;
+
 const FALLBACK_CASHFLOW_HOST_HTML = buildWidgetHostHtml({
   toolName: 'simulate_leveraged_cashflow',
   toolDescription: 'Leveraged cashflow (fallback without _meta)',
@@ -409,6 +512,11 @@ function startStaticServer(root) {
       if (path === '/smoke-choice-servertools.html') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(CHOICE_SERVER_TOOLS_HOST_HTML);
+        return;
+      }
+      if (path === '/smoke-cashflow-rerun.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(CASHFLOW_SERVER_TOOLS_HOST_HTML);
         return;
       }
       if (path === '/smoke-fallback-cashflow.html') {
@@ -764,6 +872,38 @@ async function main() {
       ? pass('Fallback cashflow A2UI surface (stripped _meta) renders Tabs + live What-If preview box')
       : fail('Fallback cashflow A2UI surface failed to show live What-If preview box');
     await fbPage.close();
+
+    // 2a-quinquies. Cashflow What-If live server recalculation round-trip (Re-run 10Y Model)
+    const cfPage = await browser.newPage({ viewport: { width: 1024, height: 740 } });
+    cfPage.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`[cashflow-rerun] ${msg.text()}`);
+    });
+    cfPage.on('pageerror', (err) => errors.push(`[cashflow-rerun] ${String(err)}`));
+    await cfPage.goto(`http://127.0.0.1:${PORT}/smoke-cashflow-rerun.html`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    });
+    const cfFrame = cfPage.frameLocator('#app-frame');
+    await cfFrame.locator('[role="tab"]').nth(1).click();
+    await cfFrame.locator('.a2ui-slider input[type="range"]').nth(0).fill('85');
+    await cfFrame.locator('.a2ui-slider input[type="range"]').nth(1).fill('2.5');
+    const rerunBtn = cfFrame.locator('.a2ui-whatif-rerun');
+    await rerunBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await rerunBtn.click();
+    await cfPage.waitForTimeout(250);
+    const cfCalled = await cfPage.evaluate(() => window.__calledTools);
+    const cfSuccessText = await cfFrame.locator('.a2ui-action-success').innerText().catch(() => '');
+    const cfBodyText = await cfFrame.locator('.rei-widget').innerText().catch(() => '');
+    const sentLoan = cfCalled[0]?.arguments?.loan;
+    cfCalled[0]?.name === 'simulate_leveraged_cashflow' &&
+    sentLoan?.ltvPct === 85 &&
+    sentLoan?.interestRatePct === 2.5 &&
+    sentLoan?.loanAmount === undefined &&
+    cfSuccessText.includes('LTV 85%') &&
+    cfBodyText.includes('10.8%')
+      ? pass('Cashflow What-If Re-run 10Y Model invokes serverTools with updated LTV/rate, drops stale loanAmount, and refreshes KPIs')
+      : fail(`Cashflow What-If rerun failed (called=${JSON.stringify(cfCalled)}, notice=${cfSuccessText})`);
+    await cfPage.close();
 
     // 2b & 2c. assess_property_risk -> 地図で開く opens analyzed prefecture/ward on flood_risk layer
     // (both with structured prefecture/city and via lastArgs.address fallback without defaulting to Aichi)

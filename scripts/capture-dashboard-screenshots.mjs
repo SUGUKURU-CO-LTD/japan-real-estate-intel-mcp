@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 /**
- * Capture dashboard & inline widget screenshots for README and directory listings.
+ * Capture clean dashboard & inline A2UI widget screenshots for README and directory listings
+ * (Claude Interactive Connectors & OpenAI Apps Directory).
+ *
+ * Guidelines honored:
+ * - 5 PNGs (within Claude's 3-5 screenshot requirement), every image >= 1000px wide
+ * - Pure interactive app UI only (no chat prompt bars or fake host chrome)
+ *
  * Requires: pnpm exec playwright install chromium (one-time)
  * Usage: pnpm run build:ui && pnpm run screenshots
  */
@@ -44,10 +50,13 @@ const SAMPLE_CASHFLOW_RESULT = {
     simulationYears: 10,
     interestRatePct: 2.0,
     termYears: 25,
+    vacancyRate: 5,
+    paymentType: 'equal_payment',
   },
   sensitivity: [
     { label: 'ベース (2.0% / 空室5%)', tenYearIrrPct: 9.4, minDscr: 1.48 },
     { label: '金利+1.0% (3.0%)', tenYearIrrPct: 7.8, minDscr: 1.29 },
+    { label: '空室+5% (10%)', tenYearIrrPct: 8.1, minDscr: 1.36 },
   ],
   redFlags: [],
   attribution: '出典: 国土交通省 地価公示・不動産情報ライブラリ、総務省統計局 e-Stat',
@@ -93,9 +102,21 @@ const SAMPLE_CASHFLOW_A2UI_META = {
             { id: 'kpi_coc', component: 'MetricCard', label: { literalString: '1年目CoC利回り' }, labelEn: { literalString: 'Year-1 CoC' }, value: { path: '/summaryKpis/year1CashOnCashPct' }, format: 'percent', tone: 'good-high' },
             { id: 'kpi_irr', component: 'MetricCard', label: { literalString: '10年IRR' }, labelEn: { literalString: '10Y IRR' }, value: { path: '/summaryKpis/tenYearIrrPct' }, format: 'percent', tone: 'good-high' },
             { id: 'kpi_em', component: 'MetricCard', label: { literalString: 'エクイティ倍率' }, labelEn: { literalString: 'Equity Multiple' }, value: { path: '/summaryKpis/equityMultiple' }, format: 'number', tone: 'good-high' },
-            { id: 'tab_whatif', component: 'Column', gap: 'sm', children: ['slider_ltv', 'slider_rate'] },
+            { id: 'tab_whatif', component: 'Column', gap: 'sm', children: ['slider_ltv', 'slider_rate', 'sensitivity_table'] },
             { id: 'slider_ltv', component: 'Slider', label: { literalString: 'LTV シミュレーション' }, labelEn: { literalString: 'What-If LTV' }, boundPath: '/summaryKpis/ltvPct', min: 0, max: 95, step: 5, unit: '%', action: { event: { name: 'update_what_if', context: { field: 'ltvPct' } } } },
             { id: 'slider_rate', component: 'Slider', label: { literalString: '金利 シミュレーション' }, labelEn: { literalString: 'What-If Interest Rate' }, boundPath: '/assumptions/interestRatePct', min: 0.5, max: 6.0, step: 0.25, unit: '%', action: { event: { name: 'update_what_if', context: { field: 'interestRatePct' } } } },
+            {
+              id: 'sensitivity_table',
+              component: 'DataTable',
+              caption: { literalString: '金利・空室率 感応度分析' },
+              captionEn: { literalString: 'Rate & Vacancy Sensitivity Matrix' },
+              itemsPath: '/sensitivity',
+              columnsDef: [
+                { key: 'label', label: 'シナリオ', labelEn: 'Scenario' },
+                { key: 'tenYearIrrPct', label: '10年IRR', labelEn: '10Y IRR', format: 'percent', align: 'right' },
+                { key: 'minDscr', label: '最低DSCR', labelEn: 'Min DSCR', format: 'number', align: 'right' },
+              ],
+            },
             { id: 'actions_row', component: 'Row', gap: 'sm', wrap: true, children: ['btn_open_map', 'btn_follow_up', 'methodology_modal'] },
             { id: 'methodology_modal', component: 'Modal', label: { literalString: '前提・出典' }, labelEn: { literalString: 'Assumptions & Sources' }, trigger: 'btn_methodology', content: 'methodology_body' },
             { id: 'btn_methodology', component: 'Button', label: { literalString: '出典・注記' }, labelEn: { literalString: 'Sources' }, icon: 'ℹ️', variant: 'ghost' },
@@ -117,27 +138,148 @@ const SAMPLE_CASHFLOW_A2UI_META = {
   },
 };
 
-const WIDGET_HOST_HTML = `<!DOCTYPE html>
-<html lang="ja">
+const SAMPLE_ANALYZE_AREA_RESULT = {
+  prefecture: '東京都',
+  area: '新宿区',
+  focus: 'investment',
+  tier: 'Tier A',
+  compositeScore: 84,
+  investmentScore: 86,
+  riskScore: 31,
+  landPricePerSqm: 2150000,
+  priceChangeRate: 5.4,
+  vacancyRate: 9.8,
+  summary:
+    '東京都 新宿区（投資重視視点）: 総合スコア 84/100（Tier A）。地価トレンド +5.4%/年、主要ハブへの通勤アクセスと流動性が極めて高い中核エリア。',
+  axes: [
+    { label: '地価成長・流動性', score: 91, rawValue: '+5.4% YoY' },
+    { label: '交通・通勤アクセス', score: 96, rawValue: '東京駅 14分' },
+    { label: '賃貸需給・空室耐性', score: 82, rawValue: '空室率 9.8%' },
+    { label: '災害安全性', score: 69, rawValue: 'リスク 31/100' },
+    { label: '商業・生活利便', score: 93, rawValue: '都心商業集積' },
+  ],
+  keyInsights: ['主要ターミナル直結で高い賃貸需要を維持', '公示地価は直近3年連続で上昇トレンド'],
+  commuteDestinations: [
+    { name: '東京駅', estimatedTimeMin: 14, distanceKm: 6.4 },
+    { name: '渋谷駅', estimatedTimeMin: 7, distanceKm: 3.4 },
+  ],
+  attribution: '出典: 国土交通省 地価公示・不動産情報ライブラリ、総務省統計局 e-Stat、国土地理院',
+};
+
+const SAMPLE_ANALYZE_AREA_A2UI_META = {
+  'org.a2ui/ui': {
+    version: 'v0.9',
+    surfaceId: 'rei-analyze_area',
+    catalogId: 'https://realestate-mcp.jp/a2ui/v0_9/catalog.json',
+    mimeType: 'application/a2ui+json',
+    messages: [
+      {
+        version: 'v0.9',
+        createSurface: {
+          surfaceId: 'rei-analyze_area',
+          catalogId: 'https://realestate-mcp.jp/a2ui/v0_9/catalog.json',
+          rootId: 'root',
+        },
+      },
+      {
+        version: 'v0.9',
+        updateComponents: {
+          surfaceId: 'rei-analyze_area',
+          components: [
+            { id: 'root', component: 'Card', child: 'root_col' },
+            { id: 'root_col', component: 'Column', children: ['header_row', 'summary_text', 'focus_picker', 'main_tabs', 'actions_row'], gap: 'md' },
+            { id: 'header_row', component: 'Row', children: ['header_title', 'header_badge'], gap: 'sm' },
+            { id: 'header_title', component: 'Text', text: { literalString: '🏆 エリア総合分析 — 東京都 新宿区' }, textEn: { literalString: '🏆 Area Intelligence — Shinjuku, Tokyo' }, usageHint: 'h3' },
+            { id: 'header_badge', component: 'Badge', text: { path: '/tier' }, variant: 'info' },
+            { id: 'summary_text', component: 'Text', text: { path: '/summary' }, usageHint: 'body' },
+            {
+              id: 'focus_picker',
+              component: 'ChoicePicker',
+              label: { literalString: '分析視点' },
+              labelEn: { literalString: 'Scoring Focus' },
+              boundPath: '/focus',
+              options: [
+                { value: 'balanced', label: { literalString: 'バランス' }, labelEn: { literalString: 'Balanced' } },
+                { value: 'investment', label: { literalString: '投資重視' }, labelEn: { literalString: 'Investment' } },
+                { value: 'family', label: { literalString: 'ファミリー' }, labelEn: { literalString: 'Family' } },
+                { value: 'corporate', label: { literalString: '法人・商業' }, labelEn: { literalString: 'Corporate' } },
+              ],
+              action: { event: { name: 'call_tool', context: { toolName: 'analyze_area', paramKey: 'focus' } } },
+            },
+            {
+              id: 'main_tabs',
+              component: 'Tabs',
+              tabs: [
+                { id: 'overview', title: { literalString: 'KPI・5軸' }, titleEn: { literalString: 'KPIs & Axes' }, child: 'tab_overview' },
+                { id: 'insights', title: { literalString: 'インサイト・通勤' }, titleEn: { literalString: 'Insights & Transit' }, child: 'tab_insights' },
+              ],
+            },
+            { id: 'tab_overview', component: 'Column', children: ['kpi_grid', 'axes_title', 'axes_list'], gap: 'sm' },
+            { id: 'kpi_grid', component: 'Row', columns: 3, gap: 'sm', children: ['kpi_composite', 'kpi_investment', 'kpi_risk', 'kpi_price', 'kpi_change', 'kpi_vacancy'] },
+            { id: 'kpi_composite', component: 'MetricCard', label: { literalString: '総合スコア' }, labelEn: { literalString: 'Composite Score' }, value: { path: '/compositeScore' }, format: 'score', tone: 'good-high' },
+            { id: 'kpi_investment', component: 'MetricCard', label: { literalString: '投資スコア' }, labelEn: { literalString: 'Investment Score' }, value: { path: '/investmentScore' }, format: 'score', tone: 'good-high' },
+            { id: 'kpi_risk', component: 'MetricCard', label: { literalString: '災害リスク' }, labelEn: { literalString: 'Hazard Risk' }, value: { path: '/riskScore' }, format: 'score', tone: 'good-low' },
+            { id: 'kpi_price', component: 'MetricCard', label: { literalString: '平均地価(㎡)' }, labelEn: { literalString: 'Land Price (/sqm)' }, value: { path: '/landPricePerSqm' }, format: 'currency-jpy' },
+            { id: 'kpi_change', component: 'MetricCard', label: { literalString: '地価変化率' }, labelEn: { literalString: 'Price YoY' }, value: { path: '/priceChangeRate' }, format: 'percent', tone: 'good-high' },
+            { id: 'kpi_vacancy', component: 'MetricCard', label: { literalString: '空き家率' }, labelEn: { literalString: 'Vacancy Rate' }, value: { path: '/vacancyRate' }, format: 'percent', tone: 'good-low' },
+            { id: 'axes_title', component: 'Text', text: { literalString: '5軸評価' }, textEn: { literalString: '5-Axis Breakdown' }, usageHint: 'caption' },
+            { id: 'axes_list', component: 'List', itemsPath: '/axes', templateChildId: 'axis_bar_tpl', limit: 5 },
+            { id: 'axis_bar_tpl', component: 'ScoreBar', label: { path: 'label' }, value: { path: 'score' }, subtitle: { path: 'rawValue' }, tone: 'good-high' },
+            { id: 'tab_insights', component: 'Column', children: ['insights_list'], gap: 'sm' },
+            { id: 'insights_list', component: 'List', itemsPath: '/keyInsights', templateChildId: 'insight_text_tpl', limit: 4 },
+            { id: 'insight_text_tpl', component: 'Text', text: { path: '.' }, usageHint: 'body' },
+            { id: 'actions_row', component: 'Row', gap: 'sm', wrap: true, children: ['btn_open_map', 'btn_check_risk', 'btn_follow_up', 'methodology_modal'] },
+            { id: 'methodology_modal', component: 'Modal', label: { literalString: '算出根拠・出典' }, labelEn: { literalString: 'Methodology & Sources' }, trigger: 'btn_methodology', content: 'methodology_body' },
+            { id: 'btn_methodology', component: 'Button', label: { literalString: '出典' }, labelEn: { literalString: 'Sources' }, icon: 'ℹ️', variant: 'ghost' },
+            { id: 'methodology_body', component: 'Text', text: { path: '/attribution' }, usageHint: 'body' },
+            { id: 'btn_open_map', component: 'Button', label: { literalString: '地図で開く' }, labelEn: { literalString: 'Open on Map' }, icon: '🗺️', variant: 'primary', action: { event: { name: 'open_map', context: { layer: 'land_price' } } } },
+            { id: 'btn_check_risk', component: 'Button', label: { literalString: '災害リスク詳細' }, labelEn: { literalString: 'Inspect Hazards' }, icon: '🛡️', variant: 'secondary', action: { event: { name: 'call_tool', context: { toolName: 'assess_property_risk' } } } },
+            { id: 'btn_follow_up', component: 'Button', label: { literalString: 'この結果を深掘り' }, labelEn: { literalString: 'Ask Follow-up' }, icon: '💬', variant: 'ghost', action: { event: { name: 'follow_up', context: { promptJa: '深掘りしてください', promptEn: 'Deep dive.' } } } },
+          ],
+        },
+      },
+      {
+        version: 'v0.9',
+        updateDataModel: {
+          surfaceId: 'rei-analyze_area',
+          path: '/',
+          value: SAMPLE_ANALYZE_AREA_RESULT,
+        },
+      },
+    ],
+  },
+};
+
+function buildCleanWidgetHostHtml({ toolName, toolDescription, payload, meta, theme = 'dark', locale = 'ja-JP', iframeHeight = 680 }) {
+  return `<!DOCTYPE html>
+<html lang="${locale.startsWith('en') ? 'en' : 'ja'}">
 <head>
 <meta charset="UTF-8">
-<title>MCP Apps Inline Widget Host Preview</title>
+<title>MCP App Preview</title>
 <style>
-  html, body { margin: 0; padding: 24px; background: #0b0f17; height: 100%; box-sizing: border-box; font-family: system-ui, sans-serif; }
-  .chat-shell { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  .chat-msg { color: #cbd5e1; font-size: 13px; background: #151c2c; border: 1px solid #263147; border-radius: 12px; padding: 12px 16px; }
-  iframe { width: 100%; height: 540px; border: 1px solid #263147; border-radius: 14px; background: #0f172a; }
+  html, body {
+    margin: 0;
+    padding: 20px;
+    background: ${theme === 'light' ? '#f8fafc' : '#0b0f17'};
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+  iframe {
+    display: block;
+    width: 720px;
+    height: ${iframeHeight}px;
+    margin: 0 auto;
+    border: 0;
+    background: transparent;
+  }
 </style>
 </head>
 <body>
-<div class="chat-shell">
-  <div class="chat-msg"><strong>Tool:</strong> <code>simulate_leveraged_cashflow</code> &mdash; 名古屋市中区 / ¥50,000,000 / LTV 75% / 2.0% / 25年</div>
-  <iframe id="app-frame"></iframe>
-</div>
+<iframe id="app-frame"></iframe>
 <script>
 const iframe = document.getElementById('app-frame');
-const payload = ${JSON.stringify(SAMPLE_CASHFLOW_RESULT)};
-const meta = ${JSON.stringify(SAMPLE_CASHFLOW_A2UI_META)};
+const payload = ${JSON.stringify(payload)};
+const meta = ${JSON.stringify(meta)};
 window.addEventListener('message', (event) => {
   const msg = event.data;
   if (!msg || msg.jsonrpc !== '2.0') return;
@@ -147,15 +289,16 @@ window.addEventListener('message', (event) => {
       id: msg.id,
       result: {
         protocolVersion: '2026-01-26',
-        hostInfo: { name: 'screenshot-host', version: '1.0.0' },
-        hostCapabilities: { message: {}, downloadFile: {} },
+        hostInfo: { name: 'claude-desktop-preview', version: '1.0.0' },
+        hostCapabilities: { message: {}, serverTools: {}, downloadFile: {}, updateModelContext: {} },
         hostContext: {
-          theme: 'dark',
-          availableDisplayModes: ['inline'],
+          theme: ${JSON.stringify(theme)},
+          locale: ${JSON.stringify(locale)},
+          availableDisplayModes: ['inline', 'fullscreen'],
           toolInfo: {
             tool: {
-              name: 'simulate_leveraged_cashflow',
-              description: 'Leveraged cashflow',
+              name: ${JSON.stringify(toolName)},
+              description: ${JSON.stringify(toolDescription)},
               inputSchema: { type: 'object', properties: {} }
             }
           }
@@ -178,6 +321,23 @@ iframe.src = '/dashboard.html';
 </script>
 </body>
 </html>`;
+}
+
+const CASHFLOW_WIDGET_HOST_HTML = buildCleanWidgetHostHtml({
+  toolName: 'simulate_leveraged_cashflow',
+  toolDescription: 'Leveraged cashflow simulation',
+  payload: SAMPLE_CASHFLOW_RESULT,
+  meta: SAMPLE_CASHFLOW_A2UI_META,
+  iframeHeight: 740,
+});
+
+const AREA_WIDGET_HOST_HTML = buildCleanWidgetHostHtml({
+  toolName: 'analyze_area',
+  toolDescription: 'Area intelligence analysis',
+  payload: SAMPLE_ANALYZE_AREA_RESULT,
+  meta: SAMPLE_ANALYZE_AREA_A2UI_META,
+  iframeHeight: 760,
+});
 
 function startStaticServer(root) {
   return new Promise((resolvePromise) => {
@@ -185,7 +345,12 @@ function startStaticServer(root) {
       const path = req.url?.split('?')[0] ?? '/';
       if (path === '/smoke-widget-host.html') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(WIDGET_HOST_HTML);
+        res.end(CASHFLOW_WIDGET_HOST_HTML);
+        return;
+      }
+      if (path === '/smoke-area-widget-host.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(AREA_WIDGET_HOST_HTML);
         return;
       }
       const file = join(root, path === '/' ? 'dashboard.html' : path.replace(/^\//, ''));
@@ -213,10 +378,10 @@ async function dismissQuickstart(page) {
 async function capture(page, file, url, setup) {
   console.log(`Capturing ${file} ← ${url}`);
   await page.goto(url, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1800);
   await dismissQuickstart(page);
   if (setup) await setup(page);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: resolve(OUT, file), fullPage: false });
 }
 
@@ -231,15 +396,22 @@ async function main() {
   const base = `${origin}/dashboard.html`;
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({
+  const mapPage = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
   });
+  // HiDPI 2x widget viewport -> produces crisp 1520px-wide (>=1000px) pure-UI PNGs with zero chat chrome
+  const widgetPage = await browser.newPage({
+    viewport: { width: 760, height: 780 },
+    deviceScaleFactor: 2,
+  });
 
   try {
-    await capture(page, 'dashboard-overview.png', `${base}?prefecture=aichi`);
+    await capture(mapPage, 'dashboard-overview.png', `${base}?prefecture=aichi`, async (p) => {
+      await p.locator('#area-select').selectOption({ label: '名古屋市中区' }).catch(() => {});
+    });
 
-    await capture(page, 'comparison-mode.png', `${base}?prefecture=aichi`, async (p) => {
+    await capture(mapPage, 'comparison-mode.png', `${base}?prefecture=aichi`, async (p) => {
       await p.click('#mode-toggle-bar [data-mode="comparison"]');
       const sel = p.locator('#comparison-pref-select');
       await sel.waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
@@ -248,13 +420,36 @@ async function main() {
       }
     });
 
-    await capture(page, 'investment-mode.png', `${base}?prefecture=aichi&mode=investment`, async (p) => {
+    await capture(mapPage, 'investment-mode.png', `${base}?prefecture=aichi&mode=investment`, async (p) => {
       await p.locator('#area-select').selectOption({ label: '名古屋市中村区' }).catch(() => {});
     });
 
-    await capture(page, 'inline-widget.png', `${origin}/smoke-widget-host.html`, async (p) => {
+    await capture(widgetPage, 'inline-widget.png', `${origin}/smoke-widget-host.html`, async (p) => {
       const frame = p.frameLocator('#app-frame');
       await frame.locator('.rei-widget-inline .rei-widget').waitFor({ state: 'visible', timeout: 10000 });
+      await frame.locator('[role="tab"]').nth(1).click();
+      await frame.locator('.a2ui-slider input[type="range"]').first().fill('80');
+      await frame.locator('.a2ui-whatif-rerun').waitFor({ state: 'visible', timeout: 5000 });
+      const cardHeight = await frame.locator('.rei-widget-inline').evaluate((el) => Math.ceil(el.scrollHeight));
+      const frameH = Math.max(600, cardHeight + 12);
+      await p.evaluate((h) => {
+        const ifr = document.getElementById('app-frame');
+        if (ifr) ifr.style.height = `${h}px`;
+      }, frameH);
+      await p.setViewportSize({ width: 760, height: frameH + 40 });
+    });
+
+    await capture(widgetPage, 'area-analysis-widget.png', `${origin}/smoke-area-widget-host.html`, async (p) => {
+      const frame = p.frameLocator('#app-frame');
+      await frame.locator('.rei-widget-inline .rei-widget').waitFor({ state: 'visible', timeout: 10000 });
+      await frame.locator('.a2ui-scorebar').first().waitFor({ state: 'visible', timeout: 5000 });
+      const cardHeight = await frame.locator('.rei-widget-inline').evaluate((el) => Math.ceil(el.scrollHeight));
+      const frameH = Math.max(600, cardHeight + 12);
+      await p.evaluate((h) => {
+        const ifr = document.getElementById('app-frame');
+        if (ifr) ifr.style.height = `${h}px`;
+      }, frameH);
+      await p.setViewportSize({ width: 760, height: frameH + 40 });
     });
   } finally {
     await browser.close();
