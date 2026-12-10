@@ -159,7 +159,7 @@ Testing notes: Connect authlessly at https://realestate-mcp.jp/mcp and run any o
 | **Terms of service** | `https://realestate-mcp.jp/terms.html` |
 | **Logo** | `assets/logo-512.png` (512×512) |
 | **Screenshots** (4 files, 1280×800) | `dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png`, `inline-widget.png` |
-| **Allowed CSP Domains** (`DASHBOARD_CSP`) | `cyberjapandata.gsi.go.jp`, `tile.openstreetmap.org`, `*.tile.openstreetmap.org`, `realestate-mcp.jp` |
+| **Allowed CSP Domains** (`DASHBOARD_CSP` / `openai/widgetCSP` — zero wildcards) | `cyberjapandata.gsi.go.jp`, `realestate-mcp.jp` |
 
 **Free Tier Test Prompts (3):**
 

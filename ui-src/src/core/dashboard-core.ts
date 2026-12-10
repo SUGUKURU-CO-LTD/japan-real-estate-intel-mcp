@@ -66,6 +66,47 @@ const LAYER_LABELS: Record<MapLayerKey, string> = {
   medical_facilities: '医療施設',
 };
 
+const LAYER_LABELS_EN: Record<MapLayerKey, string> = {
+  land_price: 'Land Price',
+  flood_risk: 'Hazard Risk',
+  population: 'Demographics',
+  transport: 'Transit',
+  commercial_facilities: 'Commercial',
+  medical_facilities: 'Medical',
+};
+
+let currentLocale: 'ja' | 'en' = 'ja';
+function isEn(): boolean {
+  return currentLocale === 'en';
+}
+function layerLabel(layer: MapLayerKey): string {
+  return isEn() ? LAYER_LABELS_EN[layer] : LAYER_LABELS[layer];
+}
+
+export function setDashboardLocale(locale: 'ja' | 'en', rerender = true): void {
+  currentLocale = locale;
+  if (!rerender) return;
+  if (document.getElementById('search-panel')) {
+    initSearchPanel();
+    const areaSel = document.getElementById('area-select') as HTMLSelectElement | null;
+    if (areaSel && selectedArea) areaSel.value = selectedArea;
+  }
+  if (document.getElementById('map-container')) {
+    renderLayerControl();
+    renderLegend();
+  }
+  if (document.getElementById('header')) {
+    renderModeToggle();
+    if (comparisonMode) {
+      document.getElementById('comparison-pref-selector')?.remove();
+      renderComparisonPrefSelector();
+    }
+  }
+  if (document.getElementById('insight-panel')) {
+    updateInsightPanel(selectedArea);
+  }
+}
+
 const CAPABILITY_LAYERS: Partial<Record<MapLayerKey, keyof PrefectureConfig['capabilities']>> = {
   transport: 'transport',
   commercial_facilities: 'commercial',
@@ -102,6 +143,8 @@ let currentDashboardMode: DashboardMode = 'investment';
 let comparisonPrefecture = '';
 let lastLiveAnalysis: LiveAreaAnalysis | null = null;
 let themeObserver: MutationObserver | null = null;
+let colorSchemeMql: MediaQueryList | null = null;
+let colorSchemeHandler: (() => void) | null = null;
 let listenersBound = false;
 
 function escapeHtml(value: string): string {
@@ -506,7 +549,7 @@ function renderLegend(): void {
   legend.className = 'legend';
 
   const landPriceLegend =
-    `<div class="legend-title">地価（万円/㎡） — ${escapeHtml(pref().displayName)}</div>` +
+    `<div class="legend-title">${isEn() ? 'Land Price (10k JPY/sqm)' : '地価（万円/㎡）'} — ${escapeHtml(pref().displayName)}</div>` +
     pref()
       .priceBuckets.map(
         (b) =>
@@ -514,22 +557,39 @@ function renderLegend(): void {
       )
       .join('');
 
-  const legendMap: Record<MapLayerKey, string> = {
-    land_price: landPriceLegend,
-    flood_risk: `<div class="legend-title">リスクスコア</div>
+  const legendMap: Record<MapLayerKey, string> = isEn()
+    ? {
+        land_price: landPriceLegend,
+        flood_risk: `<div class="legend-title">Risk Score</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ff2d55"></div> 70+ High</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ff6b35"></div> 50–69 Med-High</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ffb340"></div> 30–49 Medium</div>
+      <div class="legend-item"><div class="legend-color" style="background:#34d399"></div> 0–29 Low</div>`,
+        population: `<div class="legend-title">Demographics &amp; Flow</div>
+      <div class="legend-item"><div class="legend-color" style="background:#34d399"></div> Municipality</div>`,
+        transport: `<div class="legend-title">Transit Infrastructure</div>
+      <div class="legend-item"><div class="legend-color" style="background:#14b8a6"></div> Daily Ridership</div>`,
+        commercial_facilities: `<div class="legend-title">Commercial Facilities</div>
+      <div class="legend-item"><div class="legend-color" style="background:#f59e0b"></div> Total Floor Area</div>`,
+        medical_facilities: `<div class="legend-title">Medical Facilities</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ec4899"></div> Facility Cluster</div>`,
+      }
+    : {
+        land_price: landPriceLegend,
+        flood_risk: `<div class="legend-title">リスクスコア</div>
       <div class="legend-item"><div class="legend-color" style="background:#ff2d55"></div> 70〜 高リスク</div>
       <div class="legend-item"><div class="legend-color" style="background:#ff6b35"></div> 50〜69 中高</div>
       <div class="legend-item"><div class="legend-color" style="background:#ffb340"></div> 30〜49 中</div>
       <div class="legend-item"><div class="legend-color" style="background:#34d399"></div> 〜29 低リスク</div>`,
-    population: `<div class="legend-title">人口・人流動態</div>
+        population: `<div class="legend-title">人口・人流動態</div>
       <div class="legend-item"><div class="legend-color" style="background:#34d399"></div> 市区町村</div>`,
-    transport: `<div class="legend-title">交通インフラ</div>
+        transport: `<div class="legend-title">交通インフラ</div>
       <div class="legend-item"><div class="legend-color" style="background:#14b8a6"></div> 乗降客数規模</div>`,
-    commercial_facilities: `<div class="legend-title">商業施設</div>
+        commercial_facilities: `<div class="legend-title">商業施設</div>
       <div class="legend-item"><div class="legend-color" style="background:#f59e0b"></div> 延床面積規模</div>`,
-    medical_facilities: `<div class="legend-title">医療施設</div>
+        medical_facilities: `<div class="legend-title">医療施設</div>
       <div class="legend-item"><div class="legend-color" style="background:#ec4899"></div> 医療施設集積</div>`,
-  };
+      };
 
   legend.innerHTML = legendMap[currentLayer] ?? '';
   container.appendChild(legend);
@@ -557,7 +617,7 @@ function renderLayerControl(): void {
       layer === 'land_price' || layer === 'flood_risk' || layer === 'transport'
         ? ' layer-btn-primary'
         : '';
-    return `<button type="button" class="layer-btn${primary}" data-layer="${layer}">${LAYER_LABELS[layer]}</button>`;
+    return `<button type="button" class="layer-btn${primary}" data-layer="${layer}">${layerLabel(layer)}</button>`;
   }).join('');
 
   ctrl.addEventListener('click', (e) => {
@@ -583,7 +643,7 @@ function renderComparisonPrefSelector(): void {
   wrapper.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:8px;';
 
   const label = document.createElement('span');
-  label.textContent = '比較先:';
+  label.textContent = isEn() ? 'Compare:' : '比較先:';
   label.style.cssText = 'font-size:12px;color:var(--text-muted);';
 
   const sel = document.createElement('select');
@@ -683,11 +743,11 @@ function renderModeToggle(): void {
   bar.innerHTML = `
     <button type="button" class="mode-toggle-btn ${currentDashboardMode === 'investment' ? 'active' : ''}" data-mode="investment">
       <span class="mode-icon">🏢</span>
-      <span class="mode-label">投資分析</span>
+      <span class="mode-label">${isEn() ? 'Investment' : '投資分析'}</span>
     </button>
     <button type="button" class="mode-toggle-btn ${currentDashboardMode === 'comparison' ? 'active' : ''}" data-mode="comparison">
       <span class="mode-icon">⚖️</span>
-      <span class="mode-label">都道府県比較</span>
+      <span class="mode-label">${isEn() ? 'Compare Prefectures' : '都道府県比較'}</span>
     </button>
   `;
   bar.addEventListener('click', (e) => {
@@ -1022,15 +1082,15 @@ function updateInsightPanel(area: string): void {
     <div class="panel-section">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
         <div>
-          <h3 style="margin-bottom:2px">${escapeHtml(area || 'エリアを選択')}</h3>
+          <h3 style="margin-bottom:2px">${escapeHtml(area || (isEn() ? 'Select an area' : 'エリアを選択'))}</h3>
           <div style="font-size:11px;color:var(--text-muted)">${escapeHtml(config.displayName)}</div>
         </div>
-        ${area ? '<button type="button" class="rei-export-btn" id="export-insight-btn">📋 コピー</button>' : ''}
+        ${area ? `<button type="button" class="rei-export-btn" id="export-insight-btn">📋 ${isEn() ? 'Copy' : 'コピー'}</button>` : ''}
       </div>
       <div class="score-card">
         <div class="score-value ${scoreClass}">${displayScore}</div>
-        <div class="score-label">総合投資スコア</div>
-        <div class="score-sublabel">/ 100${liveMatch ? ' (MCP実測)' : ''}</div>
+        <div class="score-label">${isEn() ? 'Composite Investment Score' : '総合投資スコア'}</div>
+        <div class="score-sublabel">/ 100${liveMatch ? (isEn() ? ' (MCP Live)' : ' (MCP実測)') : ''}</div>
       </div>
       ${liveMatch?.summary ? `<p style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.5">${escapeHtml(liveMatch.summary)}</p>` : ''}
       ${comparisonMode ? `<div style="margin-top:12px">${buildComparisonPanel()}</div>` : ''}
@@ -1040,9 +1100,9 @@ function updateInsightPanel(area: string): void {
   const sectionPriceHtml = price
     ? `
     <div class="panel-section">
-      <h3>地価・トレンド</h3>
+      <h3>${isEn() ? 'Land Price & Trend' : '地価・トレンド'}</h3>
       <div class="price-info" style="margin:6px 0 8px">
-        <div class="price-current">${(price.price / 10000).toFixed(1)}<span style="font-size:13px;color:var(--text-muted)"> 万円/㎡</span></div>
+        <div class="price-current">${(price.price / 10000).toFixed(1)}<span style="font-size:13px;color:var(--text-muted)"> ${isEn() ? '×10k ¥/㎡' : '万円/㎡'}</span></div>
         <div class="price-change ${price.change >= 0 ? 'up' : 'down'}">${price.change >= 0 ? '▲' : '▼'} ${Math.abs(price.change)}%</div>
       </div>
       ${buildTrendMiniChart(area)}
@@ -1051,9 +1111,9 @@ function updateInsightPanel(area: string): void {
   `
     : `
     <div class="panel-section">
-      <h3>地価・トレンド</h3>
+      <h3>${isEn() ? 'Land Price & Trend' : '地価・トレンド'}</h3>
       <div style="font-size:12px;color:var(--text-muted)">
-        地図上のマーカーまたは左側の市区町村リストからエリアを選択すると詳細が表示されます。
+        ${isEn() ? 'Select a municipality on the map or sidebar to view detailed metrics.' : '地図上のマーカーまたは左側の市区町村リストからエリアを選択すると詳細が表示されます。'}
       </div>
     </div>
   `;
@@ -1097,17 +1157,17 @@ function updateInsightPanel(area: string): void {
 
   const sectionRiskAndActionsHtml = `
     <div class="panel-section">
-      <h3>リスク・周辺指標・アクション</h3>
+      <h3>${isEn() ? 'Risk, Indicators & Actions' : 'リスク・周辺指標・アクション'}</h3>
       ${
         metricsRows.length > 0
           ? `<div style="display:flex;flex-direction:column;gap:6px;font-size:12px;margin-bottom:12px">${metricsRows.join('')}</div>`
-          : `<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px"><span id="show-examples-link" style="color:var(--accent);cursor:pointer;text-decoration:underline">クイック事例を見る →</span></div>`
+          : `<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px"><span id="show-examples-link" style="color:var(--accent);cursor:pointer;text-decoration:underline">${isEn() ? 'View quick examples →' : 'クイック事例を見る →'}</span></div>`
       }
       ${
         area
           ? `<div style="display:flex;flex-direction:column;gap:6px">
-              <button type="button" class="btn-report" id="btn-generate-report">レポート生成</button>
-              <button type="button" class="rei-export-btn" id="btn-ask-cashflow" style="justify-content:center">AIに融資CF・投資戦略を相談</button>
+              <button type="button" class="btn-report" id="btn-generate-report">${isEn() ? 'Generate Report' : 'レポート生成'}</button>
+              <button type="button" class="rei-export-btn" id="btn-ask-cashflow" style="justify-content:center">${isEn() ? 'Ask AI for Cashflow & Strategy' : 'AIに融資CF・投資戦略を相談'}</button>
             </div>`
           : ''
       }
@@ -1179,7 +1239,7 @@ function rebuildAreaSelect(): void {
   const sel = document.getElementById('area-select') as HTMLSelectElement | null;
   if (!sel) return;
   const areas = Object.keys(pref().municipalities);
-  sel.innerHTML = `<option value="">エリアを選択...</option>${areas
+  sel.innerHTML = `<option value="">${isEn() ? 'Select an area...' : 'エリアを選択...'}</option>${areas
     .map((a) => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`)
     .join('')}`;
 }
@@ -1211,7 +1271,7 @@ async function runLiveAreaAnalysis(area: string): Promise<void> {
   const btn = document.getElementById('btn-analyze') as HTMLButtonElement | null;
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '分析中...';
+    btn.textContent = isEn() ? 'Analyzing...' : '分析中...';
   }
   try {
     const raw = (await window.__mcpBridge.callServerTool('analyze_area', {
@@ -1242,7 +1302,7 @@ async function runLiveAreaAnalysis(area: string): Promise<void> {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'エリアを分析';
+      btn.textContent = isEn() ? 'Analyze Area' : 'エリアを分析';
     }
   }
 }
@@ -1457,7 +1517,7 @@ function initSearchPanel(): void {
 
   panel.innerHTML = `
     <div class="panel-section">
-      <h3>都道府県</h3>
+      <h3>${isEn() ? 'Prefecture' : '都道府県'}</h3>
       <div class="form-group">
         <select id="pref-select">
           ${Object.entries(PREFECTURES)
@@ -1471,11 +1531,11 @@ function initSearchPanel(): void {
     </div>
 
     <div class="panel-section">
-      <h3>エリア検索</h3>
+      <h3>${isEn() ? 'Area Search' : 'エリア検索'}</h3>
       <div class="form-group">
-        <label>市区町村</label>
+        <label>${isEn() ? 'Municipality' : '市区町村'}</label>
         <select id="area-select">
-          <option value="">エリアを選択...</option>
+          <option value="">${isEn() ? 'Select an area...' : 'エリアを選択...'}</option>
           ${Object.keys(pref().municipalities)
             .map((a) => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`)
             .join('')}
@@ -1485,13 +1545,13 @@ function initSearchPanel(): void {
 
     <div class="panel-section">
       <div class="switch-row">
-        <label>都道府県比較モード</label>
+        <label>${isEn() ? 'Compare Prefectures' : '都道府県比較モード'}</label>
         <div class="switch ${comparisonMode ? 'on' : ''}" id="comparison-toggle"></div>
       </div>
     </div>
 
-    <button type="button" class="btn-primary" id="btn-analyze">エリアを分析</button>
-    <button type="button" class="btn-report" id="btn-quickstart" style="margin-top:8px">クイックスタートを開く</button>
+    <button type="button" class="btn-primary" id="btn-analyze">${isEn() ? 'Analyze Area' : 'エリアを分析'}</button>
+    <button type="button" class="btn-report" id="btn-quickstart" style="margin-top:8px">${isEn() ? 'Quick Start Examples' : 'クイックスタートを開く'}</button>
   `;
 
   document.getElementById('pref-select')?.addEventListener('change', (e) => {
@@ -1599,11 +1659,16 @@ export function initDashboardCore(initialTarget?: MapInitialTarget): void {
     currentLayer = initialTarget.layer;
   }
 
+  if (colorSchemeMql && colorSchemeHandler) {
+    colorSchemeMql.removeEventListener('change', colorSchemeHandler);
+  }
   if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    colorSchemeMql = window.matchMedia('(prefers-color-scheme: light)');
+    colorSchemeHandler = () => {
       if (map) applyTileLayer(map, false);
       if (mapSecondary) applyTileLayer(mapSecondary, true);
-    });
+    };
+    colorSchemeMql.addEventListener('change', colorSchemeHandler);
   }
   themeObserver?.disconnect();
   themeObserver = new MutationObserver((mutations) => {

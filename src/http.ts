@@ -23,6 +23,14 @@ import { getArtifact } from './artifacts.js';
 import { collectDefaultMetrics, register, Counter, Histogram, Gauge } from 'prom-client';
 import * as Sentry from '@sentry/node';
 import { TIER_CONFIG, type Tier } from './tiers.js';
+import {
+  A2UI_CATALOG_URI,
+  A2UI_DOMAIN_CATALOG_ID,
+  A2UI_MIME_TYPE,
+  A2UI_SURFACE_URI_PREFIX,
+  A2UI_VERSION,
+  getA2uiCatalogDefinition,
+} from './a2ui/index.js';
 
 const log = moduleLogger('http');
 
@@ -220,7 +228,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     req.path === '/mcp' ||
     req.path === '/mcp/server-card' ||
     req.path === '/.well-known/mcp/server-card.json' ||
-    req.path === '/llms.txt'
+    req.path === '/llms.txt' ||
+    req.path === '/a2ui/v0_9/catalog.json'
   ) {
     helmet({ contentSecurityPolicy: false })(req, res, next);
   } else {
@@ -230,19 +239,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'", "'unsafe-inline'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: [
-            "'self'",
-            'data:',
-            'https://tile.openstreetmap.org',
-            'https://*.tile.openstreetmap.org',
-            'https://cyberjapandata.gsi.go.jp',
-          ],
-          connectSrc: [
-            "'self'",
-            'https://tile.openstreetmap.org',
-            'https://*.tile.openstreetmap.org',
-            'https://cyberjapandata.gsi.go.jp',
-          ],
+          imgSrc: ["'self'", 'data:', 'https://cyberjapandata.gsi.go.jp'],
+          connectSrc: ["'self'", 'https://cyberjapandata.gsi.go.jp'],
           fontSrc: ["'self'"],
         },
       },
@@ -417,13 +415,14 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
 const LLMS_TXT = [
   '# Japan Real Estate Intel MCP',
   '',
-  '> Authless Streamable HTTP MCP server & MCP Apps connector for Japan real estate intelligence across 10 major prefectures (16 tools, 6 prompts, 5 resources). | 日本10都府県の不動産データを横断分析する無認証Streamable HTTP MCPサーバー（16ツール・6プロンプト・5リソース）。',
+  '> Authless Streamable HTTP MCP server & MCP Apps / A2UI v0.9 connector for Japan real estate intelligence across 10 major prefectures (16 tools, 6 prompts, 7 resources). | 日本10都府県の不動産データを横断分析する無認証Streamable HTTP MCPサーバー（16ツール・6プロンプト・7リソース・A2UI v0.9対応）。',
   '',
   '## Endpoint / 接続先',
   '',
   '- MCP Streamable HTTP: https://realestate-mcp.jp/mcp (no OAuth or login required; supports MCP 2026-07-28 and 2025-11-25 / 2025-03-26)',
   '- Interactive 2D Dashboard: https://realestate-mcp.jp/dashboard.html',
   '- MCP Server Card: https://realestate-mcp.jp/.well-known/mcp/server-card.json',
+  '- A2UI v0.9 Catalog: https://realestate-mcp.jp/a2ui/v0_9/catalog.json (`application/a2ui+json` surfaces via `a2ui://japan-real-estate-intel/surface/{tool}`)',
   '- npm (stdio): `npx @sugukuru/japan-real-estate-intel-mcp`',
   '',
   '## Coverage / 対応エリア (10 Prefectures / 10都府県)',
@@ -529,6 +528,11 @@ function getServerCardJson(): string {
         mimeType: 'image/svg+xml',
         sizes: ['any'],
       },
+      {
+        src: 'https://realestate-mcp.jp/assets/logo-512.png',
+        mimeType: 'image/png',
+        sizes: ['512x512'],
+      },
     ],
     serverInfo: {
       name,
@@ -558,7 +562,18 @@ function getServerCardJson(): string {
       resources: { listChanged: true },
       prompts: { listChanged: true },
       completions: {},
-      ui: { mcpApps: true, resourceUri: 'ui://japan-real-estate-intel/dashboard' },
+      ui: {
+        mcpApps: true,
+        openaiAppsSdk: true,
+        resourceUri: 'ui://japan-real-estate-intel/dashboard',
+        a2ui: {
+          version: A2UI_VERSION,
+          mimeType: A2UI_MIME_TYPE,
+          catalogId: A2UI_DOMAIN_CATALOG_ID,
+          catalogUri: A2UI_CATALOG_URI,
+          surfaceTemplateUri: `${A2UI_SURFACE_URI_PREFIX}{tool}`,
+        },
+      },
     },
     tools,
     coverage: {
@@ -602,8 +617,35 @@ function sendServerCard(_req: Request, res: Response): void {
     .send(getServerCardJson());
 }
 
+app.options('/.well-known/mcp/server-card.json', (_req: Request, res: Response) => {
+  res
+    .status(204)
+    .set('Access-Control-Allow-Origin', '*')
+    .set('Access-Control-Allow-Methods', 'GET, OPTIONS')
+    .end();
+});
 app.get('/.well-known/mcp/server-card.json', sendServerCard);
 app.get('/mcp/server-card', sendServerCard);
+
+let cachedA2uiCatalogJson: string | null = null;
+app.options('/a2ui/v0_9/catalog.json', (_req: Request, res: Response) => {
+  res
+    .status(204)
+    .set('Access-Control-Allow-Origin', '*')
+    .set('Access-Control-Allow-Methods', 'GET, OPTIONS')
+    .end();
+});
+app.get('/a2ui/v0_9/catalog.json', (_req: Request, res: Response) => {
+  if (!cachedA2uiCatalogJson) {
+    cachedA2uiCatalogJson = JSON.stringify(getA2uiCatalogDefinition(), null, 2);
+  }
+  res
+    .status(200)
+    .set('Content-Type', 'application/json; charset=utf-8')
+    .set('Cache-Control', 'public, max-age=3600')
+    .set('Access-Control-Allow-Origin', '*')
+    .send(cachedA2uiCatalogJson);
+});
 
 // Optional API key authentication (applied AFTER static files so dashboard is public)
 function isPublicPath(p: string): boolean {
@@ -620,7 +662,8 @@ function isPublicPath(p: string): boolean {
     p === '/.well-known/openai-apps-challenge' ||
     p === '/.well-known/glama.json' ||
     p === '/.well-known/mcp/server-card.json' ||
-    p === '/mcp/server-card'
+    p === '/mcp/server-card' ||
+    p.startsWith('/a2ui/')
   )
     return true;
   if (

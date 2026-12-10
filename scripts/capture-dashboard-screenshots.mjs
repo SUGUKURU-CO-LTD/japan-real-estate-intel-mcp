@@ -28,14 +28,92 @@ const SAMPLE_CASHFLOW_RESULT = {
   prefecture: '愛知県',
   city: '名古屋市中区',
   summary:
-    '愛知県 名古屋市中区（物件価格 ¥50,000,000 / LTV 75% / 金利 2.0%）の10年間レバレッジ試算: 年目DSCR 1.48x、1年目CoC利回り 6.2%、10年税引後IRR 9.4%、エクイティ倍率 1.85x。',
+    '愛知県 名古屋市中区（物件価格 ¥50,000,000 / LTV 75% / 金利 2.0%）の10年間レバレッジ試算: 1年目DSCR 1.48x、1年目CoC利回り 6.2%、10年税引後IRR 9.4%、エクイティ倍率 1.85x。',
   summaryKpis: {
     initialEquity: 12500000,
+    loanAmount: 37500000,
     ltvPct: 75.0,
+    year1Noi: 3150000,
+    annualDebtServiceYear1: 1920766,
     year1Dscr: 1.48,
     year1CashOnCashPct: 6.2,
     tenYearIrrPct: 9.4,
     equityMultiple: 1.85,
+  },
+  assumptions: {
+    simulationYears: 10,
+    interestRatePct: 2.0,
+    termYears: 25,
+  },
+  sensitivity: [
+    { label: 'ベース (2.0% / 空室5%)', tenYearIrrPct: 9.4, minDscr: 1.48 },
+    { label: '金利+1.0% (3.0%)', tenYearIrrPct: 7.8, minDscr: 1.29 },
+  ],
+  redFlags: [],
+  attribution: '出典: 国土交通省 地価公示・不動産情報ライブラリ、総務省統計局 e-Stat',
+};
+
+const SAMPLE_CASHFLOW_A2UI_META = {
+  'org.a2ui/ui': {
+    version: 'v0.9',
+    surfaceId: 'rei-simulate_leveraged_cashflow',
+    catalogId: 'https://realestate-mcp.jp/a2ui/v0_9/catalog.json',
+    mimeType: 'application/a2ui+json',
+    messages: [
+      {
+        version: 'v0.9',
+        createSurface: {
+          surfaceId: 'rei-simulate_leveraged_cashflow',
+          catalogId: 'https://realestate-mcp.jp/a2ui/v0_9/catalog.json',
+          rootId: 'root',
+        },
+      },
+      {
+        version: 'v0.9',
+        updateComponents: {
+          surfaceId: 'rei-simulate_leveraged_cashflow',
+          components: [
+            { id: 'root', component: 'Card', child: 'root_col' },
+            { id: 'root_col', component: 'Column', children: ['header_row', 'summary_text', 'cf_tabs', 'actions_row'], gap: 'md' },
+            { id: 'header_row', component: 'Row', children: ['header_title'], gap: 'sm' },
+            { id: 'header_title', component: 'Text', text: { literalString: '💰 レバレッジキャッシュフロー分析' }, textEn: { literalString: '💰 Leveraged Cashflow Simulation' }, usageHint: 'h3' },
+            { id: 'summary_text', component: 'Text', text: { path: '/summary' }, usageHint: 'body' },
+            {
+              id: 'cf_tabs',
+              component: 'Tabs',
+              tabs: [
+                { id: 'kpis', title: { literalString: '収益KPI' }, titleEn: { literalString: 'KPI Summary' }, child: 'kpi_grid' },
+                { id: 'whatif', title: { literalString: '感応度・What-If' }, titleEn: { literalString: 'Sensitivity & What-If' }, child: 'tab_whatif' },
+              ],
+            },
+            { id: 'kpi_grid', component: 'Row', columns: 2, gap: 'sm', children: ['kpi_equity', 'kpi_ltv', 'kpi_dscr', 'kpi_coc', 'kpi_irr', 'kpi_em'] },
+            { id: 'kpi_equity', component: 'MetricCard', label: { literalString: '自己資金' }, labelEn: { literalString: 'Initial Equity' }, value: { path: '/summaryKpis/initialEquity' }, format: 'currency-jpy' },
+            { id: 'kpi_ltv', component: 'MetricCard', label: { literalString: 'LTV' }, labelEn: { literalString: 'LTV' }, value: { path: '/summaryKpis/ltvPct' }, format: 'percent' },
+            { id: 'kpi_dscr', component: 'MetricCard', label: { literalString: '1年目DSCR' }, labelEn: { literalString: 'Year-1 DSCR' }, value: { path: '/summaryKpis/year1Dscr' }, format: 'number', tone: 'good-high' },
+            { id: 'kpi_coc', component: 'MetricCard', label: { literalString: '1年目CoC利回り' }, labelEn: { literalString: 'Year-1 CoC' }, value: { path: '/summaryKpis/year1CashOnCashPct' }, format: 'percent', tone: 'good-high' },
+            { id: 'kpi_irr', component: 'MetricCard', label: { literalString: '10年IRR' }, labelEn: { literalString: '10Y IRR' }, value: { path: '/summaryKpis/tenYearIrrPct' }, format: 'percent', tone: 'good-high' },
+            { id: 'kpi_em', component: 'MetricCard', label: { literalString: 'エクイティ倍率' }, labelEn: { literalString: 'Equity Multiple' }, value: { path: '/summaryKpis/equityMultiple' }, format: 'number', tone: 'good-high' },
+            { id: 'tab_whatif', component: 'Column', gap: 'sm', children: ['slider_ltv', 'slider_rate'] },
+            { id: 'slider_ltv', component: 'Slider', label: { literalString: 'LTV シミュレーション' }, labelEn: { literalString: 'What-If LTV' }, boundPath: '/summaryKpis/ltvPct', min: 0, max: 95, step: 5, unit: '%', action: { event: { name: 'update_what_if', context: { field: 'ltvPct' } } } },
+            { id: 'slider_rate', component: 'Slider', label: { literalString: '金利 シミュレーション' }, labelEn: { literalString: 'What-If Interest Rate' }, boundPath: '/assumptions/interestRatePct', min: 0.5, max: 6.0, step: 0.25, unit: '%', action: { event: { name: 'update_what_if', context: { field: 'interestRatePct' } } } },
+            { id: 'actions_row', component: 'Row', gap: 'sm', wrap: true, children: ['btn_open_map', 'btn_follow_up', 'methodology_modal'] },
+            { id: 'methodology_modal', component: 'Modal', label: { literalString: '前提・出典' }, labelEn: { literalString: 'Assumptions & Sources' }, trigger: 'btn_methodology', content: 'methodology_body' },
+            { id: 'btn_methodology', component: 'Button', label: { literalString: '出典・注記' }, labelEn: { literalString: 'Sources' }, icon: 'ℹ️', variant: 'ghost' },
+            { id: 'methodology_body', component: 'Text', text: { path: '/attribution' }, usageHint: 'body' },
+            { id: 'btn_open_map', component: 'Button', label: { literalString: '地図で開く' }, labelEn: { literalString: 'Open on Map' }, icon: '🗺️', variant: 'primary', action: { event: { name: 'open_map', context: { layer: 'land_price' } } } },
+            { id: 'btn_follow_up', component: 'Button', label: { literalString: 'この結果を深掘り' }, labelEn: { literalString: 'Ask Follow-up' }, icon: '💬', variant: 'ghost', action: { event: { name: 'follow_up', context: { promptJa: '金利上昇時の耐性を分析してください。', promptEn: 'Analyze rate hike stress resilience.' } } } },
+          ],
+        },
+      },
+      {
+        version: 'v0.9',
+        updateDataModel: {
+          surfaceId: 'rei-simulate_leveraged_cashflow',
+          path: '/',
+          value: SAMPLE_CASHFLOW_RESULT,
+        },
+      },
+    ],
   },
 };
 
@@ -48,7 +126,7 @@ const WIDGET_HOST_HTML = `<!DOCTYPE html>
   html, body { margin: 0; padding: 24px; background: #0b0f17; height: 100%; box-sizing: border-box; font-family: system-ui, sans-serif; }
   .chat-shell { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   .chat-msg { color: #cbd5e1; font-size: 13px; background: #151c2c; border: 1px solid #263147; border-radius: 12px; padding: 12px 16px; }
-  iframe { width: 100%; height: 420px; border: 1px solid #263147; border-radius: 14px; background: #0f172a; }
+  iframe { width: 100%; height: 540px; border: 1px solid #263147; border-radius: 14px; background: #0f172a; }
 </style>
 </head>
 <body>
@@ -59,6 +137,7 @@ const WIDGET_HOST_HTML = `<!DOCTYPE html>
 <script>
 const iframe = document.getElementById('app-frame');
 const payload = ${JSON.stringify(SAMPLE_CASHFLOW_RESULT)};
+const meta = ${JSON.stringify(SAMPLE_CASHFLOW_A2UI_META)};
 window.addEventListener('message', (event) => {
   const msg = event.data;
   if (!msg || msg.jsonrpc !== '2.0') return;
@@ -89,7 +168,8 @@ window.addEventListener('message', (event) => {
       method: 'ui/notifications/tool-result',
       params: {
         content: [{ type: 'text', text: payload.summary }],
-        structuredContent: payload
+        structuredContent: payload,
+        _meta: meta
       }
     }, '*');
   }

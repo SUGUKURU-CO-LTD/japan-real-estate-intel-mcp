@@ -5,7 +5,7 @@
   border-radius: 14px;
   background: var(--surface, #171d2b);
   border: 1px solid var(--border, #2e3b52);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--shadow, 0 6px 24px rgba(0, 0, 0, 0.22));
   animation: rei-widget-in 0.2s ease-out;
 }
 
@@ -46,10 +46,11 @@
   position: sticky;
   top: 0;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 6px 8px 0;
+  padding: 6px 12px 0;
   background: inherit;
   z-index: 1;
 }

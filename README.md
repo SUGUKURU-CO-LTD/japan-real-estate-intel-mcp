@@ -89,9 +89,10 @@ npx @sugukuru/japan-real-estate-intel-mcp
 
 - **16 Consolidated Tools (All 16 Free On-Screen; Pro Unlocks PDF/XLSX/CSV Exports & Unlimited Calls)** with strict Zod `inputSchema` / `outputSchema`, `output_mode` (`compact` default for token efficiency, or `detailed`), bilingual descriptions (`EN | JA`), and official MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
 - **6 Guided Prompts** with `completable()` prefecture and city auto-completion.
-- **5 Resources** (`realestate://land-price/{prefecture}/{area}`, `hazard://flood/{prefecture}/{area}`, `stats://population-trend/{prefecture}/{area}`, `artifact://{id}`, and `ui://japan-real-estate-intel/dashboard`).
-- **Inline-First MCP Apps UI (`@modelcontextprotocol/ext-apps`)**:
-  - Single-tool calls render lightweight inline summary cards (`WidgetOverlay` / `AutoWidget` across all 12 analytical UI tools) with host CSS theme integration, client-side **CSV / PNG export**, and an on-demand **「地図で開く」** switch.
+- **7 Resources** (`realestate://land-price/{prefecture}/{area}`, `hazard://flood/{prefecture}/{area}`, `stats://population-trend/{prefecture}/{area}`, `artifact://{id}`, `ui://japan-real-estate-intel/dashboard`, `a2ui://japan-real-estate-intel/catalog`, and `a2ui://japan-real-estate-intel/surface/{tool}`).
+- **Inline-First MCP Apps + OpenAI Apps SDK + A2UI v0.9 UI (`@modelcontextprotocol/ext-apps` + `org.a2ui/ui`)**:
+  - Single-tool calls emit declarative **A2UI v0.9** (`application/a2ui+json`) surfaces rendered inline with accessible `Tabs`, `ScoreBar`, `DataTable`, `ChoicePicker`, and live leveraged-cashflow What-If `Slider`s, full **Light/Dark** & **EN/JA** host sync, `window.openai` dual-bridge fallback, client-side **CSV / PNG export**, and an on-demand **「地図で開く / Open on Map」** switch.
+  - Zero-wildcard, least-privilege CSP (`https://cyberjapandata.gsi.go.jp` only; zero external CDNs).
   - Interactive **2D Leaflet Dashboard** (`open_map_dashboard`) with **6 verified map layers** (`land_price`, `flood_risk`, `population`, `transport`, `commercial_facilities`, `medical_facilities`) and **side-by-side prefecture comparison**.
 
 ---
@@ -130,7 +131,7 @@ npx @sugukuru/japan-real-estate-intel-mcp
 - `market_trend_forecast`: 地価・人口動態の将来予測テンプレート
 - `portfolio_optimization`: ポートフォリオ最適化テンプレート
 
-## リソース URI（5 種）
+## リソース URI（7 種）
 
 | URI | 説明 |
 |---|---|
@@ -138,7 +139,9 @@ npx @sugukuru/japan-real-estate-intel-mcp
 | `hazard://flood/{prefecture}/{area}` | 浸水想定区域データ (JSON) |
 | `stats://population-trend/{prefecture}/{area}` | 人口推移データ (JSON) |
 | `artifact://{id}` | `generate_area_report` / `compare_prefectures` / `optimize_portfolio` が生成した PDF / XLSX / CSV ダウンロード |
-| `ui://japan-real-estate-intel/dashboard` | MCP Apps 統合 UI リソース（単一 HTML バンドル） |
+| `ui://japan-real-estate-intel/dashboard` | MCP Apps / OpenAI Apps SDK 統合 UI リソース（単一 HTML バンドル） |
+| `a2ui://japan-real-estate-intel/catalog` | A2UI v0.9 コンポーネント＆アクションカタログ定義 (JSON) |
+| `a2ui://japan-real-estate-intel/surface/{tool}` | 各ツール対応の A2UI v0.9 宣言的サーフェステンプレート (`application/a2ui+json`) |
 
 ---
 

@@ -21,6 +21,8 @@ import { toPng } from 'html-to-image';
 import type { App } from '@modelcontextprotocol/ext-apps';
 import { formatValue, getByPath, type WidgetConfig } from './types';
 
+import type { UiLocale } from '../utils/i18n';
+
 function csvEscape(value: string): string {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
@@ -33,16 +35,21 @@ function toCsvText(rows: string[][]): string {
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
-function widgetToCsvRows(config: WidgetConfig, data: Record<string, unknown>): string[][] {
-  const rows: string[][] = [['項目', '値']];
+function widgetToCsvRows(
+  config: WidgetConfig,
+  data: Record<string, unknown>,
+  locale: UiLocale = 'ja',
+): string[][] {
+  const rows: string[][] = [locale === 'en' ? ['Metric', 'Value'] : ['項目', '値']];
   for (const kpi of config.kpis) {
-    rows.push([kpi.label, formatValue(getByPath(data, kpi.path), kpi.format)]);
+    const label = locale === 'en' && kpi.labelEn ? kpi.labelEn : kpi.label;
+    rows.push([label, formatValue(getByPath(data, kpi.path), kpi.format)]);
   }
   for (const list of config.lists ?? []) {
     const raw = getByPath(data, list.path);
     if (!Array.isArray(raw) || raw.length === 0) continue;
     rows.push(['', '']);
-    rows.push([list.label, '']);
+    rows.push([locale === 'en' && list.labelEn ? list.labelEn : list.label, '']);
     raw.forEach((item, i) => {
       rows.push([`#${i + 1}`, list.itemFormatter ? list.itemFormatter(item) : String(item)]);
     });
@@ -66,8 +73,9 @@ export async function exportWidgetCsv(
   app: App | null | undefined,
   config: WidgetConfig,
   data: Record<string, unknown>,
+  locale: UiLocale = 'ja',
 ): Promise<void> {
-  const csvText = toCsvText(widgetToCsvRows(config, data));
+  const csvText = toCsvText(widgetToCsvRows(config, data, locale));
   const filename = `${config.toolName}.csv`;
 
   if (app) {

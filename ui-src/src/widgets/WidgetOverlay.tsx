@@ -1,6 +1,21 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { App } from '@modelcontextprotocol/ext-apps';
 import type { ActiveTool } from '../app/AppShell';
+import {
+  canHostCallTool,
+  canHostSendMessage,
+  canHostToggleFullscreen,
+  hostCallTool,
+  hostRequestDisplayMode,
+  hostSendMessage,
+  hostUpdateContext,
+  readCurrentDisplayMode,
+} from '../bridge/hostAdapter';
+import { extractA2uiPayload, mergeToolResult } from '../bridge/toolResult';
+import { A2uiSurfaceRenderer } from '../a2ui/A2uiSurfaceRenderer';
+import { buildFallbackA2uiMessages } from '../a2ui/engine';
+import type { A2uiToolResultMeta, A2uiUserAction } from '../a2ui/types';
+import { getUiStrings, type UiLocale } from '../utils/i18n';
 import { getWidgetConfig } from './registry';
 import { AutoWidget } from './AutoWidget';
 import { exportWidgetCsv, exportWidgetPng } from './export';
@@ -11,50 +26,86 @@ type ExportStatus = 'idle' | 'busy' | 'error';
 export function WidgetOverlay({
   tool,
   app,
+  locale = 'ja',
+  displayMode,
+  lastArgs,
+  onToggleLocale,
   variant = 'overlay',
   onOpenMap,
+  onToolResultUpdate,
   onDismiss,
 }: {
   tool: ActiveTool;
   app: App | null | undefined;
+  locale?: UiLocale;
+  displayMode?: 'inline' | 'fullscreen' | 'pip';
+  lastArgs?: Record<string, unknown>;
+  onToggleLocale?: () => void;
   variant?: 'inline' | 'overlay';
-  onOpenMap?: () => void;
+  onOpenMap?: (target?: { prefecture?: string; area?: string; layer?: string }) => void;
+  onToolResultUpdate?: (
+    toolName: string,
+    merged: Record<string, unknown>,
+    a2uiMeta?: A2uiToolResultMeta | null,
+    nextArgs?: Record<string, unknown>,
+  ) => void;
   onDismiss: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [exportStatus, setExportStatus] = useState<ExportStatus>('idle');
+  const [busyAction, setBusyAction] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [choiceResetToken, setChoiceResetToken] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const config = getWidgetConfig(tool.name);
+  const strings = getUiStrings(locale);
+
+  const a2uiMessages = useMemo(() => {
+    if (!tool.result || tool.result.__isError === true) return null;
+    if (tool.a2ui?.messages && tool.a2ui.messages.length > 0) {
+      return tool.a2ui.messages;
+    }
+    return buildFallbackA2uiMessages(tool.name, tool.result, config);
+  }, [tool.name, tool.result, tool.a2ui, config]);
 
   if (!tool.result) return null;
 
   const isError = tool.result.__isError === true;
-  if (!config && !isError) return null;
+  if (!config && !isError && !tool.a2ui) return null;
 
   const effectiveConfig = config ?? {
     toolName: tool.name ?? 'tool',
-    title: tool.name ?? '実行結果',
+    title: tool.name ?? (locale === 'en' ? 'Result' : '実行結果'),
+    titleEn: tool.name ?? 'Result',
     icon: '📊',
     kpis: [],
   };
+  const localizedTitle =
+    locale === 'en' ? (effectiveConfig.titleEn ?? effectiveConfig.title) : effectiveConfig.title;
 
-  const hostCaps = app?.getHostCapabilities();
-  const hostCtx = app?.getHostContext();
-  const canMessage = Boolean(hostCaps?.message);
-  const canFullscreen = Boolean(hostCtx?.availableDisplayModes?.includes('fullscreen'));
-  const currentDisplayMode = hostCtx?.displayMode;
+  const canMessage = canHostSendMessage(app);
+  const canCallServerTool = canHostCallTool(app);
+  const canFullscreen = canHostToggleFullscreen(app);
+  const currentDisplayMode = readCurrentDisplayMode(app, displayMode);
 
   async function handleExport(kind: 'csv' | 'png') {
     if (exportStatus === 'busy' || !tool.result) return;
     setExportStatus('busy');
     try {
       if (kind === 'csv') {
-        await exportWidgetCsv(app, effectiveConfig, tool.result);
+        await exportWidgetCsv(app, effectiveConfig, tool.result, locale);
       } else if (cardRef.current) {
-        const surface = getComputedStyle(document.documentElement)
+        const computedSurface = getComputedStyle(document.documentElement)
           .getPropertyValue('--surface')
           .trim();
-        await exportWidgetPng(app, cardRef.current, effectiveConfig.toolName, surface || '#171d2b');
+        const isLight = document.documentElement.dataset.theme === 'light';
+        const fallbackBg = isLight ? '#ffffff' : '#171d2b';
+        await exportWidgetPng(
+          app,
+          cardRef.current,
+          effectiveConfig.toolName,
+          computedSurface || fallbackBg,
+        );
       }
       setExportStatus('idle');
     } catch {
@@ -63,34 +114,115 @@ export function WidgetOverlay({
     }
   }
 
-  async function handleFollowUp() {
-    if (!app || !canMessage) return;
-    const summaryText =
-      typeof tool.result?.summary === 'string'
-        ? tool.result.summary
-        : `${effectiveConfig.title}の結果`;
-    try {
-      await app.sendMessage({
-        role: 'user',
-        content: [
-          {
-            type: 'text',
-            text: `「${summaryText}」について、投資・実務上のリスクと具体的な次のアクションを深掘りして教えてください。`,
-          },
-        ],
-      });
-    } catch {
-      // ignore host rejection
-    }
+  async function handleToggleFullscreen() {
+    const nextMode = currentDisplayMode === 'fullscreen' ? 'inline' : 'fullscreen';
+    await hostRequestDisplayMode(app, nextMode);
   }
 
-  async function handleToggleFullscreen() {
-    if (!app) return;
-    const nextMode = currentDisplayMode === 'fullscreen' ? 'inline' : 'fullscreen';
-    try {
-      await app.requestDisplayMode({ mode: nextMode });
-    } catch {
-      // ignore if unsupported
+  async function handleA2uiAction(action: A2uiUserAction) {
+    const { name, context } = action.userAction;
+    if (name === 'open_map') {
+      const targetLayer = typeof context?.layer === 'string' ? context.layer : undefined;
+      void hostUpdateContext(app, {
+        activeView: 'map',
+        sourceTool: tool.name,
+        layer: targetLayer,
+      });
+      onOpenMap?.({ layer: targetLayer });
+      return;
+    }
+
+    if (name === 'follow_up') {
+      const prompt =
+        locale === 'en'
+          ? String(
+              context?.promptEn ??
+                `Please explain the practical investment risks and concrete next steps for this ${localizedTitle} result.`,
+            )
+          : String(
+              context?.promptJa ??
+                `「${typeof tool.result?.summary === 'string' ? tool.result.summary : effectiveConfig.title}」について、投資・実務上のリスクと具体的な次のアクションを深掘りして教えてください。`,
+            );
+      await hostSendMessage(app, prompt);
+      return;
+    }
+
+    if (name === 'update_what_if') {
+      void hostUpdateContext(app, {
+        sourceTool: tool.name,
+        whatIfAdjustment: context ?? {},
+      });
+      return;
+    }
+
+    if (name === 'call_tool' && typeof context?.toolName === 'string') {
+      const targetTool = context.toolName;
+      const basePref =
+        (tool.result?.prefecture as string | undefined) ??
+        (tool.result?.prefKey as string | undefined) ??
+        (typeof lastArgs?.prefecture === 'string' ? lastArgs.prefecture : undefined);
+      const baseArea =
+        (tool.result?.area as string | undefined) ??
+        (tool.result?.city as string | undefined) ??
+        (typeof lastArgs?.area === 'string' ? lastArgs.area : undefined) ??
+        (typeof lastArgs?.city === 'string' ? lastArgs.city : undefined);
+
+      // Preserve prior tool inputs (e.g. neighborhood, propertyType) when re-invoking the same tool
+      const nextArgs: Record<string, unknown> =
+        targetTool === tool.name && lastArgs ? { ...lastArgs } : {};
+      if (basePref && !nextArgs.prefecture) nextArgs.prefecture = basePref;
+      if (targetTool === 'analyze_area' && baseArea && !nextArgs.area) nextArgs.area = baseArea;
+      else if (targetTool === 'assess_property_risk' && baseArea && !nextArgs.address) {
+        nextArgs.address = baseArea;
+      } else if (targetTool !== 'analyze_area' && targetTool !== 'assess_property_risk' && baseArea && !nextArgs.city) {
+        nextArgs.city = baseArea;
+      }
+
+      if (typeof context.paramKey === 'string' && context.value !== undefined) {
+        nextArgs[context.paramKey] = context.value;
+      }
+
+      if (canCallServerTool) {
+        setBusyAction(true);
+        setActionError(null);
+        try {
+          const rawRes = await hostCallTool(app, targetTool, nextArgs);
+          if (!rawRes || typeof rawRes !== 'object') {
+            setChoiceResetToken((n) => n + 1);
+            setActionError(strings.actionFailedFallback);
+            return;
+          }
+          const merged = mergeToolResult(rawRes as Parameters<typeof mergeToolResult>[0]);
+          if (!merged || merged.__isError === true) {
+            setChoiceResetToken((n) => n + 1);
+            setActionError(
+              typeof merged?.errorMessage === 'string' && merged.errorMessage.trim()
+                ? merged.errorMessage
+                : strings.actionFailedFallback,
+            );
+            return;
+          }
+          const nextA2ui = extractA2uiPayload(rawRes);
+          onToolResultUpdate?.(targetTool, merged, nextA2ui, nextArgs);
+        } catch {
+          setChoiceResetToken((n) => n + 1);
+          setActionError(strings.actionFailedFallback);
+        } finally {
+          setBusyAction(false);
+        }
+      } else if (canMessage) {
+        const prompt =
+          locale === 'en'
+            ? `Run ${targetTool} with ${JSON.stringify(nextArgs)}.`
+            : `${targetTool} を条件 ${JSON.stringify(nextArgs)} で再実行してください。`;
+        const sent = await hostSendMessage(app, prompt);
+        if (!sent) {
+          setChoiceResetToken((n) => n + 1);
+          setActionError(strings.actionFailedFallback);
+        }
+      } else {
+        setChoiceResetToken((n) => n + 1);
+      }
     }
   }
 
@@ -100,38 +232,57 @@ export function WidgetOverlay({
       : `rei-widget-overlay${collapsed ? ' collapsed' : ''}`;
 
   return (
-    <div className={rootClass} role="region" aria-label={effectiveConfig.title}>
+    <div className={rootClass} role="region" aria-label={localizedTitle}>
       <div className="rei-widget-overlay-controls">
+        {!isError && (
+          <span className="a2ui-protocol-tag" title="Rendered via A2UI v0.9 declarative surface">
+            {strings.a2uiBadgeLabel}
+          </span>
+        )}
         {!isError && (
           <>
             <button
               type="button"
               onClick={() => handleExport('csv')}
               disabled={exportStatus === 'busy'}
-              title="CSVでダウンロード"
-              aria-label="CSVでダウンロード"
+              title={strings.downloadCsvTitle}
+              aria-label={strings.downloadCsvTitle}
             >
-              {exportStatus === 'error' ? '⚠️' : '⬇️ CSV'}
+              {exportStatus === 'error' ? '⚠️' : strings.downloadCsvLabel}
             </button>
             <button
               type="button"
               onClick={() => handleExport('png')}
               disabled={exportStatus === 'busy'}
-              title="画像(PNG)でダウンロード"
-              aria-label="画像(PNG)でダウンロード"
+              title={strings.downloadPngTitle}
+              aria-label={strings.downloadPngTitle}
             >
-              🖼️ PNG
+              {strings.downloadPngLabel}
             </button>
           </>
+        )}
+        {onToggleLocale && (
+          <button
+            type="button"
+            onClick={onToggleLocale}
+            title={strings.switchLangTitle}
+            aria-label={strings.switchLangTitle}
+          >
+            🌐 {strings.switchLangLabel}
+          </button>
         )}
         {canFullscreen && (
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            title={currentDisplayMode === 'fullscreen' ? 'インラインに戻す' : '全画面表示'}
-            aria-label={currentDisplayMode === 'fullscreen' ? 'インラインに戻す' : '全画面表示'}
+            title={
+              currentDisplayMode === 'fullscreen' ? strings.fullscreenExit : strings.fullscreenEnter
+            }
+            aria-label={
+              currentDisplayMode === 'fullscreen' ? strings.fullscreenExit : strings.fullscreenEnter
+            }
           >
-            {currentDisplayMode === 'fullscreen' ? '🗗 縮小' : '⛶ 全画面'}
+            {currentDisplayMode === 'fullscreen' ? strings.fullscreenExit : strings.fullscreenEnter}
           </button>
         )}
         {variant === 'overlay' && (
@@ -139,36 +290,54 @@ export function WidgetOverlay({
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              title={collapsed ? '展開' : '折りたたむ'}
-              aria-label={collapsed ? 'ウィジェットを展開' : 'ウィジェットを折りたたむ'}
+              title={collapsed ? strings.expand : strings.collapse}
+              aria-label={collapsed ? strings.expand : strings.collapse}
               aria-expanded={!collapsed}
             >
               {collapsed ? '▲' : '▼'}
             </button>
-            <button type="button" onClick={onDismiss} title="閉じる" aria-label="閉じる">
+            <button
+              type="button"
+              onClick={onDismiss}
+              title={strings.close}
+              aria-label={strings.close}
+            >
               ✕
             </button>
           </>
         )}
       </div>
 
-      {(!collapsed || variant === 'inline') && (
-        <div ref={cardRef}>
-          <AutoWidget config={effectiveConfig} data={tool.result} />
+      {actionError && (
+        <div className="a2ui-action-alert" role="alert">
+          <span>⚠️ {actionError}</span>
+          <button
+            type="button"
+            className="a2ui-action-alert-dismiss"
+            onClick={() => setActionError(null)}
+            aria-label={strings.dismissNotice}
+            title={strings.dismissNotice}
+          >
+            ✕
+          </button>
         </div>
       )}
 
-      {variant === 'inline' && !isError && (onOpenMap || canMessage) && (
-        <div className="rei-widget-actions">
-          {onOpenMap && (
-            <button type="button" className="rei-widget-action-btn primary" onClick={onOpenMap}>
-              🗺️ 地図で開く
-            </button>
-          )}
-          {canMessage && (
-            <button type="button" className="rei-widget-action-btn" onClick={handleFollowUp}>
-              💬 この結果を深掘り
-            </button>
+      {(!collapsed || variant === 'inline') && (
+        <div ref={cardRef}>
+          {isError || !a2uiMessages ? (
+            <AutoWidget config={effectiveConfig} data={tool.result} locale={locale} />
+          ) : (
+            <A2uiSurfaceRenderer
+              messages={a2uiMessages}
+              locale={locale}
+              onUserAction={handleA2uiAction}
+              showActionButtons={variant === 'inline' && (Boolean(onOpenMap) || canMessage)}
+              canSendMessage={canMessage}
+              canInvokeActions={canCallServerTool || canMessage}
+              busyAction={busyAction}
+              resetToken={choiceResetToken}
+            />
           )}
         </div>
       )}

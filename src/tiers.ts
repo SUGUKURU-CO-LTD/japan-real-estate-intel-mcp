@@ -41,6 +41,8 @@ const ALL_RESOURCES = [
   'hazard://flood/{prefecture}/{area}',
   'stats://population-trend/{prefecture}/{area}',
   'ui://japan-real-estate-intel/dashboard',
+  'a2ui://japan-real-estate-intel/catalog',
+  'a2ui://japan-real-estate-intel/surface/{tool}',
 ];
 
 const ALL_PROMPTS = [

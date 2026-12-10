@@ -59,15 +59,13 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
   3. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\comparison-mode.png`
   4. `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\inline-widget.png`
 - **Demo Video Recording (if requested):** `c:\Users\USER\Desktop\japan-real-estate-intel-mcp\docs\screenshots\demo-preview.webm`
-- **Allowed CSP Domains (`connectDomains` / `resourceDomains`):**
+- **Allowed CSP Domains (`connectDomains` / `resourceDomains` — zero wildcards, zero external CDNs):**
   - `cyberjapandata.gsi.go.jp`
-  - `tile.openstreetmap.org`
-  - `*.tile.openstreetmap.org`
   - `realestate-mcp.jp`
 
 ## Step 5: Release Notes (`v8.2.0`)
 Paste:
-`v8.2.0: 16 consolidated read-only tools (Smart Freemium: all 16 tools & 6 prompts Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls) with annotations.title on every tool, dual-era MCP 2026-07-28 + 2025-11-25/2025-03-26 HTTP support, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /llms.txt & MCP server-card discovery endpoints, balanced constant-composition land price trends & prefecture-accurate attribution, zero production npm audit vulnerabilities.`
+`v8.2.0: 16 consolidated read-only tools (Smart Freemium: all 16 tools & 6 prompts Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls) with annotations.title, serverInfo icons & instructions, full OpenAI Apps SDK compatibility (_meta openai/outputTemplate, openai/widgetAccessible, openai/toolInvocation/*, openai/widgetCSP with zero wildcards, window.openai dual bridge), A2UI v0.9 declarative UI surfaces (a2ui:// resources, application/a2ui+json, interactive tabs/score bars/cashflow what-if sliders), EN/JA & Light/Dark theme adaptation, and dual-era MCP 2026-07-28 + 2025 HTTP support.`
 
 ## Step 6: Enter Test Cases (5 Positive + 3 Negative)
 Enter these exact test cases if the portal requests Positive & Negative test prompts:
@@ -87,7 +85,7 @@ Enter these exact test cases if the portal requests Positive & Negative test pro
 ## Step 7: Enter Tool Annotation / Hint Justifications (If Prompted During Scan)
 All **16 tools** set `readOnlyHint: true` and `destructiveHint: false` because this connector performs pure statistical retrieval, underwriting computation, and read-only report/chart rendering without mutating any external user state:
 - **`readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false`** (9 tools: `search`, `fetch`, `assess_property_risk`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard`, `evaluate_store_location`, `review_purchase_recommendation` — deterministic read-only queries/calculations over bundled Japanese public datasets).
-- **`readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true`** (4 tools: `analyze_area`, `discover_opportunities`, `detect_arbitrage_signals`, `get_real_estate_macro_snapshot` — read-only analyses that optionally query external public/cloud APIs: MLIT, e-Stat, FRED, Google Maps, Google Gemini).
+- **`readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true`** (4 tools: `analyze_area` [optional Google Maps], `discover_opportunities` [optional MLIT / Google Gemini], `detect_arbitrage_signals` [optional MLIT], `get_real_estate_macro_snapshot` [optional e-Stat / FRED]).
 - **`readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false`** (3 tools: `generate_area_report`, `compare_prefectures`, `optimize_portfolio` — read-only computation that creates a fresh TTL-scoped UUID download `resource_link` for PDF/XLSX/CSV export).
 
 ## Step 8: Stop for Final Human Confirmation

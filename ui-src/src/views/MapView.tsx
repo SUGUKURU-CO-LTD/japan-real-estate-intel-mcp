@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { initDashboardCore } from '../core/dashboard-core';
+import { initDashboardCore, setDashboardLocale } from '../core/dashboard-core';
+import { getUiStrings, type UiLocale } from '../utils/i18n';
 
 export interface MapInitialTarget {
   prefecture?: string;
@@ -13,24 +14,33 @@ export interface MapInitialTarget {
  */
 export function MapView({
   initialTarget,
+  locale = 'ja',
   onBackToWidget,
 }: {
   initialTarget?: MapInitialTarget;
+  locale?: UiLocale;
   onBackToWidget?: () => void;
 }) {
   const initialized = useRef(false);
+  const strings = getUiStrings(locale);
 
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
+    setDashboardLocale(locale, false);
     initDashboardCore(initialTarget);
-  }, [initialTarget]);
+  }, [initialTarget, locale]);
+
+  useEffect(() => {
+    if (!initialized.current) return;
+    setDashboardLocale(locale, true);
+  }, [locale]);
 
   return (
     <div id="app">
       <header id="header">
-        <h1>日本不動産インテリジェンス</h1>
-        <span className="subtitle">不動産投資・仕入・出店のための10都府県インテリジェンス</span>
+        <h1>{strings.mapTitle}</h1>
+        <span className="subtitle">{strings.mapSubtitle}</span>
         <div
           className="header-right-actions"
           style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}
@@ -40,9 +50,9 @@ export function MapView({
               type="button"
               className="mode-toggle-btn"
               onClick={onBackToWidget}
-              title="結果カード表示に戻る"
+              title={strings.mapBackTitle}
             >
-              📊 結果カードへ
+              {strings.backToWidget}
             </button>
           )}
         </div>
@@ -52,10 +62,10 @@ export function MapView({
         <aside id="search-panel" />
         <div id="map-wrapper">
           <button id="mobile-filter-toggle" className="mobile-toggle-btn">
-            🔍 フィルター
+            {strings.mapMobileFilter}
           </button>
           <button id="mobile-insight-toggle" className="mobile-toggle-btn">
-            📊 インサイト
+            {strings.mapMobileInsight}
           </button>
           <div id="map-container" />
         </div>

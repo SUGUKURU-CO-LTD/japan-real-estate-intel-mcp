@@ -1324,21 +1324,7 @@ export type ForecastMarketTrendOutput = z.infer<typeof ForecastMarketTrendOutput
 
 export const DiscoverOpportunitiesWireOutput = z.object({
   summary: z.string(),
-  cards: z.array(
-    z.object({
-      title: z.string(),
-      city: z.string(),
-      score: z.number().min(0).max(100),
-      signalType: OpportunitySignalType,
-      why: z.array(z.string()),
-      evidence: z.record(z.string(), z.unknown()),
-      risks: z.array(z.string()),
-      recommendedTools: z.array(z.string()),
-      uiActions: z.array(OpportunityUiAction),
-      creativeAngle: z.string().nullable().optional(),
-      userQuestionSuggestions: z.array(z.string()).optional(),
-    }),
-  ),
+  cards: z.array(z.record(z.string(), z.unknown())),
   dataCoverage: z.object({
     prefecture: z.string(),
     citiesScanned: z.number(),
@@ -1352,17 +1338,8 @@ export const DiscoverOpportunitiesWireOutput = z.object({
 
 export const ComparePrefecturesWireOutput = z.object({
   summary: z.string(),
-  scores: z.array(
-    z.object({
-      prefecture: z.string(),
-      prefectureKey: z.string(),
-      area: z.string(),
-      capabilities: z.record(z.string(), z.boolean()),
-      metrics: z.record(z.string(), z.number().nullable()),
-      rank: z.number(),
-    }),
-  ),
-  ranking: z.array(z.object({ rank: z.number(), prefecture: z.string(), score: z.number() })),
+  scores: z.array(z.record(z.string(), z.unknown())),
+  ranking: z.array(z.record(z.string(), z.unknown())),
   radarData: z.array(z.record(z.string(), z.unknown())),
   diffs: z.array(z.record(z.string(), z.unknown())),
   bestFor: z.object({ investment: z.string(), safety: z.string(), growth: z.string() }),
@@ -1381,17 +1358,11 @@ export const PurchaseReviewWireOutput = z.object({
   futureScore: z.number().min(0).max(100),
   contractScore: z.number().min(0).max(100),
   keyNumbers: z.record(z.string(), z.number().nullable()),
-  axes: z.array(PurchaseReviewAxis),
+  axes: z.array(z.record(z.string(), z.unknown())),
   redFlags: z.array(z.string()),
   negotiationPoints: z.array(z.string()),
   missingInformation: z.array(z.string()),
-  recommendedClauses: z.array(
-    z.object({
-      clause: z.string(),
-      rationale: z.string(),
-      priority: z.enum(['must', 'recommended', 'optional']),
-    }),
-  ),
+  recommendedClauses: z.array(z.record(z.string(), z.unknown())),
   dataSources: z.array(z.string()),
   markdownReport: z.string(),
   dashboardUri: z.string(),
@@ -1405,28 +1376,8 @@ export const LeveragedCashflowWireOutput = z.object({
   summary: z.string(),
   summaryKpis: z.record(z.string(), z.number().nullable()),
   assumptions: z.record(z.string(), z.union([z.number(), z.string()])),
-  yearlyRows: z.array(
-    z
-      .object({
-        year: z.number(),
-        noi: z.number(),
-        debtService: z.number(),
-        afterTaxCashflow: z.number(),
-        loanBalance: z.number(),
-        dscr: z.number().nullable(),
-      })
-      .catchall(z.number().nullable()),
-  ),
-  sensitivity: z.array(
-    z.object({
-      label: z.string(),
-      interestRatePct: z.number(),
-      vacancyRate: z.number(),
-      tenYearIrrPct: z.number().nullable(),
-      totalAfterTaxCashflow: z.number(),
-      minDscr: z.number().nullable(),
-    }),
-  ),
+  yearlyRows: z.array(z.record(z.string(), z.number().nullable())),
+  sensitivity: z.array(z.record(z.string(), z.union([z.number(), z.string()]).nullable())),
   redFlags: z.array(z.string()),
   recommendations: z.array(z.string()),
   markdownReport: z.string(),
@@ -1440,13 +1391,7 @@ export const MacroSnapshotWireOutput = z.object({
   areaFilter: z.string().nullable(),
   landPrice: z.record(z.string(), z.number().nullable()),
   transactions: z.object({
-    years: z.array(
-      z.object({
-        year: z.number(),
-        count: z.number(),
-        medianPricePerSqm: z.number().nullable(),
-      }),
-    ),
+    years: z.array(z.record(z.string(), z.number().nullable())),
     definition: z.string(),
   }),
   population: z.object({
@@ -1459,4 +1404,107 @@ export const MacroSnapshotWireOutput = z.object({
   externalWarnings: z.array(z.string()),
   summary: z.string(),
   attribution: z.array(z.string()),
+});
+
+export const AnalyzeAreaWireOutput = z.object({
+  prefecture: z.string(),
+  area: z.string(),
+  neighborhood: z.string().optional(),
+  focus: z.enum(['balanced', 'investment', 'family', 'corporate']),
+  compositeScore: z.number().min(0).max(100),
+  tier: z.enum(['S', 'A', 'B', 'C', 'D']),
+  investmentScore: z.number().min(0).max(100),
+  riskScore: z.number().min(0).max(100),
+  landPricePerSqm: z.number(),
+  priceChangeRate: z.number(),
+  vacancyRate: z.number().nullable(),
+  commuteHubStation: z.string(),
+  commuteMinutes: z.number(),
+  axes: z.array(z.record(z.string(), z.unknown())),
+  keyInsights: z.array(z.string()),
+  commuteDestinations: z.array(z.record(z.string(), z.unknown())),
+  neighborhoodSummary: z.string().optional(),
+  summary: z.string(),
+  attribution: z.string(),
+});
+
+export const ForecastMarketTrendWireOutput = z.object({
+  prefecture: z.string(),
+  city: z.string(),
+  horizon: z.enum(['3y', '5y', '10y']),
+  currentPricePerSqm: z.number().nullable(),
+  projectedPricePerSqm: z.number().nullable(),
+  priceCagrPct: z.number().nullable(),
+  priceSignal: z.enum(['bullish', 'neutral', 'bearish']),
+  pop2020: z.number(),
+  pop2030: z.number(),
+  pop2040: z.number(),
+  pop2050: z.number(),
+  declineRate2050Pct: z.number(),
+  tenYearPopulationChangeRate: z.number(),
+  agingRate2035: z.number(),
+  growthCategory: z.enum(['active_growth', 'stable', 'moderate_decline', 'rapid_decline']),
+  growthCategoryJa: z.string(),
+  timeline: z.array(z.record(z.string(), z.number())),
+  priceSeries: z.array(z.record(z.string(), z.unknown())),
+  summary: z.string(),
+  markdownReport: z.string(),
+  attribution: z.string(),
+});
+
+export const CheckZoningWireOutput = z.object({
+  prefecture: z.string(),
+  city: z.string(),
+  records: z.array(z.record(z.string(), z.unknown())),
+  zoneDistribution: z.record(z.string(), z.number()),
+  primaryZoneType: z.string(),
+  legalMaxCoverageRatio: z.number(),
+  legalMaxFloorAreaRatio: z.number(),
+  legalHeightLimit: z.number().nullable(),
+  complianceAudit: z.record(z.string(), z.unknown()).optional(),
+  summary: z.string(),
+  attribution: z.string(),
+});
+
+export const StoreLocationWireOutput = z.object({
+  overallScore: z.number().min(0).max(100),
+  storeType: z.string(),
+  city: z.string(),
+  neighborhood: z.string().optional(),
+  breakdown: z.record(z.string(), z.number()),
+  keyCompetitors: z.array(z.record(z.string(), z.unknown())),
+  differentiationSuggestions: z.array(z.string()),
+  keyInsights: z.array(z.string()),
+  markdownReport: z.string().optional(),
+  attribution: z.string().optional(),
+});
+
+export const ArbitrageScanWireOutput = z.object({
+  prefecture: z.string(),
+  scannedCities: z.number(),
+  items: z.array(z.record(z.string(), z.unknown())),
+  benchmark: z.record(z.string(), z.number()),
+  dataMethodologyNote: z.string(),
+  markdownReport: z.string(),
+  dataYear: z.number(),
+  liveDataUsed: z.boolean(),
+  attribution: z.string(),
+});
+
+export const GenerateReportWireOutput = z.object({
+  markdownReport: z.string(),
+  chartsData: z.record(z.string(), z.unknown()),
+  riskHighlights: z.array(z.string()),
+  attribution: z.string().optional(),
+});
+
+export const OptimizePortfolioWireOutput = z.object({
+  totalAssetsJpy: z.number(),
+  overallYield: z.number(),
+  portfolioRiskScore: z.number().min(0).max(100),
+  diversificationScore: z.number().min(0).max(100),
+  items: z.array(z.record(z.string(), z.unknown())),
+  optimizationStrategyJa: z.string(),
+  markdownReport: z.string(),
+  attribution: z.string(),
 });

@@ -16,34 +16,47 @@ import {
   SearchOutput,
   FetchOutput,
   AnalyzeAreaInput,
-  AnalyzeAreaOutput,
+  AnalyzeAreaWireOutput,
   AssessRiskInput,
   AssessRiskOutput,
   GenerateReportInput,
-  GenerateReportOutput,
+  GenerateReportWireOutput,
   OpenMapDashboardInput,
   OpenMapDashboardOutput,
   ComparePrefecturesInput,
   ComparePrefecturesWireOutput,
   StoreLocationInput,
-  StoreLocationOutput,
+  StoreLocationWireOutput,
   ForecastMarketTrendInput,
-  ForecastMarketTrendOutput,
+  ForecastMarketTrendWireOutput,
   OptimizePortfolioInput,
-  OptimizePortfolioOutput,
+  OptimizePortfolioWireOutput,
   CheckZoningInput,
-  CheckZoningOutput,
+  CheckZoningWireOutput,
   DiscoverOpportunitiesInput,
   DiscoverOpportunitiesWireOutput,
   MacroSnapshotInput,
   MacroSnapshotWireOutput,
   ArbitrageScanInput,
-  ArbitrageScanOutput,
+  ArbitrageScanWireOutput,
   PurchaseReviewInput,
   PurchaseReviewWireOutput,
   LeveragedCashflowInput,
   LeveragedCashflowWireOutput,
 } from './schemas.js';
+import {
+  A2UI_CATALOG_URI,
+  A2UI_META_KEY,
+  A2UI_MIME_TYPE,
+  A2UI_SUPPORTED_TOOLS,
+  A2UI_SURFACE_URI_PREFIX,
+  A2UI_VERSION,
+  buildA2uiSurfaceTemplate,
+  buildA2uiToolResultMeta,
+  getA2uiCatalogDefinition,
+  isA2uiSupportedTool,
+  type A2uiSupportedTool,
+} from './a2ui/index.js';
 import { mcpSearch } from './tools/search.js';
 import { mcpFetch } from './tools/fetch.js';
 import { analyzeArea } from './tools/analyze_area.js';
@@ -86,14 +99,72 @@ const log = moduleLogger('server');
 
 const DASHBOARD_URI = 'ui://japan-real-estate-intel/dashboard';
 const WIDGET_DOMAIN = 'https://realestate-mcp.jp';
-const TILE_CDN = 'https://tile.openstreetmap.org';
-const OSM_SUBDOMAIN_CDN = 'https://*.tile.openstreetmap.org';
 const GSI_TILE_CDN = 'https://cyberjapandata.gsi.go.jp';
 
+// Strictly least-privilege CSP (zero wildcards, zero external CDNs):
+// All JS/CSS/React/Leaflet/A2UI assets are inlined into ui/dashboard.html.
+// Only Geospatial Information Authority of Japan (GSI) map tiles are fetched on demand.
 const DASHBOARD_CSP = {
-  resourceDomains: [TILE_CDN, OSM_SUBDOMAIN_CDN, GSI_TILE_CDN],
-  connectDomains: [TILE_CDN, OSM_SUBDOMAIN_CDN, GSI_TILE_CDN],
+  resourceDomains: [GSI_TILE_CDN],
+  connectDomains: [GSI_TILE_CDN],
 };
+
+const OPENAI_WIDGET_CSP = {
+  resource_domains: [GSI_TILE_CDN],
+  connect_domains: [GSI_TILE_CDN],
+};
+
+const WIDGET_DESCRIPTION =
+  'Interactive A2UI v0.9 real estate intelligence card and on-demand 2D GSI map across 10 Japanese prefectures. Summarize key takeaways concisely without repeating every KPI table already rendered in the widget.';
+
+const SERVER_INSTRUCTIONS = [
+  'Japan Real Estate Intel covers 10 major Japanese prefectures only: Tokyo, Aichi, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, and Chiba (accepts Japanese, English/Romaji, ISO 3166-2 codes, and major hubs).',
+  'All 16 tools are strictly read-only (destructiveHint: false); never claim to store, modify, or delete user records, and never fabricate data for prefectures outside the 10 supported regions.',
+  'All 16 analytical tools and all 6 prompts run on Free tier without login. Downloadable PDF/XLSX/CSV file exports and custom PDF branding require a Pro/Enterprise license key via _licenseKey or X-License-Key.',
+  'UI tools render interactive A2UI v0.9 widgets inline and an on-demand 2D GSI map; keep chat prose concise and avoid duplicating every metric already shown in the widget.',
+  'Outputs are informational research estimates sourced from Japanese public statistics and do not constitute investment, legal, or tax advice.',
+].join(' ');
+
+function buildAppToolMeta(
+  toolName: A2uiSupportedTool,
+  invoking: string,
+  invoked: string,
+  extra?: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    ui: { resourceUri: DASHBOARD_URI, visibility: ['model', 'app'] as const },
+    'openai/outputTemplate': DASHBOARD_URI,
+    'openai/widgetAccessible': true,
+    'openai/toolInvocation/invoking': invoking,
+    'openai/toolInvocation/invoked': invoked,
+    [A2UI_META_KEY]: {
+      version: A2UI_VERSION,
+      resourceUri: `${A2UI_SURFACE_URI_PREFIX}${toolName}`,
+      mimeType: A2UI_MIME_TYPE,
+    },
+    ...(extra ?? {}),
+  };
+}
+
+function withA2uiMeta<R extends CallToolResult>(
+  toolName: A2uiSupportedTool,
+  result: R,
+): R {
+  if (result.isError || !result.structuredContent || typeof result.structuredContent !== 'object') {
+    return result;
+  }
+  const a2uiPayload = buildA2uiToolResultMeta(
+    toolName,
+    result.structuredContent as Record<string, unknown>,
+  );
+  return {
+    ...result,
+    _meta: {
+      ...(result._meta ?? {}),
+      [A2UI_META_KEY]: a2uiPayload,
+    },
+  };
+}
 
 type ToolResultContent = CallToolResult['content'][number];
 
@@ -211,10 +282,31 @@ export function createServer(
       },
   clientIdParam?: string,
 ): McpServer {
-  const server = new McpServer({
-    name: 'japan-real-estate-intel-mcp',
-    version: '8.2.0',
-  });
+  const server = new McpServer(
+    {
+      name: 'japan-real-estate-intel-mcp',
+      title: 'Japan Real Estate Intel',
+      version: '8.2.0',
+      description:
+        'Japan real estate intelligence across 10 prefectures: area scores, hazard risk, zoning, cashflow, forecasts & A2UI/MCP Apps widgets.',
+      websiteUrl: WIDGET_DOMAIN,
+      icons: [
+        {
+          src: `${WIDGET_DOMAIN}/assets/logo.svg`,
+          mimeType: 'image/svg+xml',
+          sizes: ['any'],
+        },
+        {
+          src: `${WIDGET_DOMAIN}/assets/logo-512.png`,
+          mimeType: 'image/png',
+          sizes: ['512x512'],
+        },
+      ],
+    },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+    },
+  );
 
   let activeTier: Tier = 'free';
   let clientId: string | undefined;
@@ -503,7 +595,7 @@ export function createServer(
       description:
         'Generate area report in Markdown (Free) or branded PDF resource_link (Pro key) across 10 prefectures. | 10都府県エリアレポート生成（Markdown無料・PDF/自社表記はPro）。',
       inputSchema: GenerateReportInput,
-      outputSchema: GenerateReportOutput,
+      outputSchema: GenerateReportWireOutput,
       annotations: { ...RO_LOCAL_ARTIFACT, title: 'Area Report / エリアレポート生成' },
     },
     (args, ctx) => {
@@ -571,11 +663,11 @@ export function createServer(
     {
       title: 'Area Analysis / エリア総合分析',
       description:
-        '10-prefecture 5-axis area score, land price, hazard risk, vacancy & commute (optional MLIT, Google Maps, Gemini APIs). | 10都府県の総合スコア・地価・災害・空き家・通勤分析（MLIT/Google Maps/Gemini任意連携）。',
+        '10-prefecture 5-axis area score, land price, hazard risk, vacancy & commute (optional Google Maps API). | 10都府県の総合スコア・地価・災害・空き家・通勤分析（Google Maps任意連携）。',
       inputSchema: AnalyzeAreaInput,
-      outputSchema: AnalyzeAreaOutput,
+      outputSchema: AnalyzeAreaWireOutput,
       annotations: { ...RO_OPENWORLD, title: 'Area Analysis / エリア総合分析' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta('analyze_area', 'Analyzing area metrics...', 'Area analysis ready'),
     },
     (args) =>
       withErrorHandling('analyze_area', args.prefecture ?? '愛知県', async () => {
@@ -591,14 +683,17 @@ export function createServer(
           '## 主要インサイト',
           ...result.keyInsights.map((i) => `- ${i}`),
         ].join('\n');
-        return applyOutputMode(
-          {
-            content: [{ type: 'text' as const, text: detailedText }],
-            structuredContent: result,
-          },
-          result.summary,
-          args.output_mode,
-          result.attribution,
+        return withA2uiMeta(
+          'analyze_area',
+          applyOutputMode(
+            {
+              content: [{ type: 'text' as const, text: detailedText }],
+              structuredContent: result,
+            },
+            result.summary,
+            args.output_mode,
+            result.attribution,
+          ),
         );
       }),
   );
@@ -613,15 +708,19 @@ export function createServer(
       inputSchema: AssessRiskInput,
       outputSchema: AssessRiskOutput,
       annotations: { ...RO_LOCAL, title: 'Hazard Risk / 災害リスク評価' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'assess_property_risk',
+        'Assessing hazard risks...',
+        'Hazard risk assessment ready',
+      ),
     },
     (args) =>
       withErrorHandling('assess_property_risk', args.prefecture ?? '愛知県', async () => {
         const result = assessPropertyRisk(args);
-        return {
+        return withA2uiMeta('assess_property_risk', {
           content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
           structuredContent: { ...result, attribution: ATTRIBUTION },
-        };
+        });
       }),
   );
 
@@ -633,9 +732,13 @@ export function createServer(
       description:
         'Score retail/cafe/store location across 8 axes (foot traffic, transit, competition, risk) in 10 prefectures. | 10都府県の人流・交通・競合から店舗出店適地を8軸評価。',
       inputSchema: StoreLocationInput,
-      outputSchema: StoreLocationOutput,
+      outputSchema: StoreLocationWireOutput,
       annotations: { ...RO_LOCAL, title: 'Store Site Scoring / 店舗出店評価' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'evaluate_store_location',
+        'Scoring store location...',
+        'Store site score ready',
+      ),
     },
     (args) =>
       withErrorHandling(
@@ -643,7 +746,7 @@ export function createServer(
         args.prefecture ?? '愛知県',
         async () => {
           const result = evaluateStoreLocation(args);
-          return {
+          return withA2uiMeta('evaluate_store_location', {
             content: [
               {
                 type: 'text' as const,
@@ -651,7 +754,7 @@ export function createServer(
               },
             ],
             structuredContent: { ...result, attribution: ATTRIBUTION },
-          };
+          });
         },
         args._licenseKey,
       ),
@@ -667,7 +770,11 @@ export function createServer(
       inputSchema: DiscoverOpportunitiesInput,
       outputSchema: DiscoverOpportunitiesWireOutput,
       annotations: { ...RO_OPENWORLD, title: 'Opportunity Radar / 有望エリア発見' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'discover_opportunities',
+        'Scanning opportunity areas...',
+        'Top opportunity areas ready',
+      ),
     },
     (args) =>
       withErrorHandling('discover_opportunities', args.prefecture ?? '愛知県', async () => {
@@ -679,18 +786,21 @@ export function createServer(
         const tldr = topList
           ? `${result.dataCoverage.prefecture} 上位候補: ${topList}`
           : `${result.dataCoverage.prefecture} 機会スキャン完了 (${result.cards?.length ?? 0}件)`;
-        return applyOutputMode(
-          {
-            content: [
-              {
-                type: 'text' as const,
-                text: result.markdownReport ?? JSON.stringify(result, null, 2),
-              },
-            ],
-            structuredContent: result,
-          },
-          tldr,
-          args.output_mode,
+        return withA2uiMeta(
+          'discover_opportunities',
+          applyOutputMode(
+            {
+              content: [
+                {
+                  type: 'text' as const,
+                  text: result.markdownReport ?? JSON.stringify(result, null, 2),
+                },
+              ],
+              structuredContent: result,
+            },
+            tldr,
+            args.output_mode,
+          ),
         );
       }),
   );
@@ -705,7 +815,11 @@ export function createServer(
       inputSchema: MacroSnapshotInput,
       outputSchema: MacroSnapshotWireOutput,
       annotations: { ...RO_OPENWORLD, title: 'Macro Snapshot / マクロスナップショット' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'get_real_estate_macro_snapshot',
+        'Loading macro snapshot...',
+        'Macro snapshot ready',
+      ),
     },
     (args) =>
       withErrorHandling(
@@ -713,10 +827,10 @@ export function createServer(
         args.prefecture ?? '愛知県',
         async () => {
           const r = await getRealEstateMacroSnapshotTool(args as Record<string, unknown>);
-          return {
+          return withA2uiMeta('get_real_estate_macro_snapshot', {
             content: r.content,
             structuredContent: r.structuredContent as z.infer<typeof MacroSnapshotWireOutput>,
-          };
+          });
         },
         args._licenseKey,
       ),
@@ -730,9 +844,13 @@ export function createServer(
       description:
         'Triangulate modeled rosenka (0.80x koji), koji land price & transactions to flag discount/overheated areas (optional MLIT API). | 推計路線価・公示地価・取引価格の乖離で割安/過熱を検出（MLIT任意連携）。',
       inputSchema: ArbitrageScanInput,
-      outputSchema: ArbitrageScanOutput,
+      outputSchema: ArbitrageScanWireOutput,
       annotations: { ...RO_OPENWORLD, title: 'Arbitrage Scan / 価格裁定スキャン' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'detect_arbitrage_signals',
+        'Scanning price arbitrage...',
+        'Arbitrage scan ready',
+      ),
     },
     (args) =>
       withErrorHandling('detect_arbitrage_signals', args.prefecture ?? '愛知県', async () => {
@@ -742,14 +860,17 @@ export function createServer(
         const discountNames = discounts.slice(0, 3).map((i) => i.city).join('・');
         const overheatNames = overheated.slice(0, 2).map((i) => i.city).join('・');
         const tldr = `${output.prefecture}: ${output.scannedCities}市区町村をスキャン — 割安 ${discounts.length}件${discountNames ? `(${discountNames})` : ''}・過熱 ${overheated.length}件${overheatNames ? `(${overheatNames})` : ''}検出`;
-        return applyOutputMode(
-          {
-            content: [{ type: 'text' as const, text: output.markdownReport }],
-            structuredContent: output,
-          },
-          tldr,
-          args.output_mode,
-          output.attribution,
+        return withA2uiMeta(
+          'detect_arbitrage_signals',
+          applyOutputMode(
+            {
+              content: [{ type: 'text' as const, text: output.markdownReport }],
+              structuredContent: output,
+            },
+            tldr,
+            args.output_mode,
+            output.attribution,
+          ),
         );
       }),
   );
@@ -764,7 +885,11 @@ export function createServer(
       inputSchema: PurchaseReviewInput,
       outputSchema: PurchaseReviewWireOutput,
       annotations: { ...RO_LOCAL, title: 'Purchase Review / 購入・契約レビュー' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'review_purchase_recommendation',
+        'Reviewing purchase deal...',
+        'Purchase review ready',
+      ),
     },
     (args) =>
       withErrorHandling(
@@ -775,13 +900,16 @@ export function createServer(
           const loc = resolveLocation(args.prefecture, args.city);
           const cityLabel = loc.area || args.city;
           const tldr = `${loc.prefDisplay} ${cityLabel}: 総合スコア${output.overallScore}点（${output.decisionLabel}）`;
-          return applyOutputMode(
-            {
-              content: [{ type: 'text' as const, text: output.markdownReport }],
-              structuredContent: output,
-            },
-            tldr,
-            args.output_mode,
+          return withA2uiMeta(
+            'review_purchase_recommendation',
+            applyOutputMode(
+              {
+                content: [{ type: 'text' as const, text: output.markdownReport }],
+                structuredContent: output,
+              },
+              tldr,
+              args.output_mode,
+            ),
           );
         },
         args._licenseKey,
@@ -798,19 +926,26 @@ export function createServer(
       inputSchema: LeveragedCashflowInput,
       outputSchema: LeveragedCashflowWireOutput,
       annotations: { ...RO_LOCAL, title: 'Leveraged Cashflow / レバレッジCF試算' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'simulate_leveraged_cashflow',
+        'Simulating 10Y cashflow...',
+        'Cashflow simulation ready',
+      ),
     },
     (args) =>
       withErrorHandling('simulate_leveraged_cashflow', args.prefecture ?? '愛知県', async () => {
         const output = await simulateLeveragedCashflow(args);
         const tldr = `${output.prefecture} ${output.summary}`;
-        return applyOutputMode(
-          {
-            content: [{ type: 'text' as const, text: output.markdownReport }],
-            structuredContent: output,
-          },
-          tldr,
-          args.output_mode,
+        return withA2uiMeta(
+          'simulate_leveraged_cashflow',
+          applyOutputMode(
+            {
+              content: [{ type: 'text' as const, text: output.markdownReport }],
+              structuredContent: output,
+            },
+            tldr,
+            args.output_mode,
+          ),
         );
       }),
   );
@@ -825,7 +960,11 @@ export function createServer(
       inputSchema: ComparePrefecturesInput,
       outputSchema: ComparePrefecturesWireOutput,
       annotations: { ...RO_LOCAL_ARTIFACT, title: 'Prefecture Compare / 都道府県比較' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'compare_prefectures',
+        'Comparing prefectures...',
+        'Prefecture comparison ready',
+      ),
     },
     (args) =>
       withErrorHandling(
@@ -849,10 +988,10 @@ export function createServer(
               ),
             );
           }
-          return {
+          return withA2uiMeta('compare_prefectures', {
             content,
             structuredContent: { ...result, attribution: ATTRIBUTION },
-          };
+          });
         },
         args._licenseKey,
         args.exportFormat === 'xlsx'
@@ -872,21 +1011,28 @@ export function createServer(
       description:
         'Land price CAGR projection and NIPSSR demographic/aging/flow outlook across 10 prefectures. | 10都府県の地価CAGRとNIPSSR人口・高齢化・人流を予測。',
       inputSchema: ForecastMarketTrendInput,
-      outputSchema: ForecastMarketTrendOutput,
+      outputSchema: ForecastMarketTrendWireOutput,
       annotations: { ...RO_LOCAL, title: 'Market Forecast / 市場・人口予測' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'forecast_market_trend',
+        'Forecasting market trends...',
+        'Market forecast ready',
+      ),
     },
     (args) =>
       withErrorHandling('forecast_market_trend', args.prefecture ?? '愛知県', async () => {
         const output = await forecastMarketTrend(args);
-        return applyOutputMode(
-          {
-            content: [{ type: 'text' as const, text: output.markdownReport }],
-            structuredContent: output,
-          },
-          output.summary,
-          args.output_mode,
-          output.attribution,
+        return withA2uiMeta(
+          'forecast_market_trend',
+          applyOutputMode(
+            {
+              content: [{ type: 'text' as const, text: output.markdownReport }],
+              structuredContent: output,
+            },
+            output.summary,
+            args.output_mode,
+            output.attribution,
+          ),
         );
       }),
   );
@@ -899,9 +1045,13 @@ export function createServer(
       description:
         'Optimize multi-property yield, hazard risk & diversification (JSON/MD Free; CSV export requires Pro). | 複数物件の利回り・災害リスク・分散度を最適化（CSV出力はPro）。',
       inputSchema: OptimizePortfolioInput,
-      outputSchema: OptimizePortfolioOutput,
+      outputSchema: OptimizePortfolioWireOutput,
       annotations: { ...RO_LOCAL_ARTIFACT, title: 'Portfolio Optimizer / ポートフォリオ最適化' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta(
+        'optimize_portfolio',
+        'Optimizing portfolio...',
+        'Portfolio optimization ready',
+      ),
     },
     (args) =>
       withErrorHandling(
@@ -922,10 +1072,10 @@ export function createServer(
               ),
             );
           }
-          return {
+          return withA2uiMeta('optimize_portfolio', {
             content,
             structuredContent: output,
-          };
+          });
         },
         args._licenseKey,
         args.exportCsv
@@ -945,17 +1095,17 @@ export function createServer(
       description:
         'Look up Japanese zoning rules and audit building plans (use, coverage, FAR, slant, height). | 用途地域照会と建蔽率・容積率・斜線・高さ制限の適合監査。',
       inputSchema: CheckZoningInput,
-      outputSchema: CheckZoningOutput,
+      outputSchema: CheckZoningWireOutput,
       annotations: { ...RO_LOCAL, title: 'Zoning Check / 用途地域・法規監査' },
-      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+      _meta: buildAppToolMeta('check_zoning', 'Auditing zoning rules...', 'Zoning audit ready'),
     },
     (args) =>
       withErrorHandling('check_zoning', args.prefecture ?? '愛知県', async () => {
         const output = await checkZoning(args);
-        return {
+        return withA2uiMeta('check_zoning', {
           content: [{ type: 'text' as const, text: output.summary }],
           structuredContent: output,
-        };
+        });
       }),
   );
 
@@ -965,19 +1115,18 @@ export function createServer(
     {
       title: '2D Map Dashboard / 2D地図ダッシュボード',
       description:
-        'Open interactive 2D GSI/OSM map dashboard centered on a prefecture, area & layer. | 指定都道府県・エリア・レイヤーで2D不動産マップを開く。',
+        'Open interactive 2D GSI map dashboard centered on a prefecture, area & layer. | 指定都道府県・エリア・レイヤーで2D不動産マップを開く。',
       inputSchema: OpenMapDashboardInput,
       outputSchema: OpenMapDashboardOutput,
       annotations: { ...RO_LOCAL, title: '2D Map Dashboard / 2D地図ダッシュボード' },
-      _meta: {
-        ui: { resourceUri: DASHBOARD_URI },
+      _meta: buildAppToolMeta('open_map_dashboard', 'Opening 2D map...', '2D map dashboard ready', {
         'com.google.antigravity/ui': {
           entrypoints: [
             { type: 'aux_pane', title: '不動産マップ' },
             { type: 'global', title: '日本不動産マップ' },
           ],
         },
-      },
+      }),
     },
     (args) =>
       withErrorHandling('open_map_dashboard', args.prefecture ?? '愛知県', async () => {
@@ -985,10 +1134,10 @@ export function createServer(
         const uiNote = clientSupportsUi()
           ? ''
           : '\n（非UIクライアント環境のためテキストサマリーを表示しています）';
-        return {
+        return withA2uiMeta('open_map_dashboard', {
           content: [{ type: 'text' as const, text: `${result.summary}${uiNote}` }],
           structuredContent: result,
-        };
+        });
       }),
   );
 
@@ -1147,13 +1296,17 @@ export function createServer(
     DASHBOARD_URI,
     {
       description:
-        'Unified real estate intelligence UI: lightweight inline tool widgets and interactive 2D map dashboard in a single MCP App. | 軽量インライン結果ウィジェットとインタラクティブ2Dマップを統合した単一MCP App。',
+        'Unified real estate intelligence UI: declarative A2UI v0.9 inline tool widgets and interactive 2D GSI map dashboard in a single MCP App. | A2UI v0.9 宣言的インラインウィジェットとインタラクティブ2D地図を統合した単一MCP App。',
       _meta: {
         ui: {
           csp: DASHBOARD_CSP,
           domain: WIDGET_DOMAIN,
           prefersBorder: false,
         },
+        'openai/widgetCSP': OPENAI_WIDGET_CSP,
+        'openai/widgetDomain': WIDGET_DOMAIN,
+        'openai/widgetPrefersBorder': false,
+        'openai/widgetDescription': WIDGET_DESCRIPTION,
       },
     },
     async () => {
@@ -1180,7 +1333,76 @@ export function createServer(
                 domain: WIDGET_DOMAIN,
                 prefersBorder: false,
               },
+              'openai/widgetCSP': OPENAI_WIDGET_CSP,
+              'openai/widgetDomain': WIDGET_DOMAIN,
+              'openai/widgetPrefersBorder': false,
+              'openai/widgetDescription': WIDGET_DESCRIPTION,
             },
+          },
+        ],
+      };
+    },
+  );
+
+  // ── A2UI v0.9 Declarative UI Resources (Catalog + Per-Tool Surface Templates) ──
+
+  server.registerResource(
+    'a2ui-catalog',
+    A2UI_CATALOG_URI,
+    {
+      description:
+        'A2UI v0.9 component & action catalog extending basic catalog with real estate MetricCard, ScoreBar, and DataTable primitives. | 不動産分析プリミティブを含む A2UI v0.9 カタログ定義。',
+      mimeType: 'application/json',
+    },
+    async () => ({
+      contents: [
+        {
+          uri: A2UI_CATALOG_URI,
+          mimeType: 'application/json' as const,
+          text: JSON.stringify(getA2uiCatalogDefinition(), null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.registerResource(
+    'a2ui-surface',
+    new ResourceTemplate(`${A2UI_SURFACE_URI_PREFIX}{tool}`, {
+      list: async () => ({
+        resources: A2UI_SUPPORTED_TOOLS.map((toolName) => ({
+          uri: `${A2UI_SURFACE_URI_PREFIX}${toolName}`,
+          name: `a2ui-surface-${toolName}`,
+          description: `A2UI v0.9 declarative layout surface template for ${toolName}`,
+          mimeType: A2UI_MIME_TYPE,
+        })),
+      }),
+    }),
+    {
+      description:
+        'Declarative A2UI v0.9 surface template (createSurface + updateComponents) for real estate MCP tools. | 各不動産ツールの A2UI v0.9 宣言的サーフェステンプレート。',
+      mimeType: A2UI_MIME_TYPE,
+    },
+    async (uri, variables) => {
+      const toolSlug = variableToString(variables.tool, '');
+      if (!isA2uiSupportedTool(toolSlug)) {
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: 'application/json' as const,
+              text: JSON.stringify({
+                error: `Unsupported A2UI surface tool "${toolSlug}". Supported tools: ${A2UI_SUPPORTED_TOOLS.join(', ')}`,
+              }),
+            },
+          ],
+        };
+      }
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: A2UI_MIME_TYPE,
+            text: JSON.stringify(buildA2uiSurfaceTemplate(toolSlug), null, 2),
           },
         ],
       };

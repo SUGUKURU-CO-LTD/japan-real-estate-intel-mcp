@@ -20,9 +20,12 @@ Japan Real Estate Intel MCP は ChatGPT Apps (MCP Apps) に対応しています
 
 > **Pro/Enterprise限定ツールを試す場合のみ**: ツール引数 `_licenseKey`（またはHTTPヘッダー `X-License-Key`）にStripe決済後発行のライセンスキーを渡してください。ChatGPT Appsの「Authentication」欄はこの仕組みとは無関係です。
 
-## 埋め込み UI（MCP Apps インラインウィジェット + 2D地図）
+## 埋め込み UI（MCP Apps + OpenAI Apps SDK + A2UI v0.9）
 
-分析系 12 ツール（`analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures`, `optimize_portfolio`）はチャット内にコンパクトな **KPI カードウィジェット** を自動描画します。地図全体を見たい場合は **`open_map_dashboard`** またはカード下部の **「🗺️ 地図で開く」** で 2D Leaflet マップに切り替わります。
+分析系 12 ツール（`analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures`, `optimize_portfolio`）はチャット内に **A2UI v0.9**（`application/a2ui+json`）ベースのコンパクトな **インタラクティブカードウィジェット**（タブ切替・スコアバー・データテーブル・融資What-Ifスライダー・EN/JA・Light/Dark自動追従）を描画します。地図全体を見たい場合は **`open_map_dashboard`** またはカード下部の **「🗺️ 地図で開く / Open on Map」** で 2D Leaflet マップに切り替わります。
+
+- **OpenAI Apps SDK 互換メタデータ**: `openai/outputTemplate`, `openai/widgetAccessible`, `openai/toolInvocation/invoking`, `openai/toolInvocation/invoked`, `openai/widgetCSP`（ワイルドカード無し、`https://cyberjapandata.gsi.go.jp` のみ）, `openai/widgetDescription`, `openai/widgetDomain`, `openai/widgetPrefersBorder`, および `window.openai` デュアルブリッジを標準搭載。
+- **A2UI v0.9 リソース**: `a2ui://japan-real-estate-intel/catalog`・`a2ui://japan-real-estate-intel/surface/{tool}`・`https://realestate-mcp.jp/a2ui/v0_9/catalog.json` で宣言的レイアウトとデータモデルを分離配信。
 
 ```
 User: "名古屋市中区の投資スコア・地価トレンド・災害リスクを教えて"

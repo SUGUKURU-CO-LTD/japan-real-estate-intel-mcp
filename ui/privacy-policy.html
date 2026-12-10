@@ -34,7 +34,7 @@
     <p class="effective">Effective: 2026-07-22 &mdash; Last updated: 2026-12-10</p>
 
     <h2>1. Operator</h2>
-    <p>Japan Real Estate Intel MCP ("Service") is operated by 株式会社スグクル (Sugukuru Inc.) ("we").<br>
+    <p>Japan Real Estate Intel MCP ("Service") is operated by スグクル株式会社 (Sugukuru Inc.) ("we").<br>
     Contact: <a href="mailto:info@sugu-kuru.co.jp">info@sugu-kuru.co.jp</a> or via GitHub Issues at <a href="https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/issues">github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp</a></p>
 
     <h2>2. Data We Collect</h2>
@@ -63,11 +63,11 @@
 
     <h2>5. Third-Party Services</h2>
     <ul>
-      <li><strong>Government &amp; Open Data APIs (MLIT, e-Stat, GSI, OpenStreetMap Overpass):</strong> We relay query parameters (prefecture, city, station, coordinates) to Japanese government open-data portals and OpenStreetMap Overpass. No personal data is sent.</li>
-      <li><strong>Google Maps Platform (optional):</strong> If <code>GOOGLE_MAPS_API_KEY</code> is configured, <code>analyze_area</code> sends station or property coordinates to the Google Maps Distance Matrix API to compute commute times. No account identifiers accompany these requests. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
-      <li><strong>Google Gemini (optional):</strong> If <code>GOOGLE_GENAI_API_KEY</code> is configured, area analysis prompts in tools such as <code>analyze_area</code> and <code>generate_area_report</code> are sent to Google's Gemini API for optional narrative generation. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
+      <li><strong>Government &amp; Public Data APIs (MLIT, e-Stat, FRED, GSI):</strong> Optional live enrichment tools (<code>discover_opportunities</code>, <code>detect_arbitrage_signals</code>, <code>get_real_estate_macro_snapshot</code>) relay non-personal query parameters (prefecture, city, year) to Japanese government open-data portals (MLIT Real Estate Information Library, e-Stat) and FRED (<code>fred.stlouisfed.org</code>) for policy rate series. No personal data is sent.</li>
+      <li><strong>Google Maps Platform (optional):</strong> If <code>GOOGLE_MAPS_API_KEY</code> is configured, <code>analyze_area</code> sends station or property coordinates to the Google Maps Distance Matrix API to compute transit commute times. No account identifiers accompany these requests. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
+      <li><strong>Google Gemini (optional):</strong> If <code>GOOGLE_GENAI_API_KEY</code> is configured and <code>useGeminiNarrative: true</code> is requested on <code>discover_opportunities</code>, anonymized municipality scoring summaries are sent to Google's Gemini API for optional narrative generation. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
       <li><strong>Sentry (optional):</strong> If <code>SENTRY_DSN</code> is configured, error reports may include stack traces and request metadata.</li>
-      <li><strong>Tile servers:</strong> When using the interactive 2D dashboard, map tiles are loaded from GSI (国土地理院 / <code>cyberjapandata.gsi.go.jp</code>) and OpenStreetMap (<code>tile.openstreetmap.org</code>). See their respective privacy policies.</li>
+      <li><strong>Map Tile Server:</strong> When using the interactive 2D dashboard, base map tiles are loaded directly from the Geospatial Information Authority of Japan (GSI / <code>cyberjapandata.gsi.go.jp</code>). All UI scripts and styles are bundled inline with zero third-party CDNs.</li>
     </ul>
 
     <h2>6. Data Retention</h2>
@@ -90,7 +90,7 @@
     <p class="effective">発効日: 2026-07-22 &mdash; 最終更新: 2026-12-10</p>
 
     <h2>1. 運営者</h2>
-    <p>Japan Real Estate Intel MCP（以下「本サービス」）は株式会社スグクル（以下「当方」）が運営しています。<br>
+    <p>Japan Real Estate Intel MCP（以下「本サービス」）はスグクル株式会社（以下「当方」）が運営しています。<br>
     連絡先: <a href="mailto:info@sugu-kuru.co.jp">info@sugu-kuru.co.jp</a> または <a href="https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/issues">GitHub Issues</a></p>
 
     <h2>2. 収集するデータ</h2>
@@ -119,11 +119,11 @@
 
     <h2>5. 第三者サービス</h2>
     <ul>
-      <li><strong>政府・オープンデータAPI（MLIT, e-Stat, 国土地理院, OpenStreetMap Overpass）:</strong> 都道府県・市区町村・駅・座標などの検索パラメータを日本政府のオープンデータAPIやOSM Overpassに中継します。個人データは送信されません。</li>
+      <li><strong>政府・公的オープンデータAPI（MLIT, e-Stat, FRED, 国土地理院）:</strong> 任意のライブ拡充ツール（<code>discover_opportunities</code>・<code>detect_arbitrage_signals</code>・<code>get_real_estate_macro_snapshot</code>）は、都道府県・市区町村・年次などの非個人パラメータのみを日本政府オープンデータAPI（不動産情報ライブラリ・e-Stat）やFRED（<code>fred.stlouisfed.org</code>）へ送信します。個人データは送信されません。</li>
       <li><strong>Google Maps Platform（オプション）:</strong> <code>GOOGLE_MAPS_API_KEY</code>設定時、<code>analyze_area</code>ツールが駅・物件の座標をGoogle Maps Distance Matrix APIへ送信し、通勤時間を算出します。アカウント識別子は付随しません。<a href="https://policies.google.com/privacy">Google プライバシーポリシー</a>を参照。</li>
-      <li><strong>Google Gemini（オプション）:</strong> <code>GOOGLE_GENAI_API_KEY</code>設定時、<code>analyze_area</code>や<code>generate_area_report</code>等のエリア分析プロンプトがGoogleのGemini APIにナラティブ生成のため送信されます。<a href="https://policies.google.com/privacy">Google プライバシーポリシー</a>を参照。</li>
+      <li><strong>Google Gemini（オプション）:</strong> <code>GOOGLE_GENAI_API_KEY</code>設定かつ<code>discover_opportunities</code>で<code>useGeminiNarrative: true</code>を指定した場合、匿名化された市区町村スコア要約がGoogleのGemini APIにナラティブ生成のため送信されます。<a href="https://policies.google.com/privacy">Google プライバシーポリシー</a>を参照。</li>
       <li><strong>Sentry（オプション）:</strong> <code>SENTRY_DSN</code>設定時、エラーレポートにスタックトレースとリクエストメタデータが含まれる場合があります。</li>
-      <li><strong>タイルサーバー:</strong> 2Dインタラクティブダッシュボード表示時、地図タイルは国土地理院（GSI / <code>cyberjapandata.gsi.go.jp</code>）およびOpenStreetMap（<code>tile.openstreetmap.org</code>）から読み込まれます。</li>
+      <li><strong>地図タイルサーバー:</strong> 2Dインタラクティブダッシュボード表示時、地図タイルは国土地理院（GSI / <code>cyberjapandata.gsi.go.jp</code>）のみから読み込まれます。すべてのJS/CSSは単一HTMLにインライン化されており、外部CDNは使用していません。</li>
     </ul>
 
     <h2>6. データの保持期間</h2>

@@ -5,6 +5,7 @@
 }
 
 :root {
+  color-scheme: light dark;
   /* MCP Apps host CSS token integration with dark defaults */
   --bg: var(--color-background-primary, #0f141c);
   --surface: var(--color-background-secondary, #171d2b);
@@ -27,6 +28,7 @@
 
 /* Explicit data-theme selectors */
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: var(--color-background-primary, #0f141c);
   --surface: var(--color-background-secondary, #171d2b);
   --surface-2: var(--color-background-tertiary, #21293a);
@@ -46,6 +48,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: var(--color-background-primary, #f8fafc);
   --surface: var(--color-background-secondary, #ffffff);
   --surface-2: var(--color-background-tertiary, #f1f5f9);
@@ -186,7 +189,7 @@ body.rei-inline-mode #report-overlay {
 
 .cashflow-disclaimer code {
   font-size: 9px;
-  background: rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
   padding: 1px 4px;
   border-radius: 4px;
 }
@@ -201,8 +204,8 @@ body.rei-inline-mode #report-overlay {
 .cashflow-kpi-grid div {
   padding: 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .cashflow-kpi-grid span {
@@ -233,7 +236,7 @@ body.rei-inline-mode #report-overlay {
 .cashflow-mini-table th,
 .cashflow-mini-table td {
   padding: 5px 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   text-align: right;
 }
 
@@ -821,7 +824,7 @@ select:focus, input[type="text"]:focus {
   padding: 5px 12px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-2);
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
@@ -831,7 +834,7 @@ select:focus, input[type="text"]:focus {
 }
 
 .mode-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
   color: var(--text);
 }
 
@@ -845,9 +848,10 @@ select:focus, input[type="text"]:focus {
 }
 
 .mode-toggle-btn.active[data-mode="store"] {
-  background: rgba(245, 158, 11, 0.28);
-  border-color: #f59e0b;
-  color: #fde68a;
+  background: color-mix(in srgb, var(--warning) 24%, var(--surface-2));
+  border-color: var(--warning);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .mode-toggle-btn.active[data-mode="cashflow"] {
@@ -1321,7 +1325,7 @@ body.mode-store .layer-btn-primary {
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: rgba(255,255,255,0.03);
+  background: var(--surface-2);
   color: var(--text);
   font-weight: 600;
   font-size: 13px;
@@ -1375,7 +1379,7 @@ body.mode-store .layer-btn-primary {
 }
 
 .header-tier-tag.free-tag {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
   color: var(--text-muted);
   border: 1px solid var(--border);
 }

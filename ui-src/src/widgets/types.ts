@@ -14,6 +14,7 @@ export type FieldFormat = 'number' | 'percent' | 'currency-jpy' | 'score' | 'tex
 
 export interface KpiField {
   label: string;
+  labelEn?: string;
   path: string;
   format?: FieldFormat;
   /** スコア/比率系の値に対して色分けする閾値(高いほど良い場合は昇順)。 */
@@ -22,6 +23,7 @@ export interface KpiField {
 
 export interface ListField {
   label: string;
+  labelEn?: string;
   path: string;
   /** 配列の各要素が文字列でない場合、表示用に整形する。 */
   itemFormatter?: (item: unknown) => string;
@@ -32,6 +34,7 @@ export interface WidgetConfig {
   /** MCPツール名 (server.ts の registerAppTool 第2引数と一致させる)。 */
   toolName: string;
   title: string;
+  titleEn?: string;
   icon: string;
   /** サマリー文字列を保持するフィールドパス(例: 'summary', 'forecastSummaryJa')。 */
   summaryPath?: string;

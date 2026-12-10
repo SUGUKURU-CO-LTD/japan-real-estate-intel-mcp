@@ -20,7 +20,7 @@
 
 ---
 
-## 3. アプリ登録（v8.1.1）
+## 3. アプリ登録（v8.2.0）
 
 1. https://platform.openai.com/apps-manage
 2. **Create app** / **Submit MCP app**
@@ -62,23 +62,29 @@
 
 全16ツールはデータ取得・集計・可視化のみで、ユーザーデータや外部状態を変更しないためすべて **`readOnlyHint: true`, `destructiveHint: false`**:
 - `openWorldHint: false, idempotentHint: true` (9ツール): `search`, `fetch`, `assess_property_risk`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard`, `evaluate_store_location`, `review_purchase_recommendation`
-- `openWorldHint: true, idempotentHint: true` (4ツール): `analyze_area`, `discover_opportunities`, `detect_arbitrage_signals`, `get_real_estate_macro_snapshot`（MLIT / e-Stat / FRED / Google Maps / Gemini API に任意接続）
+- `openWorldHint: true, idempotentHint: true` (4ツール): `analyze_area`（Google Maps 任意連携）, `discover_opportunities`（MLIT / Gemini 任意連携）, `detect_arbitrage_signals`（MLIT 任意連携）, `get_real_estate_macro_snapshot`（e-Stat / FRED 任意連携）
 - `openWorldHint: false, idempotentHint: false` (3ツール): `generate_area_report`, `compare_prefectures`, `optimize_portfolio`（PDF / XLSX / CSV のダウンロード用一時 UUID `resource_link` を都度生成）
 
 ---
 
-## 6. CSP / ドメイン（MCP Apps インラインウィジェット・2D地図連携時）
+## 6. CSP / ドメイン（MCP Apps + A2UI v0.9 インラインウィジェット・2D地図連携時）
 
-OpenAI が要求する場合（`src/server.ts` の `DASHBOARD_CSP` 準拠 — 全JS/CSSはバンドル済みで外部CDN不要）:
+OpenAI が要求する場合（`src/server.ts` の `DASHBOARD_CSP` / `OPENAI_WIDGET_CSP` 準拠 — 全JS/CSS/React/Leaflet/A2UIレンダラーは単一HTMLにバンドル済みで外部CDN・ワイルドカード不要）:
 
-- `cyberjapandata.gsi.go.jp`
-- `tile.openstreetmap.org`
-- `*.tile.openstreetmap.org`
-- `realestate-mcp.jp`
+- `cyberjapandata.gsi.go.jp`（国土地理院ベース地図タイルのみ）
+- `realestate-mcp.jp`（ウィジェットドメイン）
+
+## 7. OpenAI Apps SDK & A2UI v0.9 準拠メタデータ
+
+- **サーバー識別情報**: `serverInfo` に `title`, `description`, `websiteUrl`, `icons` (SVG + 512px PNG) および `instructions` を宣言
+- **ツール `_meta`**: UI対象13ツールすべてに標準 `_meta.ui`（`resourceUri`, `visibility`）、OpenAI互換キー（`openai/outputTemplate`, `openai/widgetAccessible`, `openai/toolInvocation/invoking`, `openai/toolInvocation/invoked`）、および A2UI v0.9（`org.a2ui/ui`）を併用
+- **UIリソース `_meta`**: `_meta.ui.csp` と `openai/widgetCSP`（ワイルドカード無し）、`openai/widgetDomain`, `openai/widgetPrefersBorder`, `openai/widgetDescription` を宣言
+- **A2UI v0.9 リソース**: `a2ui://japan-real-estate-intel/catalog`・`a2ui://japan-real-estate-intel/surface/{tool}`（`application/a2ui+json`）・`https://realestate-mcp.jp/a2ui/v0_9/catalog.json`
+- **UI/UX 審査対応**: Light / Dark テーマ自動同期（`hostContext.theme` / `window.openai.theme`）、EN / JA 自動ロケール切替（`hostContext.locale` / `window.openai.locale` + 手動切替）、`window.openai` デュアルブリッジ、レスポンシブ `maxHeight` / `safeArea` 対応
 
 ---
 
-## 5. 申請後
+## 8. 申請後
 
 - [listing-checklist.md](./listing-checklist.md) の OpenAI セクションに `[x]`
 - README に「Available on ChatGPT」バッジ（承認後）
