@@ -11,6 +11,7 @@
 
 import { listAvailable, getLoader } from '../data-loaders/registry.js';
 import { getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { getCitySearchKeywords } from '../prefecture/location-normalizer.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,72 +47,72 @@ const TOOL_META: Record<string, { title: string; desc: string; keywords: string[
   analyze_area: {
     title: 'エリア総合分析',
     desc: '地価・総合スコア・災害リスク・空き家率・通勤アクセスを一括分析',
-    keywords: ['不動産', '地価', '投資', '分析', '人流', '教育', '企業', '空き家', '通勤', 'market'],
+    keywords: ['不動産', '地価', '投資', '分析', '人流', '教育', '企業', '空き家', '通勤', 'market', 'area', 'score', 'land price', 'real estate', 'vacancy', 'commute'],
   },
   assess_property_risk: {
     title: '災害リスク評価',
     desc: '浸水・土砂・地震リスクを統合評価しスコアリング',
-    keywords: ['リスク', '災害', '地震', '浸水', '土砂', 'ハザード', 'risk'],
+    keywords: ['リスク', '災害', '地震', '浸水', '土砂', 'ハザード', 'risk', 'flood', 'earthquake', 'landslide', 'hazard', 'disaster'],
   },
   generate_area_report: {
     title: 'エリアレポート生成',
     desc: 'Markdown / PDF形式の包括的エリア分析レポートを生成',
-    keywords: ['レポート', 'PDF', 'Markdown', '報告書', '分析', 'report'],
+    keywords: ['レポート', 'PDF', 'Markdown', '報告書', '分析', 'report', 'export'],
   },
   open_map_dashboard: {
     title: 'インタラクティブ地図表示',
     desc: '指定した都道府県・市区町村・レイヤーで2D地図ダッシュボードを開く',
-    keywords: ['ダッシュボード', '地図', 'マップ', '可視化', 'dashboard', 'map'],
+    keywords: ['ダッシュボード', '地図', 'マップ', '可視化', 'dashboard', 'map', 'interactive', 'gis'],
   },
   compare_prefectures: {
     title: '都道府県比較',
     desc: '最大5都道府県を横断比較（地価・人口・リスク・投資スコア）',
-    keywords: ['比較', '都道府県', '横断', 'ランキング', 'compare'],
+    keywords: ['比較', '都道府県', '横断', 'ランキング', 'compare', 'prefecture', 'ranking', 'excel', 'xlsx'],
   },
   evaluate_store_location: {
     title: '店舗出店適地評価',
     desc: '人流・交通・競合分布から店舗出店適地をスコアリング',
-    keywords: ['店舗', '出店', '立地', '商業', 'コンビニ', 'カフェ', 'レストラン', 'store'],
+    keywords: ['店舗', '出店', '立地', '商業', 'コンビニ', 'カフェ', 'レストラン', 'store', 'retail', 'cafe', 'foot traffic', 'siting'],
   },
   forecast_market_trend: {
     title: '市場・人口将来予測',
     desc: '地価CAGR回帰予測とNIPSSR人口・高齢化・人流推計を統合予測',
-    keywords: ['地価', '人口', '予測', 'トレンド', 'CAGR', '将来', 'forecast', 'price'],
+    keywords: ['地価', '人口', '予測', 'トレンド', 'CAGR', '将来', 'forecast', 'price', 'trend', 'population', 'aging', 'demographic'],
   },
   optimize_portfolio: {
     title: 'ポートフォリオ最適化',
     desc: '複数物件の利回り・災害リスク・分散度を評価し最適化戦略を提案',
-    keywords: ['ポートフォリオ', '最適化', '分散', '利回り', '配分', 'portfolio'],
+    keywords: ['ポートフォリオ', '最適化', '分散', '利回り', '配分', 'portfolio', 'allocation', 'yield', 'diversification', 'csv'],
   },
   check_zoning: {
     title: '用途地域・建築法規チェック',
     desc: '用途地域データ照会と建蔽率・容積率・斜線制限の適合監査を実行',
-    keywords: ['用途地域', '建蔽率', '容積率', '斜線', '法規', 'zoning'],
+    keywords: ['用途地域', '建蔽率', '容積率', '斜線', '法規', 'zoning', 'far', 'coverage', 'height', 'building'],
   },
   discover_opportunities: {
     title: 'Opportunity Radar（エリア発見）',
     desc: '都道府県内を横断スキャンし投資/出店/居住/オフィス/開発に適したエリア仮説カードを返す',
-    keywords: ['発見', '機会', 'opportunity', 'radar', '投資', '出店', '居住', 'オフィス', '開発'],
+    keywords: ['発見', '機会', 'opportunity', 'radar', '投資', '出店', '居住', 'オフィス', '開発', 'investment', 'undervalued', 'screening'],
   },
   get_real_estate_macro_snapshot: {
     title: '不動産マクロスナップショット',
     desc: '地価YoY・取引件数・人口減＋e-Stat建築着工・金利プロキシを一枚で',
-    keywords: ['マクロ', '景気', '地価', '取引', '人口', '着工', '金利', 'e-Stat', 'FRED', 'macro'],
+    keywords: ['マクロ', '景気', '地価', '取引', '人口', '着工', '金利', 'e-Stat', 'FRED', 'macro', 'interest rate', 'housing starts'],
   },
   detect_arbitrage_signals: {
     title: '価格トライアングル（裁定シグナル検知）',
     desc: '路線価・公示地価・取引価格の乖離から割安/過熱/相続有利エリアを検知',
-    keywords: ['路線価', '公示地価', 'アービトラージ', '割安', '相続', 'arbitrage'],
+    keywords: ['路線価', '公示地価', 'アービトラージ', '割安', '相続', 'arbitrage', 'rosenka', 'koji', 'discount', 'overheated', 'spread'],
   },
   review_purchase_recommendation: {
     title: '購入判断・契約レビュー',
     desc: '売出価格・利回り・リスク・契約条件を5軸で審査し購入可否を判定',
-    keywords: ['購入', '審査', '契約', '特約', '利回り', 'purchase', 'review'],
+    keywords: ['購入', '審査', '契約', '特約', '利回り', 'purchase', 'review', 'underwriting', 'yield', 'contract'],
   },
   simulate_leveraged_cashflow: {
     title: 'レバレッジ10年キャッシュフロー試算',
     desc: '銀行借入の利率・賃料・経費・税務前提から10年の年次収支、DSCR、IRR、感応度を試算',
-    keywords: ['レバレッジ', '融資', 'キャッシュフロー', 'DSCR', 'IRR', 'loan', 'cashflow'],
+    keywords: ['レバレッジ', '融資', 'キャッシュフロー', 'DSCR', 'IRR', 'loan', 'cashflow', 'mortgage', 'leverage', 'noi', 'proforma'],
   },
 };
 
@@ -150,11 +151,12 @@ export function buildCatalog(): CatalogEntry[] {
 
     for (const city of cities) {
       const areaId = `area:${prefKey}:${city}`;
+      const aliasKeywords = getCitySearchKeywords(prefKey, city);
       entries.push({
         id: areaId,
         title: `${displayName} ${city} 不動産分析`,
         description: `${displayName}${city}の地価・取引・人口・リスク総合分析`,
-        keywords: [displayName, city, prefKey, '地価', '分析', '不動産'],
+        keywords: [displayName, city, prefKey, '地価', '分析', '不動産', 'land price', 'real estate', ...aliasKeywords],
         url: entryUrl(areaId),
       });
     }

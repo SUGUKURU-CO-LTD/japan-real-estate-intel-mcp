@@ -43,6 +43,8 @@ COPY --from=builder /app/ui ./ui
 COPY --from=builder /app/data ./data
 COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/config ./config
+COPY --from=builder /app/glama.json ./glama.json
+COPY --from=builder /app/server.json ./server.json
 
 # Non-root user for security. Pre-create /app/db and /app/artifacts (owned by
 # rei) *before* switching USER: Docker seeds a fresh named volume's initial
@@ -61,7 +63,7 @@ ENV PORT=3100 \
     HOST=0.0.0.0 \
     NODE_ENV=production \
     RATE_LIMIT_ENABLED=true \
-    RATE_LIMIT_MAX=100 \
+    RATE_LIMIT_MAX=600 \
     RATE_LIMIT_WINDOW_MS=900000 \
     SESSION_TIMEOUT_MS=1800000
 

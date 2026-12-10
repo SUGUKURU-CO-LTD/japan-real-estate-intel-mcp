@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import Papa from 'papaparse';
 import * as topojsonClient from 'topojson-client';
 import type { FeatureCollection } from 'geojson';
+import { resolveStaticCityAlias } from '../prefecture/location-normalizer.js';
 import type {
   PrefectureLoader,
   LoaderCapabilities,
@@ -98,9 +99,37 @@ export abstract class BaseLoader implements PrefectureLoader {
   }
 
   geocode(address: string): LatLng | undefined {
-    for (const [key, value] of Object.entries(this.geocodeMap)) {
-      if (address.includes(key)) return value;
+    const trimmed = address.trim();
+    if (!trimmed) return undefined;
+
+    // Match longest keys first so specific wards (e.g. "名古屋市中区") win over umbrella keys ("名古屋市")
+    const entries = Object.entries(this.geocodeMap).sort(([a], [b]) => b.length - a.length);
+    for (const [key, value] of entries) {
+      if (key === this.displayName) continue;
+      if (trimmed.includes(key)) return value;
     }
+
+    // Fallback: resolve Romaji city names and famous districts (e.g. "Shinjuku-ku", "六本木", "栄", "梅田")
+    const aliasCity = resolveStaticCityAlias(this.key, trimmed);
+    if (aliasCity) {
+      if (this.geocodeMap[aliasCity]) return this.geocodeMap[aliasCity];
+      for (const [key, value] of entries) {
+        if (key === this.displayName) continue;
+        if (key.includes(aliasCity) || aliasCity.includes(key)) return value;
+      }
+    }
+
+    // Umbrella city fallback (e.g. "大阪市", "札幌市", "福岡市")
+    if (trimmed.endsWith('市')) {
+      const prefixMatch = entries.find(([key]) => key !== this.displayName && key.startsWith(trimmed));
+      if (prefixMatch) return prefixMatch[1];
+    }
+
+    // Prefecture-level fallback only if exact prefecture name was given
+    if (trimmed === this.displayName && this.geocodeMap[this.displayName]) {
+      return this.geocodeMap[this.displayName];
+    }
+
     return undefined;
   }
 

@@ -40,5 +40,5 @@
 - MCP Registry 掲載（`io.github.sugukurukabe/japan-real-estate-intel-mcp`、`server.json` 2025-12-11 schema）
 - awesome-mcp PR [#6630](https://github.com/punkpeye/awesome-mcp-servers/pull/6630)
 - `glama.json` + `smithery.yaml` + `Dockerfile.glama`（UI/アセット同梱）
-- 厳選16ツール（Free 10 / Pro 6）・MCP Apps インラインウィジェット・国土地理院 2D 地図
+- 厳選16ツール（Smart Freemium: 全16ツール無料分析 / PDF・XLSX・CSV出力はPro）・MCP Apps インラインウィジェット・国土地理院 2D 地図
 - ゼロ脆弱性 OpenXML (`.xlsx`) ライター・CSP 準拠法的ページ・最新スクリーンショット 4 枚

@@ -1,5 +1,5 @@
 import type { ForecastMarketTrendInput, ForecastMarketTrendOutput } from '../schemas.js';
-import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 import { getLoader } from '../data-loaders/index.js';
 import { forecastDemographicShift } from '../analysis/demographic_forecast.js';
 import { summarizeLandPrices } from '../analysis/price_trend.js';
@@ -9,12 +9,13 @@ import { filterByCity, findByCity } from '../data/loader.js';
 export async function forecastMarketTrend(
   input: ForecastMarketTrendInput,
 ): Promise<ForecastMarketTrendOutput> {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
-  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loc = resolveLocation(input.prefecture, input.city);
+  const { prefKey, prefDisplay } = loc;
+  const resolvedCity = loc.area || input.city;
   const loader = getLoader(prefKey);
 
   // 1. Constant-composition land price summary & damped compound forecast
-  const cityPrices = filterByCity(loader.getLandPrices(), input.city);
+  const cityPrices = filterByCity(loader.getLandPrices(), resolvedCity);
   const summaryPrices = summarizeLandPrices(cityPrices);
   const historicalSeries = summaryPrices.annualizedSeries;
 
@@ -73,7 +74,7 @@ export async function forecastMarketTrend(
 
   // 2. NIPSSR population outlook & demographic shift
   const popProjs = loader.getPopulationProjection();
-  const cityProj = findByCity(popProjs, input.city);
+  const cityProj = findByCity(popProjs, resolvedCity);
   const pop2020 = cityProj?.pop_2020 ?? 100000;
   const pop2030 = cityProj?.pop_2030 ?? 98000;
   const pop2040 = cityProj?.pop_2040 ?? 92000;
@@ -84,22 +85,24 @@ export async function forecastMarketTrend(
 
   const demographic = await forecastDemographicShift({
     prefecture: prefDisplay,
-    city: input.city,
+    city: resolvedCity,
     neighborhood: input.neighborhood,
   });
   const year2035 = demographic.timeline.find((t) => t.year === 2035) ?? demographic.timeline[0];
   const agingRate2035 = year2035?.agingRate ?? 30.0;
 
   const summary = [
-    `${prefDisplay} ${input.city} (${input.horizon}予測):`,
+    `${prefDisplay} ${resolvedCity} (${input.horizon}予測):`,
     currentPricePerSqm !== null
       ? `現在地価 ¥${currentPricePerSqm.toLocaleString()}/㎡ → ${horizonYears}年後想定 ¥${(projectedPricePerSqm ?? currentPricePerSqm).toLocaleString()}/㎡ (CAGR ${priceCagrPct ?? 0}%)`
-      : '地価実績データ不足',
-    `人口動態「${demographic.growthCategoryJa}」(10年変化 ${demographic.tenYearPopulationChangeRate >= 0 ? '+' : ''}${demographic.tenYearPopulationChangeRate}%、2050年減少率 ${declineRate2050Pct}%)`,
+      : `地価実績データ未収録（収録例: ${loc.sampleCities.slice(0, 4).join('・')}）`,
+    cityProj
+      ? `人口動態「${demographic.growthCategoryJa}」(10年変化 ${demographic.tenYearPopulationChangeRate >= 0 ? '+' : ''}${demographic.tenYearPopulationChangeRate}%、2050年減少率 ${declineRate2050Pct}%)`
+      : `人口動態: 該当市区町村のNIPSSR推計未収録のため全国標準推計を参照`,
   ].join(' ');
 
   const markdownReport = [
-    `# 市場・人口将来予測レポート — ${prefDisplay} ${input.city}`,
+    `# 市場・人口将来予測レポート — ${prefDisplay} ${resolvedCity}`,
     '',
     `- **予測ホライズン**: ${input.horizon}`,
     `- **現在地価**: ${currentPricePerSqm !== null ? `¥${currentPricePerSqm.toLocaleString()}/㎡` : 'N/A'}`,
@@ -112,7 +115,7 @@ export async function forecastMarketTrend(
 
   return {
     prefecture: prefDisplay,
-    city: input.city,
+    city: resolvedCity,
     horizon: input.horizon,
     currentPricePerSqm,
     projectedPricePerSqm,

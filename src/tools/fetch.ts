@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { buildLocalDrillDown } from '../analysis/local_drilldown.js';
 import { getLoader } from '../data-loaders/registry.js';
-import { getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolveCityAlias, resolveLocation } from '../prefecture/location-normalizer.js';
 import { summarizeLandPrices } from '../analysis/price_trend.js';
 import { buildAttribution } from '../data/attribution.js';
 
@@ -56,9 +57,13 @@ export function mcpFetch(input: FetchInput): FetchOutput {
 
 function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
   const [prefKeyRaw, ...cityParts] = parts;
-  const prefKey = prefKeyRaw ?? 'aichi';
-  const city = cityParts.join(':') || '名古屋市中区';
-  const displayName = getPrefectureDisplayName(prefKey);
+  const rawCity = cityParts.join(':').trim();
+  const prefKeyChecked = assertSupportedPrefecture(prefKeyRaw ?? 'aichi');
+  const fallbackCity = getLoader(prefKeyChecked).getCities()[0] ?? '名古屋市中区';
+  const loc = resolveLocation(prefKeyChecked, rawCity || fallbackCity);
+  const prefKey = loc.prefKey;
+  const city = loc.area || rawCity || fallbackCity;
+  const displayName = loc.prefDisplay;
 
   const result = crossAnalyze({
     prefecture: displayName,
@@ -114,7 +119,7 @@ function fetchArea(id: string, url: string, parts: string[]): FetchOutput {
 }
 
 function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput {
-  const prefKey = parts[0] ?? 'aichi';
+  const prefKey = assertSupportedPrefecture(parts[0] ?? 'aichi');
   const displayName = getPrefectureDisplayName(prefKey);
   const loader = getLoader(prefKey);
   const caps = loader.capabilities;
@@ -162,14 +167,17 @@ function fetchPrefecture(id: string, url: string, parts: string[]): FetchOutput 
 }
 
 function fetchNeighborhood(id: string, url: string, parts: string[]): FetchOutput {
-  const [prefKey, city, ...nhParts] = parts;
+  const [prefKeyRaw, cityRaw, ...nhParts] = parts;
+  const prefKey = assertSupportedPrefecture(prefKeyRaw ?? 'aichi');
+  const defaultCity = getLoader(prefKey).getCities()[0] ?? '名古屋市中区';
+  const city = cityRaw ? (resolveCityAlias(prefKey, cityRaw) ?? cityRaw) : defaultCity;
   const neighborhood = nhParts.join(':') || '';
-  const displayName = getPrefectureDisplayName(prefKey ?? 'aichi');
+  const displayName = getPrefectureDisplayName(prefKey);
   const prefAttribution = buildAttribution(prefKey);
 
   const result = buildLocalDrillDown({
     prefecture: displayName,
-    city: city ?? '名古屋市中区',
+    city,
     neighborhood: neighborhood || undefined,
     focus: 'all',
     exportFormat: 'markdown',
@@ -265,9 +273,10 @@ function fetchToolInfo(id: string, url: string, parts: string[]): FetchOutput {
 }
 
 function fetchDataSummary(id: string, url: string, parts: string[]): FetchOutput {
-  const [kind, prefKey] = parts;
-  const displayName = getPrefectureDisplayName(prefKey ?? 'aichi');
-  const loader = getLoader(prefKey ?? 'aichi');
+  const [kind, prefKeyRaw] = parts;
+  const prefKey = assertSupportedPrefecture(prefKeyRaw ?? 'aichi');
+  const displayName = getPrefectureDisplayName(prefKey);
+  const loader = getLoader(prefKey);
 
   let summary = '';
   let title = `${displayName} データ`;
@@ -325,7 +334,7 @@ interface FutureInfrastructureItem {
 
 function fetchFutureInfrastructure(id: string, url: string, parts: string[]): FetchOutput {
   const [prefKeyRaw, ...targetParts] = parts;
-  const prefKey = prefKeyRaw ?? 'aichi';
+  const prefKey = assertSupportedPrefecture(prefKeyRaw ?? 'aichi');
   const target = targetParts.join(':');
   const displayName = getPrefectureDisplayName(prefKey);
   const fiPath = resolve(ROOT, 'data', prefKey, 'future_infrastructure.json');

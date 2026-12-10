@@ -34,10 +34,10 @@ export function AutoWidget({
       <div className="rei-widget rei-widget-error" role="alert">
         <div className="rei-widget-header">
           <span className="rei-widget-icon">⚠️</span>
-          <h3>{config.title} — エラー</h3>
+          <h3>{config.title} — Notice / エラー</h3>
         </div>
         <p className="rei-widget-error-text">
-          {String(data.errorMessage ?? 'ツールの実行に失敗しました。')}
+          {String(data.errorMessage ?? 'ツールの実行に失敗しました。 / Tool execution failed.')}
         </p>
       </div>
     );

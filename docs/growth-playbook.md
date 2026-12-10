@@ -5,7 +5,7 @@
 **Primary Target:** 収益不動産の投資家・仕入担当・投資系売買仲介  
 **Secondary Target:** 店舗開発（立地・用途地域チェック）・不動産AI開発者  
 **Registry 名:** `io.github.sugukurukabe/japan-real-estate-intel-mcp`  
-**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.2.0`（現在 npm 上は `6.16.0`、Registry 上は `6.15.1` — トークン設定後に `8.2.0` へ同期）  
+**npm:** `@sugukuru/japan-real-estate-intel-mcp@8.2.0`（npm は `8.2.0` 公開済み、MCP Registry は現在 `6.15.1` — `MCP_REGISTRY_TOKEN` 設定後に `8.2.0` へ同期）  
 **統合提出キット:** [DIRECTORY-SUBMISSION-PACK.md](./DIRECTORY-SUBMISSION-PACK.md)  
 **検索確認:** https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel  
 **デモ（Freeのみ）:** [free-demo-prompts.md](./free-demo-prompts.md)

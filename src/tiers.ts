@@ -16,7 +16,7 @@ export interface TierConfig {
   priorityDataUpdates: boolean;
 }
 
-const FREE_TOOLS = [
+const ALL_TOOLS = [
   'search',
   'fetch',
   'analyze_area',
@@ -27,10 +27,6 @@ const FREE_TOOLS = [
   'forecast_market_trend',
   'check_zoning',
   'open_map_dashboard',
-];
-
-const ALL_TOOLS = [
-  ...FREE_TOOLS,
   'evaluate_store_location',
   'get_real_estate_macro_snapshot',
   'review_purchase_recommendation',
@@ -58,9 +54,9 @@ const ALL_PROMPTS = [
 
 export const TIER_CONFIG: Record<Tier, TierConfig> = {
   free: {
-    tools: FREE_TOOLS,
+    tools: ALL_TOOLS,
     resources: ALL_RESOURCES,
-    prompts: ['quick_start_examples'],
+    prompts: ALL_PROMPTS,
     monthlyToolCalls: 50,
     mcpAppsEnabled: true,
     brandedExport: false,
@@ -89,6 +85,10 @@ export const TIER_CONFIG: Record<Tier, TierConfig> = {
 export function isToolAllowed(tier: Tier, toolName: string): boolean {
   if (tier === 'enterprise') return true;
   return TIER_CONFIG[tier].tools.includes(toolName);
+}
+
+export function isBrandedExportAllowed(tier: Tier): boolean {
+  return TIER_CONFIG[tier].brandedExport;
 }
 
 export function isResourceAllowed(tier: Tier, resourceUri: string): boolean {

@@ -1,7 +1,8 @@
 import type { StoreLocationInput, StoreLocationOutput, KeyCompetitor } from '../schemas.js';
 import type { NeighborhoodRecord } from '../data-loaders/types.js';
 import { getLoader } from '../data-loaders/index.js';
-import { assertSupportedPrefecture } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
+import { filterByCity } from '../data/loader.js';
 import { geocode } from '../data/geocode.js';
 import { computeRisk } from './risk_score.js';
 import { ATTRIBUTION } from '../data/attribution.js';
@@ -67,10 +68,6 @@ const STORE_TYPE_TO_FACILITY: Record<string, string> = {
   supermarket: 'supermarket',
 };
 
-function matchCity(recordCity: string, city: string): boolean {
-  return recordCity.includes(city) || city.includes(recordCity);
-}
-
 function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (d: number) => (d * Math.PI) / 180;
   const R = 6_371_000;
@@ -83,9 +80,11 @@ function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): num
 }
 
 export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreLocationOutput {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
+  const loc = resolveLocation(input.prefecture, input.city);
+  const prefKey = loc.prefKey;
   const loader = getLoader(prefKey);
-  const { city, neighborhood, storeType, radiusM, customWeights, includeMarkdown } = input;
+  const city = loc.area || input.city;
+  const { neighborhood, storeType, radiusM, customWeights, includeMarkdown } = input;
   const now = new Date().toISOString().split('T')[0];
 
   const coords = geocode(city, prefKey);
@@ -95,16 +94,14 @@ export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreL
   // --- neighborhood data lookup ---
   let neighborhoodMatch: NeighborhoodRecord | undefined;
   if (loader.capabilities.neighborhoods && neighborhood) {
-    const neighborhoods = loader.getNeighborhoods();
+    const neighborhoods = filterByCity(loader.getNeighborhoods(), city);
     neighborhoodMatch = neighborhoods.find(
-      (r) =>
-        (r.city.includes(city) || city.includes(r.city)) &&
-        (r.neighborhood.includes(neighborhood) || neighborhood.includes(r.neighborhood)),
+      (r) => r.neighborhood.includes(neighborhood) || neighborhood.includes(r.neighborhood),
     );
   }
 
   // ── Dimension: population ──
-  const popRecords = loader.getPopulation().filter((r) => matchCity(r.city, city));
+  const popRecords = filterByCity(loader.getPopulation(), city);
   let populationScore: number;
   if (neighborhoodMatch) {
     populationScore = Math.min(100, Math.round(neighborhoodMatch.pop_density_sqkm / 100));
@@ -117,7 +114,7 @@ export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreL
   }
 
   // ── Dimension: humanFlow ──
-  const flowRecords = loader.getHumanFlow().filter((r) => matchCity(r.city, city));
+  const flowRecords = filterByCity(loader.getHumanFlow(), city);
   const avgWeekdayFlow =
     flowRecords.length > 0
       ? flowRecords.reduce((s, r) => s + r.weekday_avg_flow, 0) / flowRecords.length
@@ -139,7 +136,7 @@ export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreL
   const riskScore = Math.max(0, 100 - riskRaw);
 
   // ── Dimension: transport ──
-  const transportRecords = loader.getTransport().filter((r) => matchCity(r.city, city));
+  const transportRecords = filterByCity(loader.getTransport(), city);
   const totalPassengers = transportRecords.reduce((s, r) => s + r.daily_passengers, 0);
   const stationCount = transportRecords.length;
   const transportScore = Math.min(
@@ -148,18 +145,18 @@ export function evaluateStoreLocationAnalysis(input: StoreLocationInput): StoreL
   );
 
   // ── Dimension: education ──
-  const schoolRecords = loader.getSchoolDistricts().filter((r) => matchCity(r.city, city));
+  const schoolRecords = filterByCity(loader.getSchoolDistricts(), city);
   const educationScore =
     schoolRecords.length > 0
       ? Math.round(schoolRecords.reduce((s, r) => s + r.education_score, 0) / schoolRecords.length)
       : 0;
 
   // ── Dimension: commercial ──
-  const commercialRecords = loader.getCommercialFacilities().filter((r) => matchCity(r.city, city));
+  const commercialRecords = filterByCity(loader.getCommercialFacilities(), city);
   const commercialScore = Math.min(100, Math.round(commercialRecords.length * 8));
 
   // ── Dimension: medical ──
-  const medicalRecords = loader.getMedicalFacilities().filter((r) => matchCity(r.city, city));
+  const medicalRecords = filterByCity(loader.getMedicalFacilities(), city);
   const hospitalCount = medicalRecords.filter((r) => r.type === 'hospital').length;
   const medicalScore = Math.min(100, Math.round(medicalRecords.length * 5 + hospitalCount * 15));
 

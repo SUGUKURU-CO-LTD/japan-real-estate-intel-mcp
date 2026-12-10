@@ -26,17 +26,17 @@ Follow every step carefully and obey all safety constraints:
 - **Short description (tagline):** `Cross-analyze Japanese real estate across 10 prefectures via MCP (16 tools + inline UI widgets).`
 - **Full description:**
 ```
-Japan Real Estate Intel provides structured property and neighborhood intelligence across 10 major Japanese prefectures (Tokyo, Aichi, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 read-only MCP tools (10 Free, 6 Pro) with interactive MCP Apps inline widgets and an on-demand 2D Leaflet map powered by Geospatial Information Authority of Japan (GSI) tiles.
+Japan Real Estate Intel provides structured property and neighborhood intelligence across 10 major Japanese prefectures (Tokyo, Aichi, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 read-only MCP tools (all 16 analytical tools and all 6 prompts available on Free tier without login) with interactive MCP Apps inline widgets and an on-demand 2D Leaflet map powered by Geospatial Information Authority of Japan (GSI) tiles.
 
-Core Free Capabilities:
-- analyze_area: 5-axis composite scoring, land price trends, disaster risk, vacancy rate, and commute accessibility.
-- assess_property_risk: Flood, landslide, and earthquake risk evaluation.
+Core Free Capabilities (All 16 Tools On-Screen):
+- analyze_area & assess_property_risk: 5-axis composite scoring, land price trends, flood/landslide/earthquake risk, vacancy rate, and commute accessibility.
 - discover_opportunities & detect_arbitrage_signals: Municipal opportunity ranking and modeled-rosenka (0.80×koji benchmark), official koji land price, and transaction price spread screening.
-- simulate_leveraged_cashflow: 10-year pro-forma NOI, DSCR, IRR, and after-tax cashflow.
-- forecast_market_trend & check_zoning: Land price CAGR + NIPSSR demographic projection and Japanese zoning audit.
+- simulate_leveraged_cashflow & review_purchase_recommendation: 10-year pro-forma NOI, DSCR, IRR, after-tax cashflow, and 5-axis asking-price/contract review.
+- forecast_market_trend, check_zoning & get_real_estate_macro_snapshot: Land price CAGR + NIPSSR demographic projection, Japanese zoning audit, and macro indicators.
+- evaluate_store_location, compare_prefectures, optimize_portfolio & generate_area_report: Store siting, multi-prefecture comparison, portfolio optimization, and Markdown area reports.
 - open_map_dashboard: Interactive 2D GSI map with 6 thematic layers and side-by-side prefecture comparison.
 
-Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-License-Key` header): store siting, macro snapshot, 5-axis purchase review, multi-prefecture Excel export, portfolio CSV optimization, and PDF area reports via `resource_link`.
+Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-License-Key` header): downloadable branded PDF area reports (`generate_area_report` `format: "pdf"`), multi-prefecture Excel export (`compare_prefectures` `exportFormat: "xlsx"`), portfolio CSV export (`optimize_portfolio` `exportCsv: true`), and unlimited monthly tool calls.
 ```
 - **Categories:** `Real Estate`, `Data & Analytics`, `Productivity` (match available portal categories)
 - **MCP Server URL:** `https://realestate-mcp.jp/mcp`
@@ -67,7 +67,7 @@ Optional Pro Capabilities (unlocked via `_licenseKey` tool argument or `X-Licens
 
 ## Step 5: Release Notes (`v8.2.0`)
 Paste:
-`v8.2.0: 16 consolidated read-only tools (10 Free / 6 Pro) with annotations.title on every tool, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /favicon.ico & /.well-known/openai-apps-challenge verification endpoint, balanced constant-composition land price trends & prefecture-accurate attribution, zero production npm audit vulnerabilities.`
+`v8.2.0: 16 consolidated read-only tools (Smart Freemium: all 16 tools & 6 prompts Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls) with annotations.title on every tool, dual-era MCP 2026-07-28 + 2025-11-25/2025-03-26 HTTP support, official @modelcontextprotocol/ext-apps v2 inline widgets with on-demand GSI 2D map, per-call _licenseKey support for authless connectors, /llms.txt & MCP server-card discovery endpoints, balanced constant-composition land price trends & prefecture-accurate attribution, zero production npm audit vulnerabilities.`
 
 ## Step 6: Enter Test Cases (5 Positive + 3 Negative)
 Enter these exact test cases if the portal requests Positive & Negative test prompts:

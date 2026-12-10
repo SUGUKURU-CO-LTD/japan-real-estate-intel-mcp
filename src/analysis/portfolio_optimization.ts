@@ -1,7 +1,8 @@
 import { moduleLogger } from '../logger.js';
 import type { OptimizePortfolioInput, OptimizePortfolioOutput, PortfolioAnalysisItem } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
-import { assertSupportedPrefecture } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
+import { filterByCity, findByCity } from '../data/loader.js';
 
 const log = moduleLogger('portfolio_optimization');
 
@@ -11,6 +12,7 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
   let totalAssetsJpy = 0;
   let totalAnnualRentJpy = 0;
   const items: PortfolioAnalysisItem[] = [];
+  const resolvedPrefKeys = new Set<string>();
 
   for (const prop of input.properties) {
     totalAssetsJpy += prop.purchasePriceJpy;
@@ -21,7 +23,10 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
       : 0;
 
     // Load hazard risk and land prices from local loader
-    const prefKey = assertSupportedPrefecture(prop.prefecture);
+    const loc = resolveLocation(prop.prefecture, prop.city);
+    const prefKey = loc.prefKey;
+    resolvedPrefKeys.add(prefKey);
+    const resolvedCity = loc.area || prop.city;
     const loader = getLoader(prefKey);
     let hazardRiskScore = 30; // Default fallback
     let landPriceTrendCagr = 1.2; // Default fallback
@@ -29,7 +34,7 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
     if (loader) {
       // Resolve risk
       const riskData = loader.getEarthquakeData ? loader.getEarthquakeData() : [];
-      const cityRisk = riskData.find(r => r.city.includes(prop.city));
+      const cityRisk = findByCity(riskData, resolvedCity);
       if (cityRisk) {
         hazardRiskScore = cityRisk.probability_30y * 100 + (cityRisk.liquefaction_risk === 'high' ? 30 : cityRisk.liquefaction_risk === 'medium' ? 15 : 0);
         hazardRiskScore = Math.min(95, Math.max(10, hazardRiskScore));
@@ -37,7 +42,7 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
 
       // Resolve land price CAGR
       const prices = loader.getLandPrices ? loader.getLandPrices() : [];
-      const cityPrices = prices.filter(p => p.city.includes(prop.city));
+      const cityPrices = filterByCity(prices, resolvedCity);
       if (cityPrices.length > 0) {
         const avgChange = cityPrices.reduce((sum, p) => sum + p.change_rate, 0) / cityPrices.length;
         landPriceTrendCagr = Math.round(avgChange * 10) / 10;
@@ -79,7 +84,7 @@ export async function optimizePortfolio(input: OptimizePortfolioInput): Promise<
 
   // Compute diversification score
   // Based on entropy of prefecture and propertyType distributions
-  const prefCount = new Set(input.properties.map(p => assertSupportedPrefecture(p.prefecture))).size;
+  const prefCount = resolvedPrefKeys.size;
   const typeCount = new Set(input.properties.map(p => p.propertyType)).size;
   const diversificationScore = Math.min(100, Math.round((prefCount / 3) * 50 + (typeCount / 3) * 50));
 

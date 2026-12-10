@@ -17,7 +17,7 @@ v8.2.0 の時点で [Pre-submission checklist](https://claude.com/docs/connector
 
 | チェック項目 | 対応状況 |
 |---|---|
-| 全ツールに `title` + `readOnlyHint`/`destructiveHint` | ✅ 全16ツール（Free 10 / Pro 6）。本サーバーは読み取り専用（データ分析）のみで destructive tool は存在しない |
+| 全ツールに `title` + `readOnlyHint`/`destructiveHint` | ✅ 全16ツール（Smart Freemium: 全16ツール・全6プロンプトがFreeで動作、PDF/XLSX/CSVダウンロード出力のみPro）。本サーバーは読み取り専用（データ分析）のみで destructive tool は存在しない |
 | read/write の分離 | ✅ 該当なし（write操作なし） |
 | カスタムクエリツールにAPI名を明記 | ✅ `search`/`fetch`（データカタログ内検索、外部API不使用）。外部APIを呼ぶツール（`analyze_area`ほか）はdescriptionにAPI名を明記済み |
 | ツール名64文字以内 | ✅ |
@@ -82,7 +82,7 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 
 **Use cases:**
 - 主な用途: 日本の不動産データ（地価・取引価格・災害リスク・人口統計・用途地域・融資CF・市場予測など）のクロス分析、投資判断支援、店舗出店戦略。
-- 接続前に必要なもの: **なし**（アカウント登録不要）。Pro/Enterprise機能（全16ツール中のPro 6ツール）はツール引数 `_licenseKey`（Stripe購入後に発行）で任意に解放。
+- 接続前に必要なもの: **なし**（アカウント登録不要）。全16ツールの画面・Markdown分析および全6プロンプトはFreeプランでそのまま利用可能。Pro/Enterprise機能（PDF/XLSX/CSVアーティファクト出力・自社ブランディング・月間無制限呼び出し）はツール引数 `_licenseKey` または `X-License-Key` ヘッダー（Stripe購入後に発行）で任意に解放。
 - 読み取り/書き込み: **読み取りのみ**（データ分析結果を返すのみで、外部システムへの書き込みは一切行わない）。
 
 **Data handling:**
@@ -107,7 +107,7 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 本サーバーは [authentication types](https://claude.com/docs/connectors/building/authentication) のうち `none`（authless server）に該当する。OAuthやAPIキーの入力欄は不要。
 
 - **選ぶ理由**: 本サーバーはユーザーごとのアカウント/データを持たない公開データ集約サービス。以前の実装は自前OAuth（DCR未実装・auto-approve）だったが、公式ドキュメントで「no authentication」が正式サポート対象であると確認できたため（本ガイド作成時点、`authentication` ページ参照）、無理にOAuthを実装するより誠実な選択として撤去した（v8.1.0 changelog参照）。
-- Pro/Enterprise 機能は Claude 側の認証機構ではなく、**ツール引数 `_licenseKey`**（ECDSA署名済みライセンスキー、Stripe決済後に発行）で制御する。ポータルの「Authentication」ステップにはこの仕組みは現れないため、"Use cases" フィールドの自由記述欄で補足説明する（上記4.参照）。
+- Pro/Enterprise 機能（PDF/XLSX/CSV ダウンロード出力および月間無制限呼び出し）は Claude 側の認証機構ではなく、**ツール引数 `_licenseKey`**（ECDSA署名済みライセンスキー、Stripe決済後に発行）で制御する。全16ツール・全6プロンプトの分析自体は Free プランでログイン不要のまま完走する。ポータルの「Authentication」ステップにはこの仕組みは現れないため、"Use cases" フィールドの自由記述欄で補足説明する（上記4.参照）。
 - 自己ホスト時のみ有効な `API_KEY` 環境変数（HTTPトランスポートの `X-Api-Key` ヘッダー）は、ディレクトリ経由の接続では設定しない想定（`https://realestate-mcp.jp/mcp` は公開エンドポイントとして `API_KEY` 未設定で運用する）。
 
 ---
@@ -116,7 +116,7 @@ MCP Apps のカルーセルスクリーンショット仕様（PNG, 幅1000px以
 
 - **テストアカウント**: 不要（無認証）。レビュアーはURLをそのまま custom connector として追加し、[free-demo-prompts.md](./free-demo-prompts.md) の3プロンプトをそのまま実行できる。
 - **Freeティアの上限に注意**: 無認証の公開接続はデフォルトで`free`ティア扱いとなり、`TIER_MONTHLY_TOOL_CALLS`（既定50）でMCPセッションごとに月間ツール呼び出し数がソフト制限される。レビュアーが多数のツールを連続で試す場合、上限に到達すると一部ツールが「アップグレードをご検討ください」エラーを返す — これは既知の挙動であり不具合ではないが、レビュー用メモ欄で「Freeティアの月間上限に達した場合は下記デモキーの`X-License-Key`ヘッダーで再試行可能」と案内しておく。
-- **Pro/Enterprise機能の確認用**: レビュアーが全16ツール（PDF生成・契約レビュー・都道府県比較・店舗出店評価等のPro限定6ツールを含む）を試したい場合に備えて、期限付きのデモライセンスキーを1つ発行し、レビュー用メモ欄に記載する。`enterprise`ティアは`isToolAllowed()`が無条件でtrueを返すため、tier別のツールリスト差分を気にせず全16ツールを保証できる — `pro`ではなく`enterprise`を指定する。本番の `LICENSE_PRIVATE_KEY_PEM`（本番サーバーの環境変数。リポジトリには存在しない）を使い次のように発行する（詳細は[docs/licensing-and-stripe-integration.md](./licensing-and-stripe-integration.md)）:
+- **Pro/Enterprise機能の確認用**: 全16ツールおよび全6プロンプトの画面・Markdown分析はキー不要のFreeティアでそのまま完走する。レビュアーがさらにダウンロード可能な **PDF (`generate_area_report` `format: "pdf"`) / Excel (`compare_prefectures` `exportFormat: "xlsx"`) / CSV (`optimize_portfolio` `exportCsv: true`) アーティファクト出力**や月間無制限呼び出しを試したい場合に備えて、期限付きのデモライセンスキーを1つ発行し、レビュー用メモ欄に記載する。`enterprise`ティアは全機能・全出力を無条件で解放する。本番の `LICENSE_PRIVATE_KEY_PEM`（本番サーバーの環境変数。リポジトリには存在しない）を使い次のように発行する（詳細は[docs/licensing-and-stripe-integration.md](./licensing-and-stripe-integration.md)）:
   ```bash
   LICENSE_PRIVATE_KEY_PEM="$(...)" node scripts/generate-license.js "Claude Reviewer" enterprise 3
   ```
@@ -137,7 +137,7 @@ CI/スクリプトでは代行不可な最終手動確認。上から順に実�
 
 - [ ] **本番URLの動作確認**: `https://realestate-mcp.jp` に `API_KEY` が設定されていないことを確認（設定済みだと401で全接続が失敗する）。`curl https://realestate-mcp.jp/health` が `{"status":"ok","version":"8.2.0",...}` を返すことを確認。
 - [ ] **実際のCustom Connectorとして接続**: Claude.ai > Settings > Connectors > Add custom connector に `https://realestate-mcp.jp/mcp` を追加し、[free-demo-prompts.md](./free-demo-prompts.md) の3プロンプトを実行して結果とダッシュボードウィジェットが正しく表示されることを確認する。
-- [ ] **Pro/Enterpriseデモキーの発行**: 上記「7. Test & launch」の手順で`enterprise`ティアの期限付きキーを発行し、ツール引数 `_licenseKey`（または `X-License-Key` ヘッダー）経由で `generate_area_report`（PDFアーティファクト）など最低1つのPro限定ツールが実際に解放されることを本番URLに対して確認する（注意: クレデンシャルは公開フィールドに貼らず、レビュー担当者へのテストノート／指示があった経路のみに記載）。
+- [ ] **Pro/Enterpriseデモキーの発行**: 上記「7. Test & launch」の手順で`enterprise`ティアの期限付きキーを発行し、ツール引数 `_licenseKey`（または `X-License-Key` ヘッダー）経由で `generate_area_report`（`format: "pdf"` アーティファクト）などPro限定エクスポート機能が実際に解放されることを本番URLに対して確認する（注意: クレデンシャルは公開フィールドに貼らず、レビュー担当者へのテストノート／指示があった経路のみに記載）。
 - [ ] **カルーセルスクリーンショット最終確認**: `pnpm run build:ui && pnpm run screenshots` を実行し、`docs/screenshots/` の4枚（`dashboard-overview` / `investment-mode` / `comparison-mode` / `inline-widget`）が実際のUIと一致していることを目視確認する。
 - [ ] **npm公開の確認**: `npm view @sugukuru/japan-real-estate-intel-mcp version` が `8.2.0` を返すこと（`.github/workflows/release.yml` の `NPM_TOKEN` シークレットが設定されタグpush済みであること。未公開なら [docs/publish-secrets-setup.md](./publish-secrets-setup.md) を参照して先に公開する）。
 - [ ] **MCP Registry公開の確認**: https://registry.modelcontextprotocol.io/v0.1/servers?search=japan-real-estate-intel の `version` が `8.2.0` であること（`.github/workflows/registry-publish.yml` の `MCP_REGISTRY_TOKEN` シークレット必須）。

@@ -1,6 +1,6 @@
-# Test Prompts for Directory Submissions (v8.0.0)
+# Test Prompts for Directory Submissions (v8.2.0)
 
-These prompts and expected responses align with the 16-tool v8.0.0 architecture (10 Free / 6 Pro) for OpenAI Apps Directory and Claude Connectors Directory reviews.
+These prompts and expected responses align with the 16-tool v8.2.0 Smart Freemium architecture (all 16 analytical tools & 6 prompts available on Free tier; Pro unlocks PDF/XLSX/CSV downloadable exports & unlimited calls) for OpenAI Apps Directory and Claude Connectors Directory reviews.
 
 ---
 

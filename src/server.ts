@@ -24,7 +24,7 @@ import {
   OpenMapDashboardInput,
   OpenMapDashboardOutput,
   ComparePrefecturesInput,
-  ComparePrefecturesOutput,
+  ComparePrefecturesWireOutput,
   StoreLocationInput,
   StoreLocationOutput,
   ForecastMarketTrendInput,
@@ -34,15 +34,15 @@ import {
   CheckZoningInput,
   CheckZoningOutput,
   DiscoverOpportunitiesInput,
-  DiscoverOpportunitiesOutput,
+  DiscoverOpportunitiesWireOutput,
   MacroSnapshotInput,
-  MacroSnapshotOutput,
+  MacroSnapshotWireOutput,
   ArbitrageScanInput,
   ArbitrageScanOutput,
   PurchaseReviewInput,
-  PurchaseReviewOutput,
+  PurchaseReviewWireOutput,
   LeveragedCashflowInput,
-  LeveragedCashflowOutput,
+  LeveragedCashflowWireOutput,
 } from './schemas.js';
 import { mcpSearch } from './tools/search.js';
 import { mcpFetch } from './tools/fetch.js';
@@ -71,6 +71,7 @@ import { verifyLicenseKeyOffline } from './auth/license.js';
 import { checkToolCallBudget, recordToolCall } from './tier-usage.js';
 import {
   isToolAllowed,
+  isBrandedExportAllowed,
   isResourceAllowed,
   isPromptAllowed,
   resolveTier,
@@ -78,6 +79,7 @@ import {
 } from './tiers.js';
 import { saveArtifact, getArtifact, artifactPublicUrl } from './artifacts.js';
 import { optimizePortfolioToCsv } from './export/csv.js';
+import { resolveLocation } from './prefecture/location-normalizer.js';
 import './data-loaders/index.js';
 
 const log = moduleLogger('server');
@@ -143,6 +145,48 @@ function applyOutputMode<R extends CallToolResult>(
   };
 }
 
+const FREE_ALTERNATIVES: Record<string, string> = {
+  generate_area_report: 'analyze_area (output_mode: "detailed") + assess_property_risk',
+  evaluate_store_location: 'analyze_area + check_zoning + discover_opportunities (goal: "store")',
+  get_real_estate_macro_snapshot: 'forecast_market_trend + detect_arbitrage_signals',
+  review_purchase_recommendation: 'analyze_area + assess_property_risk + simulate_leveraged_cashflow',
+  compare_prefectures: 'analyze_area (called per prefecture) + open_map_dashboard',
+  optimize_portfolio: 'simulate_leveraged_cashflow + assess_property_risk',
+};
+
+function tierBlockedMessage(toolName: string, tier: Tier, invalidReason?: string): string {
+  const alt = FREE_ALTERNATIVES[toolName] ?? 'analyze_area / discover_opportunities';
+  if (invalidReason) {
+    return (
+      `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。ライセンスキーの検証に失敗しました (${invalidReason})。有効な Pro / Enterprise ライセンスキーを _licenseKey または X-License-Key で指定してください。無料プラン代替: ${alt}。 | ` +
+      `Tool "${toolName}" is not available on the "${tier}" plan (license verification failed: ${invalidReason}). Provide a valid Pro/Enterprise key via _licenseKey or X-License-Key, or use Free-tier alternative: ${alt}. Details: https://realestate-mcp.jp`
+    );
+  }
+  return (
+    `ツール "${toolName}" は現在のプラン (${tier}) では利用できません（Pro/Enterprise 限定）。有効なライセンスキーを _licenseKey または X-License-Key で指定してアップグレードをご検討ください。無料プランでは ${alt} が利用できます。詳細: https://realestate-mcp.jp | ` +
+    `Tool "${toolName}" requires a Pro/Enterprise license key (_licenseKey or X-License-Key) and is not available on the "${tier}" plan. Free-tier alternative available now: ${alt}. Details: https://realestate-mcp.jp`
+  );
+}
+
+function exportTierBlockedMessage(
+  toolName: string,
+  featureLabel: string,
+  freeAlt: string,
+  tier: Tier,
+  invalidReason?: string,
+): string {
+  if (invalidReason) {
+    return (
+      `ツール "${toolName}" の ${featureLabel} は現在のプラン (${tier}) では利用できません。ライセンスキーの検証に失敗しました (${invalidReason})。有効な Pro / Enterprise ライセンスキーを _licenseKey または X-License-Key で指定してください。無料プランでは ${freeAlt} が利用可能です。 | ` +
+      `Feature "${featureLabel}" in "${toolName}" is not available on the "${tier}" plan (license verification failed: ${invalidReason}). Provide a valid Pro/Enterprise key via _licenseKey or X-License-Key, or use Free-tier option: ${freeAlt}. Details: https://realestate-mcp.jp`
+    );
+  }
+  return (
+    `ツール "${toolName}" の ${featureLabel} は現在のプラン (${tier}) では利用できません（Pro/Enterprise 限定）。有効なライセンスキーを _licenseKey または X-License-Key で指定してください。無料プランでは ${freeAlt} で分析結果をご利用いただけます。詳細: https://realestate-mcp.jp | ` +
+    `Feature "${featureLabel}" in "${toolName}" requires a Pro/Enterprise license key (_licenseKey or X-License-Key) and is not available on the "${tier}" plan. Free-tier option available now: ${freeAlt}. Details: https://realestate-mcp.jp`
+  );
+}
+
 function variableToString(v: string | string[] | undefined, fallback: string): string {
   const raw = Array.isArray(v) ? v[0] : v;
   if (!raw) return fallback;
@@ -161,6 +205,7 @@ export function createServer(
         clientId?: string;
         transportMode?: 'stdio' | 'http';
         licenseKey?: string;
+        initialLicenseErrorReason?: string;
         getDynamicTier?: () => Tier | undefined;
         onTierUpgrade?: (tier: Tier) => void;
       },
@@ -175,6 +220,7 @@ export function createServer(
   let clientId: string | undefined;
   let transportMode: 'stdio' | 'http' = 'stdio';
   let licenseKey = process.env.LICENSE_KEY;
+  let initialLicenseErrorReason: string | undefined;
   let getDynamicTier: (() => Tier | undefined) | undefined;
   let onTierUpgrade: ((tier: Tier) => void) | undefined;
 
@@ -182,6 +228,7 @@ export function createServer(
     activeTier = tierOrOptions.activeTierOverride ?? 'free';
     clientId = tierOrOptions.clientId;
     transportMode = tierOrOptions.transportMode ?? 'stdio';
+    initialLicenseErrorReason = tierOrOptions.initialLicenseErrorReason;
     getDynamicTier = tierOrOptions.getDynamicTier;
     onTierUpgrade = tierOrOptions.onTierUpgrade;
     if (tierOrOptions.licenseKey) licenseKey = tierOrOptions.licenseKey;
@@ -259,6 +306,7 @@ export function createServer(
     prefecture: string,
     fn: () => Promise<R>,
     inlineLicenseKey?: string,
+    proFeatureGate?: { featureLabel: string; freeAlt: string },
   ): Promise<R | { content: { type: 'text'; text: string }[]; isError: true }> {
     const inlineCheck = tryInlineLicenseUpgrade(inlineLicenseKey);
     if (inlineCheck?.ok) {
@@ -269,15 +317,42 @@ export function createServer(
     }
 
     const tier = currentTier();
+    const invalidReason =
+      inlineCheck && !inlineCheck.ok
+        ? inlineCheck.reason
+        : tier === 'free'
+          ? initialLicenseErrorReason
+          : undefined;
     if (!isToolAllowed(tier, toolName)) {
-      const msg =
-        inlineCheck && !inlineCheck.ok
-          ? `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。ライセンスキーの検証に失敗しました (${inlineCheck.reason})。有効な Pro / Enterprise ライセンスキーを指定してください。`
-          : `ツール "${toolName}" は現在のプラン (${tier}) では利用できません。アップグレードをご検討ください。`;
+      const msg = tierBlockedMessage(toolName, tier, invalidReason);
       server
         .sendLoggingMessage({
           level: 'warning',
           data: { tool: toolName, tier, event: 'tier_blocked' },
+        })
+        .catch(() => {});
+      return Promise.resolve({
+        content: [{ type: 'text' as const, text: msg }],
+        isError: true,
+      });
+    }
+    if (proFeatureGate && !isBrandedExportAllowed(tier)) {
+      const msg = exportTierBlockedMessage(
+        toolName,
+        proFeatureGate.featureLabel,
+        proFeatureGate.freeAlt,
+        tier,
+        invalidReason,
+      );
+      server
+        .sendLoggingMessage({
+          level: 'warning',
+          data: {
+            tool: toolName,
+            tier,
+            feature: proFeatureGate.featureLabel,
+            event: 'tier_blocked',
+          },
         })
         .catch(() => {});
       return Promise.resolve({
@@ -342,7 +417,7 @@ export function createServer(
       const tier = currentTier();
       if (!isPromptAllowed(tier, promptName)) {
         throw new Error(
-          `プロンプト "${promptName}" は現在のプラン (${tier}) では利用できません。アップグレードをご検討ください。`,
+          `プロンプト "${promptName}" は現在のプラン (${tier}) では利用できません（Pro/Enterprise 限定）。Free プランでは "quick_start_examples" が利用可能です。アップグレード詳細: https://realestate-mcp.jp | Prompt "${promptName}" requires Pro/Enterprise tier (current: "${tier}"). Free tier supports "quick_start_examples".`,
         );
       }
       return handler(args);
@@ -366,20 +441,18 @@ export function createServer(
   // ── 16 Consolidated MCP Tools (3 server.registerTool + 13 registerAppTool) ──
 
   const SearchInput = z.object({
-    query: z
-      .string()
-      .describe('検索クエリ（自然文OK。例: "名古屋", "東京 投資", "リスク 地震"）'),
+    query: z.string().describe('Search query (JA/EN, e.g. Shibuya, 名古屋, flood risk)'),
   });
 
   server.registerTool(
     'search',
     {
-      title: 'データカタログ検索',
+      title: 'Catalog Search / カタログ検索',
       description:
-        'Search the real estate data catalog for areas, tools, and data sources. | 不動産データカタログを検索し、関連するエリア・ツール・データソースの候補一覧を返す。',
+        'Search 10-prefecture real estate areas (JA/EN), tools, and data sources. | 10都府県のエリア・ツール・データソースを横断検索。',
       inputSchema: SearchInput,
       outputSchema: SearchOutput,
-      annotations: { ...RO_LOCAL, title: 'データカタログ検索' },
+      annotations: { ...RO_LOCAL, title: 'Catalog Search / カタログ検索' },
     },
     (args) =>
       withErrorHandling('search', 'global', async () => {
@@ -393,20 +466,18 @@ export function createServer(
   );
 
   const FetchInput = z.object({
-    id: z
-      .string()
-      .describe('search ツールで取得したドキュメントID（例: "area:aichi:名古屋市中区"）'),
+    id: z.string().describe('Document ID from search (e.g. area:tokyo:新宿区)'),
   });
 
   server.registerTool(
     'fetch',
     {
-      title: 'ドキュメント取得',
+      title: 'Document Fetch / ドキュメント取得',
       description:
-        'Fetch full document by ID from search results. Returns area analysis and summaries in Markdown. | 検索結果のIDからドキュメント全文を取得する。',
+        'Fetch full Markdown document by ID from search results. | search結果のIDから全文を取得。',
       inputSchema: FetchInput,
       outputSchema: FetchOutput,
-      annotations: { ...RO_LOCAL, title: 'ドキュメント取得' },
+      annotations: { ...RO_LOCAL, title: 'Document Fetch / ドキュメント取得' },
     },
     (args) =>
       withErrorHandling('fetch', 'global', async () => {
@@ -428,55 +499,82 @@ export function createServer(
   server.registerTool(
     'generate_area_report',
     {
-      title: 'エリアレポート生成',
+      title: 'Area Report / エリアレポート生成',
       description:
-        'Generate comprehensive area report in Markdown/PDF across 10 prefectures. | 10都府県対応の包括的エリア分析レポートをMarkdown/PDFで出力。',
+        'Generate area report in Markdown (Free) or branded PDF resource_link (Pro key) across 10 prefectures. | 10都府県エリアレポート生成（Markdown無料・PDF/自社表記はPro）。',
       inputSchema: GenerateReportInput,
       outputSchema: GenerateReportOutput,
-      annotations: { ...RO_LOCAL_ARTIFACT, title: 'エリアレポート生成' },
+      annotations: { ...RO_LOCAL_ARTIFACT, title: 'Area Report / エリアレポート生成' },
     },
-    (args, ctx) =>
-      withErrorHandling('generate_area_report', args.prefecture ?? '愛知県', async () => {
-        const progressToken = ctx?.mcpReq?._meta?.progressToken;
-        const onProgress = progressToken
-          ? (progress: number, total: number, message?: string) => {
-              ctx.mcpReq
-                .notify({
-                  method: 'notifications/progress',
-                  params: { progressToken, progress, total, message },
-                })
-                .catch(() => {});
+    (args, ctx) => {
+      const wantsPdf = args.format === 'pdf';
+      const wantsBranding = Boolean(
+        args.companyName?.trim() ||
+          args.agentName?.trim() ||
+          args.disclaimer?.trim() ||
+          args.footerContact?.trim(),
+      );
+      const proFeatureGate =
+        wantsPdf || wantsBranding
+          ? {
+              featureLabel: wantsPdf
+                ? 'PDF出力 (format: "pdf")'
+                : 'カスタムブランディング出力 (companyName/agentName/disclaimer/footerContact)',
+              freeAlt: 'format: "markdown"（ブランディング項目なし）',
             }
           : undefined;
-        const { pdfBase64, ...result } = await generateAreaReport(args, onProgress);
-        const content: ToolResultContent[] = [{ type: 'text' as const, text: result.markdownReport }];
-        if (pdfBase64) {
-          content.push(
-            saveArtifactAndLink(
-              Buffer.from(pdfBase64, 'base64'),
-              `${args.area}_report.pdf`,
-              'application/pdf',
-              `${args.area} 不動産調査レポート（PDF）`,
-            ),
-          );
-        }
-        return {
-          content,
-          structuredContent: { ...result, attribution: ATTRIBUTION },
-        };
-      }, args._licenseKey),
+      return withErrorHandling(
+        'generate_area_report',
+        args.prefecture ?? '愛知県',
+        async () => {
+          const progressToken = ctx?.mcpReq?._meta?.progressToken;
+          const onProgress = progressToken
+            ? (progress: number, total: number, message?: string) => {
+                ctx.mcpReq
+                  .notify({
+                    method: 'notifications/progress',
+                    params: { progressToken, progress, total, message },
+                  })
+                  .catch(() => {});
+              }
+            : undefined;
+          const { pdfBase64, ...result } = await generateAreaReport(args, onProgress);
+          const loc = resolveLocation(args.prefecture, args.area);
+          const safeAreaLabel = (loc.area || args.area).replace(/[\\/:*?"<>|\r\n]+/g, '_');
+          const content: ToolResultContent[] = [
+            { type: 'text' as const, text: result.markdownReport },
+          ];
+          if (pdfBase64) {
+            content.push(
+              saveArtifactAndLink(
+                Buffer.from(pdfBase64, 'base64'),
+                `${safeAreaLabel}_report.pdf`,
+                'application/pdf',
+                `${loc.prefDisplay} ${safeAreaLabel} 不動産調査レポート（PDF）`,
+              ),
+            );
+          }
+          return {
+            content,
+            structuredContent: { ...result, attribution: ATTRIBUTION },
+          };
+        },
+        args._licenseKey,
+        proFeatureGate,
+      );
+    },
   );
 
   registerAppTool(
     server,
     'analyze_area',
     {
-      title: 'エリア総合分析',
+      title: 'Area Analysis / エリア総合分析',
       description:
-        'Unified 10-prefecture area analysis: composite 5-axis score, land price trend, disaster risk, vacancy rate, commute accessibility, and optional neighborhood drill-down (uses bundled public data plus optional MLIT, Google Maps, and Google Gemini APIs). | 10都府県対応の統合エリア分析（総合価値スコア・地価推移・災害リスク・空き家率・通勤アクセス・任意町丁目詳細。MLIT・Google Maps・Gemini API任意連携）。',
+        '10-prefecture 5-axis area score, land price, hazard risk, vacancy & commute (optional MLIT, Google Maps, Gemini APIs). | 10都府県の総合スコア・地価・災害・空き家・通勤分析（MLIT/Google Maps/Gemini任意連携）。',
       inputSchema: AnalyzeAreaInput,
       outputSchema: AnalyzeAreaOutput,
-      annotations: { ...RO_OPENWORLD, title: 'エリア総合分析' },
+      annotations: { ...RO_OPENWORLD, title: 'Area Analysis / エリア総合分析' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -509,12 +607,12 @@ export function createServer(
     server,
     'assess_property_risk',
     {
-      title: '災害リスク評価',
+      title: 'Hazard Risk / 災害リスク評価',
       description:
-        'Assess property disaster risk: flood, landslide, and earthquake across 10 prefectures. | 浸水・土砂・地震リスクを統合スコアリング（全10都府県対応）。',
+        'Assess flood, landslide & earthquake risk and price impact across 10 prefectures (JA/EN). | 10都府県の浸水・土砂・地震リスクと価格調整率を評価。',
       inputSchema: AssessRiskInput,
       outputSchema: AssessRiskOutput,
-      annotations: { ...RO_LOCAL, title: '災害リスク評価' },
+      annotations: { ...RO_LOCAL, title: 'Hazard Risk / 災害リスク評価' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -531,48 +629,56 @@ export function createServer(
     server,
     'evaluate_store_location',
     {
-      title: '店舗出店適地評価',
+      title: 'Store Site Scoring / 店舗出店評価',
       description:
-        'Evaluate store location suitability considering foot traffic, transport, and competitor distribution across 10 prefectures. | 人流・交通・競合分布から店舗出店適地を評価（全10都府県）。',
+        'Score retail/cafe/store location across 8 axes (foot traffic, transit, competition, risk) in 10 prefectures. | 10都府県の人流・交通・競合から店舗出店適地を8軸評価。',
       inputSchema: StoreLocationInput,
       outputSchema: StoreLocationOutput,
-      annotations: { ...RO_LOCAL, title: '店舗出店適地評価' },
+      annotations: { ...RO_LOCAL, title: 'Store Site Scoring / 店舗出店評価' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
-      withErrorHandling('evaluate_store_location', args.prefecture ?? '愛知県', async () => {
-        const result = evaluateStoreLocation(args);
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: result.markdownReport ?? JSON.stringify(result, null, 2),
-            },
-          ],
-          structuredContent: { ...result, attribution: ATTRIBUTION },
-        };
-      }, args._licenseKey),
+      withErrorHandling(
+        'evaluate_store_location',
+        args.prefecture ?? '愛知県',
+        async () => {
+          const result = evaluateStoreLocation(args);
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: result.markdownReport ?? JSON.stringify(result, null, 2),
+              },
+            ],
+            structuredContent: { ...result, attribution: ATTRIBUTION },
+          };
+        },
+        args._licenseKey,
+      ),
   );
 
   registerAppTool(
     server,
     'discover_opportunities',
     {
-      title: 'Opportunity Radar（エリア発見）',
+      title: 'Opportunity Radar / 有望エリア発見',
       description:
-        'Scan municipalities in a prefecture by goal (investment/store/family/office/development) and return ranked opportunity hypotheses (uses bundled public data plus optional MLIT and Google Gemini APIs). | 目的別に都道府県内をスキャンし有望エリア候補を返す（MLIT・Gemini API任意連携）。',
+        'Rank municipalities by goal (investment/store/family/office/development; optional MLIT & Gemini APIs). | 目的別に有望エリアを発掘（MLIT/Gemini任意連携）。',
       inputSchema: DiscoverOpportunitiesInput,
-      outputSchema: DiscoverOpportunitiesOutput,
-      annotations: { ...RO_OPENWORLD, title: 'Opportunity Radar（エリア発見）' },
+      outputSchema: DiscoverOpportunitiesWireOutput,
+      annotations: { ...RO_OPENWORLD, title: 'Opportunity Radar / 有望エリア発見' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
       withErrorHandling('discover_opportunities', args.prefecture ?? '愛知県', async () => {
         const result = await discoverOpportunitiesTool(args);
-        const topCard = result.cards?.[0];
-        const tldr = topCard
-          ? `${args.prefecture} トップ候補: ${topCard.city} (スコア ${topCard.score}/100、${topCard.signalType})`
-          : `${args.prefecture} 機会スキャン完了 (${result.cards?.length ?? 0}件)`;
+        const topList = (result.cards ?? [])
+          .slice(0, 3)
+          .map((c, idx) => `${idx + 1}.${c.city}(${c.score}点/${c.signalType})`)
+          .join(' / ');
+        const tldr = topList
+          ? `${result.dataCoverage.prefecture} 上位候補: ${topList}`
+          : `${result.dataCoverage.prefecture} 機会スキャン完了 (${result.cards?.length ?? 0}件)`;
         return applyOutputMode(
           {
             content: [
@@ -593,12 +699,12 @@ export function createServer(
     server,
     'get_real_estate_macro_snapshot',
     {
-      title: '不動産マクロスナップショット',
+      title: 'Macro Snapshot / マクロスナップショット',
       description:
-        'One-screen macro view: land price YoY, transaction counts, population decline to 2050, optional e-Stat starts and FRED policy rate. | 地価YoY・取引件数・2050人口減、e-Stat建築着工・FRED短期金利を一括表示。',
+        'Prefecture macro view: land price YoY, transactions, 2050 population, plus optional e-Stat starts & FRED policy rate. | 地価YoY・取引・2050人口・e-Stat着工・FRED金利を一括表示。',
       inputSchema: MacroSnapshotInput,
-      outputSchema: MacroSnapshotOutput,
-      annotations: { ...RO_OPENWORLD, title: '不動産マクロスナップショット' },
+      outputSchema: MacroSnapshotWireOutput,
+      annotations: { ...RO_OPENWORLD, title: 'Macro Snapshot / マクロスナップショット' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -609,7 +715,7 @@ export function createServer(
           const r = await getRealEstateMacroSnapshotTool(args as Record<string, unknown>);
           return {
             content: r.content,
-            structuredContent: r.structuredContent as z.infer<typeof MacroSnapshotOutput>,
+            structuredContent: r.structuredContent as z.infer<typeof MacroSnapshotWireOutput>,
           };
         },
         args._licenseKey,
@@ -620,20 +726,22 @@ export function createServer(
     server,
     'detect_arbitrage_signals',
     {
-      title: '価格トライアングル（裁定スキャン）',
+      title: 'Arbitrage Scan / 価格裁定スキャン',
       description:
-        'Cross-check modeled rosenka (estimated at 0.80×koji benchmark), koji official land price, and transaction prices to detect discount/inheritance/overheated markets (uses bundled MLIT/e-Stat benchmark data plus optional live MLIT API). | 推計路線価基準（公示地価×0.80モデル）・公示地価・取引価格の三角測量で割安・相続有利・過熱エリアを検出（MLIT API任意連携）。',
+        'Triangulate modeled rosenka (0.80x koji), koji land price & transactions to flag discount/overheated areas (optional MLIT API). | 推計路線価・公示地価・取引価格の乖離で割安/過熱を検出（MLIT任意連携）。',
       inputSchema: ArbitrageScanInput,
       outputSchema: ArbitrageScanOutput,
-      annotations: { ...RO_OPENWORLD, title: '価格トライアングル（裁定スキャン）' },
+      annotations: { ...RO_OPENWORLD, title: 'Arbitrage Scan / 価格裁定スキャン' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
       withErrorHandling('detect_arbitrage_signals', args.prefecture ?? '愛知県', async () => {
         const output = await detectArbitrageSignals(args);
-        const discountCount = output.items.filter((i) => i.signal === 'discount').length;
-        const overheatCount = output.items.filter((i) => i.signal === 'overheated').length;
-        const tldr = `${output.prefecture}: ${output.scannedCities}市区町村をスキャン — 割安 ${discountCount}件・過熱 ${overheatCount}件検出`;
+        const discounts = output.items.filter((i) => i.signal === 'discount');
+        const overheated = output.items.filter((i) => i.signal === 'overheated');
+        const discountNames = discounts.slice(0, 3).map((i) => i.city).join('・');
+        const overheatNames = overheated.slice(0, 2).map((i) => i.city).join('・');
+        const tldr = `${output.prefecture}: ${output.scannedCities}市区町村をスキャン — 割安 ${discounts.length}件${discountNames ? `(${discountNames})` : ''}・過熱 ${overheated.length}件${overheatNames ? `(${overheatNames})` : ''}検出`;
         return applyOutputMode(
           {
             content: [{ type: 'text' as const, text: output.markdownReport }],
@@ -650,45 +758,52 @@ export function createServer(
     server,
     'review_purchase_recommendation',
     {
-      title: '購入判断・契約レビュー',
+      title: 'Purchase Review / 購入・契約レビュー',
       description:
-        'Evaluate asking price vs local benchmarks, yield, risk, future potential, and contract clauses across 5 axes. | 売出価格と地域相場・利回り・リスク・契約条件を5軸で審査し購入判断を返す。',
+        '5-axis review of asking price vs benchmarks, yield, risk, future potential & contract clauses. | 売出価格・利回り・リスク・将来性・契約条項を5軸審査。',
       inputSchema: PurchaseReviewInput,
-      outputSchema: PurchaseReviewOutput,
-      annotations: { ...RO_LOCAL, title: '購入判断・契約レビュー' },
+      outputSchema: PurchaseReviewWireOutput,
+      annotations: { ...RO_LOCAL, title: 'Purchase Review / 購入・契約レビュー' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
-      withErrorHandling('review_purchase_recommendation', args.city ?? '不明', async () => {
-        const output = await reviewPurchaseRecommendation(args);
-        const tldr = `${args.city}: 総合スコア${output.overallScore}点（${output.decisionLabel}）`;
-        return applyOutputMode(
-          {
-            content: [{ type: 'text' as const, text: output.markdownReport }],
-            structuredContent: output,
-          },
-          tldr,
-          args.output_mode,
-        );
-      }, args._licenseKey),
+      withErrorHandling(
+        'review_purchase_recommendation',
+        args.prefecture ?? '愛知県',
+        async () => {
+          const output = await reviewPurchaseRecommendation(args);
+          const loc = resolveLocation(args.prefecture, args.city);
+          const cityLabel = loc.area || args.city;
+          const tldr = `${loc.prefDisplay} ${cityLabel}: 総合スコア${output.overallScore}点（${output.decisionLabel}）`;
+          return applyOutputMode(
+            {
+              content: [{ type: 'text' as const, text: output.markdownReport }],
+              structuredContent: output,
+            },
+            tldr,
+            args.output_mode,
+          );
+        },
+        args._licenseKey,
+      ),
   );
 
   registerAppTool(
     server,
     'simulate_leveraged_cashflow',
     {
-      title: 'レバレッジ10年キャッシュフロー試算',
+      title: 'Leveraged Cashflow / レバレッジCF試算',
       description:
-        '10-year leveraged pro-forma: annual NOI, debt service, after-tax CF, DSCR, IRR, equity multiple, and sensitivity. | 融資条件から10年年次収支・DSCR・税引後CF・IRR・感応度を試算。',
+        '10-year pro-forma NOI, debt service, after-tax CF, DSCR, IRR & rate/vacancy sensitivity. | 融資条件から10年収支・DSCR・税引後CF・IRR・感応度を試算。',
       inputSchema: LeveragedCashflowInput,
-      outputSchema: LeveragedCashflowOutput,
-      annotations: { ...RO_LOCAL, title: 'レバレッジ10年キャッシュフロー試算' },
+      outputSchema: LeveragedCashflowWireOutput,
+      annotations: { ...RO_LOCAL, title: 'Leveraged Cashflow / レバレッジCF試算' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
-      withErrorHandling('simulate_leveraged_cashflow', args.city ?? '不明', async () => {
+      withErrorHandling('simulate_leveraged_cashflow', args.prefecture ?? '愛知県', async () => {
         const output = await simulateLeveragedCashflow(args);
-        const tldr = `${args.city}: ${output.summary}`;
+        const tldr = `${output.prefecture} ${output.summary}`;
         return applyOutputMode(
           {
             content: [{ type: 'text' as const, text: output.markdownReport }],
@@ -704,50 +819,61 @@ export function createServer(
     server,
     'compare_prefectures',
     {
-      title: '都道府県比較',
+      title: 'Prefecture Compare / 都道府県比較',
       description:
-        'Compare 2-5 prefectures across land price, risk, investment score, and optional XLSX export. | 最大5都道府県を横断比較（全10都府県・Excel出力対応）。',
+        'Compare 2-5 prefectures across price, risk & investment score (JSON/MD Free; XLSX export requires Pro). | 2〜5都道府県を地価・リスク・投資スコアで比較（XLSX出力はPro）。',
       inputSchema: ComparePrefecturesInput,
-      outputSchema: ComparePrefecturesOutput,
-      annotations: { ...RO_LOCAL_ARTIFACT, title: '都道府県比較' },
+      outputSchema: ComparePrefecturesWireOutput,
+      annotations: { ...RO_LOCAL_ARTIFACT, title: 'Prefecture Compare / 都道府県比較' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
-      withErrorHandling('compare_prefectures', 'multi', async () => {
-        const { xlsxBase64, ...result } = comparePrefectures(args);
-        const content: ToolResultContent[] = [
-          {
-            type: 'text' as const,
-            text: result.markdownReport ?? JSON.stringify(result, null, 2),
-          },
-        ];
-        if (xlsxBase64) {
-          content.push(
-            saveArtifactAndLink(
-              Buffer.from(xlsxBase64, 'base64'),
-              'prefecture_comparison.xlsx',
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              '都道府県比較（Excel）',
-            ),
-          );
-        }
-        return {
-          content,
-          structuredContent: { ...result, attribution: ATTRIBUTION },
-        };
-      }, args._licenseKey),
+      withErrorHandling(
+        'compare_prefectures',
+        'multi',
+        async () => {
+          const { xlsxBase64, ...result } = comparePrefectures(args);
+          const content: ToolResultContent[] = [
+            {
+              type: 'text' as const,
+              text: result.markdownReport ?? JSON.stringify(result, null, 2),
+            },
+          ];
+          if (xlsxBase64) {
+            content.push(
+              saveArtifactAndLink(
+                Buffer.from(xlsxBase64, 'base64'),
+                'prefecture_comparison.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                '都道府県比較（Excel）',
+              ),
+            );
+          }
+          return {
+            content,
+            structuredContent: { ...result, attribution: ATTRIBUTION },
+          };
+        },
+        args._licenseKey,
+        args.exportFormat === 'xlsx'
+          ? {
+              featureLabel: 'Excel出力 (exportFormat: "xlsx")',
+              freeAlt: 'exportFormat: "json" または "markdown"',
+            }
+          : undefined,
+      ),
   );
 
   registerAppTool(
     server,
     'forecast_market_trend',
     {
-      title: '市場・人口将来予測',
+      title: 'Market Forecast / 市場・人口予測',
       description:
-        'Combined land price CAGR projection and NIPSSR demographic/aging/pedestrian-flow outlook across 10 prefectures. | 地価トレンド予測とNIPSSR人口・高齢化・人流推計を統合出力。',
+        'Land price CAGR projection and NIPSSR demographic/aging/flow outlook across 10 prefectures. | 10都府県の地価CAGRとNIPSSR人口・高齢化・人流を予測。',
       inputSchema: ForecastMarketTrendInput,
       outputSchema: ForecastMarketTrendOutput,
-      annotations: { ...RO_LOCAL, title: '市場・人口将来予測' },
+      annotations: { ...RO_LOCAL, title: 'Market Forecast / 市場・人口予測' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -769,47 +895,58 @@ export function createServer(
     server,
     'optimize_portfolio',
     {
-      title: 'ポートフォリオ最適化',
+      title: 'Portfolio Optimizer / ポートフォリオ最適化',
       description:
-        'Optimize real estate portfolio risk & return across prefectures with optional CSV export. | 複数物件の利回り・災害リスク・分散度を評価し最適配分戦略を提案（CSV出力対応）。',
+        'Optimize multi-property yield, hazard risk & diversification (JSON/MD Free; CSV export requires Pro). | 複数物件の利回り・災害リスク・分散度を最適化（CSV出力はPro）。',
       inputSchema: OptimizePortfolioInput,
       outputSchema: OptimizePortfolioOutput,
-      annotations: { ...RO_LOCAL_ARTIFACT, title: 'ポートフォリオ最適化' },
+      annotations: { ...RO_LOCAL_ARTIFACT, title: 'Portfolio Optimizer / ポートフォリオ最適化' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
-      withErrorHandling('optimize_portfolio', 'multi', async () => {
-        const output = await optimizePortfolioTool(args);
-        const content: ToolResultContent[] = [
-          { type: 'text' as const, text: output.markdownReport },
-        ];
-        if (args.exportCsv) {
-          content.push(
-            saveArtifactAndLink(
-              optimizePortfolioToCsv(output),
-              'portfolio_analysis.csv',
-              'text/csv',
-              'ポートフォリオ分析（CSV）',
-            ),
-          );
-        }
-        return {
-          content,
-          structuredContent: output,
-        };
-      }, args._licenseKey),
+      withErrorHandling(
+        'optimize_portfolio',
+        'multi',
+        async () => {
+          const output = await optimizePortfolioTool(args);
+          const content: ToolResultContent[] = [
+            { type: 'text' as const, text: output.markdownReport },
+          ];
+          if (args.exportCsv) {
+            content.push(
+              saveArtifactAndLink(
+                optimizePortfolioToCsv(output),
+                'portfolio_analysis.csv',
+                'text/csv',
+                'ポートフォリオ分析（CSV）',
+              ),
+            );
+          }
+          return {
+            content,
+            structuredContent: output,
+          };
+        },
+        args._licenseKey,
+        args.exportCsv
+          ? {
+              featureLabel: 'CSV出力 (exportCsv: true)',
+              freeAlt: 'exportCsv: false（画面分析・Markdown）',
+            }
+          : undefined,
+      ),
   );
 
   registerAppTool(
     server,
     'check_zoning',
     {
-      title: '用途地域・建築法規チェック',
+      title: 'Zoning Check / 用途地域・法規監査',
       description:
-        'Look up local zoning rules and optionally audit a proposed building plan (use, coverage ratio, FAR, slant line, height limit). | 用途地域照会および建蔽率・容積率・斜線制限の適合監査を実行。',
+        'Look up Japanese zoning rules and audit building plans (use, coverage, FAR, slant, height). | 用途地域照会と建蔽率・容積率・斜線・高さ制限の適合監査。',
       inputSchema: CheckZoningInput,
       outputSchema: CheckZoningOutput,
-      annotations: { ...RO_LOCAL, title: '用途地域・建築法規チェック' },
+      annotations: { ...RO_LOCAL, title: 'Zoning Check / 用途地域・法規監査' },
       _meta: { ui: { resourceUri: DASHBOARD_URI } },
     },
     (args) =>
@@ -826,12 +963,12 @@ export function createServer(
     server,
     'open_map_dashboard',
     {
-      title: 'インタラクティブ地図表示',
+      title: '2D Map Dashboard / 2D地図ダッシュボード',
       description:
-        'Open the interactive 2D real estate map dashboard centered on the requested prefecture, area, and layer. | 指定都道府県・市区町村・レイヤーでインタラクティブ2D不動産マップを開く。',
+        'Open interactive 2D GSI/OSM map dashboard centered on a prefecture, area & layer. | 指定都道府県・エリア・レイヤーで2D不動産マップを開く。',
       inputSchema: OpenMapDashboardInput,
       outputSchema: OpenMapDashboardOutput,
-      annotations: { ...RO_LOCAL, title: 'インタラクティブ地図表示' },
+      annotations: { ...RO_LOCAL, title: '2D Map Dashboard / 2D地図ダッシュボード' },
       _meta: {
         ui: { resourceUri: DASHBOARD_URI },
         'com.google.antigravity/ui': {
@@ -862,7 +999,7 @@ export function createServer(
     new ResourceTemplate('artifact://{id}', { list: undefined }),
     {
       description:
-        '生成済みレポート/CSV/Excelアーティファクト（TTL付き、resource_linkとして返却される）',
+        'Generated PDF/Excel/CSV report artifact with TTL (returned as resource_link) | 生成済みレポート/CSV/Excelアーティファクト（TTL付き、resource_linkとして返却される）',
     },
     async (uri, variables) => {
       const id = variableToString(variables.id, '');
@@ -924,7 +1061,8 @@ export function createServer(
     'land-price',
     new ResourceTemplate('realestate://land-price/{prefecture}/{area}', { list: undefined }),
     {
-      description: '地価公示データ（prefecture=都道府県キー、area=市区町村名）',
+      description:
+        'Official land price records in JSON (prefecture key/name, area municipality in JA or Romaji) | 地価公示データ（prefecture=都道府県キー/名、area=市区町村名・英語対応）',
       mimeType: 'application/json',
     },
     async (uri, variables) => {
@@ -951,7 +1089,8 @@ export function createServer(
     'flood',
     new ResourceTemplate('hazard://flood/{prefecture}/{area}', { list: undefined }),
     {
-      description: '浸水リスクGeoJSONデータ（prefecture=都道府県キー、area=市区町村名）',
+      description:
+        'Flood hazard GeoJSON polygons (prefecture key/name, area or "all"/"全体") | 浸水リスクGeoJSONデータ（prefecture=都道府県キー/名、area=市区町村名または全体）',
       mimeType: 'application/json',
     },
     async (uri, variables) => {
@@ -978,7 +1117,8 @@ export function createServer(
     'population',
     new ResourceTemplate('stats://population-trend/{prefecture}/{area}', { list: undefined }),
     {
-      description: '人口推移データ（prefecture=都道府県キー、area=市区町村名）',
+      description:
+        'Population & aging trend records in JSON (prefecture key/name, area or "all"/"全体") | 人口推移データ（prefecture=都道府県キー/名、area=市区町村名または全体）',
       mimeType: 'application/json',
     },
     async (uri, variables) => {
@@ -1047,18 +1187,18 @@ export function createServer(
     },
   );
 
-  // ── 6 Prompts ────────────────────────────────────────────────────────────
+  // ── 6 Prompts (all available on Free tier) ───────────────────────────────
 
   server.registerPrompt(
     'quick_start_examples',
     {
       description:
-        'すぐに試せる実践プロンプト例集（Freeプラン対応・10都府県・16統合ツールガイド）',
+        'Ready-to-run example prompts across all 16 tools and 10 Japanese prefectures | すぐに試せる実践プロンプト例集（全16ツール・10都府県ガイド）',
       argsSchema: z.object({
         use_case: z
           .enum(['investment', 'store', 'risk', 'compare', 'all'])
           .optional()
-          .describe('ユースケース（省略時は全例を表示）'),
+          .describe('Target use case (defaults to all) | ユースケース（省略時は全例を表示）'),
       }),
     },
     withPromptTierCheck('quick_start_examples', (args) => ({
@@ -1067,7 +1207,7 @@ export function createServer(
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `「Japan Real Estate Intel MCP」の代表的な使い方をユースケース（${args.use_case ?? 'all'}）に合わせて案内してください。\n\n主要ツール例:\n- analyze_area: 10都府県の総合スコア・地価・リスク・空き家・通勤を一括分析\n- discover_opportunities: 投資/出店/居住目的に合う有望エリアを発掘\n- detect_arbitrage_signals: 推計路線価基準（公示×0.80モデル）・公示地価・取引価格の乖離を検知\n- simulate_leveraged_cashflow: 借入条件を含む10年キャッシュフロー・IRR・DSCRを試算\n- open_map_dashboard: インタラクティブ2D地図を表示`,
+            text: `Guide me through ready-to-run examples for Japan Real Estate Intel MCP (use_case: ${args.use_case ?? 'all'}) in the user's language (English or Japanese).\n\n「Japan Real Estate Intel MCP」の代表的な使い方をユースケース（${args.use_case ?? 'all'}）に合わせて案内してください。\n\nAll 16 tools work out-of-the-box on Free tier (no login required; Pro unlocks downloadable PDF/XLSX/CSV exports and unlimited monthly calls):\n- analyze_area: 10都府県（和名・英語・主要エリア名対応）の総合スコア・地価・リスク・空き家・通勤を一括分析 (e.g. { prefecture: "Tokyo", area: "Shinjuku" })\n- assess_property_risk: 浸水・土砂・地震リスク評価 (e.g. { address: "東京都港区六本木" })\n- discover_opportunities: 投資/出店/居住目的に合う有望エリアを発掘 (e.g. { prefecture: "愛知県", goal: "investment" })\n- detect_arbitrage_signals: 推計路線価基準（公示×0.80モデル）・公示地価・取引価格の乖離を検知\n- forecast_market_trend: 地価CAGR予測とNIPSSR人口・高齢化推移を統合予測\n- check_zoning: 用途地域・建蔽率・容積率照会と建築計画適合監査\n- simulate_leveraged_cashflow: 借入条件を含む10年キャッシュフロー・IRR・DSCRを試算\n- evaluate_store_location / review_purchase_recommendation / get_real_estate_macro_snapshot: 出店適地8軸評価・購入契約5軸審査・マクロ指標\n- compare_prefectures / optimize_portfolio / generate_area_report: 都道府県比較・ポートフォリオ最適化・エリアレポート（画面・Markdown無料、XLSX/CSV/PDF出力はPro）\n- open_map_dashboard: インタラクティブ2D地図を表示`,
           },
         },
       ],
@@ -1077,14 +1217,14 @@ export function createServer(
   server.registerPrompt(
     'investment_report',
     {
-      description: '投資判断レポートテンプレート',
+      description: 'Guided area investment report workflow | 投資判断レポートテンプレート',
       argsSchema: z.object({
-        prefecture: completable(z.string().describe('都道府県'), completePrefecture).optional(),
-        area: completable(z.string().describe('市区町村'), completeArea).optional(),
+        prefecture: completable(z.string().describe('Prefecture name (JA/EN) | 都道府県'), completePrefecture).optional(),
+        area: completable(z.string().describe('Municipality or ward (JA/EN) | 市区町村'), completeArea).optional(),
         property_type: z
           .enum(['residential', 'commercial', 'office', 'logistics', 'mixed'])
           .optional()
-          .describe('用途'),
+          .describe('Target property type | 用途'),
       }),
     },
     withPromptTierCheck('investment_report', (args) => ({
@@ -1093,7 +1233,7 @@ export function createServer(
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `投資判断レポートを作成してください。\n\n都道府県: ${args.prefecture ?? '愛知県'}\nエリア: ${args.area ?? '名古屋市中区'}\n用途: ${args.property_type ?? 'mixed'}\n\n手順:\n1. analyze_area (focus: "investment") で総合スコア・地価・空き家率・通勤アクセスを分析\n2. assess_property_risk で災害リスクを評価\n3. discover_opportunities で周辺有望エリアを比較確認\n4. 上記1〜3の数値を統合して投資判断レポートを作成（Proプラン利用時は generate_area_report でPDF出力も可能）`,
+            text: `投資判断レポートを作成してください。\n\n都道府県: ${args.prefecture ?? '愛知県'}\nエリア: ${args.area ?? '名古屋市中区'}\n用途: ${args.property_type ?? 'mixed'}\n\n手順:\n1. analyze_area (focus: "investment") で総合スコア・地価・空き家率・通勤アクセスを分析\n2. assess_property_risk で災害リスクを評価\n3. discover_opportunities で周辺有望エリアを比較確認\n4. generate_area_report (format: "markdown") で投資判断レポートを作成（Proプラン利用時は format: "pdf" でPDF出力も可能）`,
           },
         },
       ],
@@ -1103,14 +1243,14 @@ export function createServer(
   server.registerPrompt(
     'store_location_evaluation',
     {
-      description: '店舗出店適地評価テンプレート',
+      description: 'Retail store site evaluation workflow | 店舗出店適地評価テンプレート',
       argsSchema: z.object({
-        prefecture: completable(z.string().describe('都道府県'), completePrefecture).optional(),
-        area: completable(z.string().describe('市区町村'), completeArea).optional(),
+        prefecture: completable(z.string().describe('Prefecture name (JA/EN) | 都道府県'), completePrefecture).optional(),
+        area: completable(z.string().describe('Municipality or ward (JA/EN) | 市区町村'), completeArea).optional(),
         store_type: z
           .enum(['convenience', 'family_restaurant', 'cafe', 'drugstore', 'supermarket'])
           .optional()
-          .describe('店舗種別'),
+          .describe('Store category | 店舗種別'),
       }),
     },
     withPromptTierCheck('store_location_evaluation', (args) => ({
@@ -1129,12 +1269,12 @@ export function createServer(
   server.registerPrompt(
     'prefecture_comparison',
     {
-      description: '都道府県比較テンプレート',
+      description: 'Multi-prefecture comparison workflow | 都道府県比較テンプレート',
       argsSchema: z.object({
         prefectures: z
           .string()
           .optional()
-          .describe('比較する都道府県（カンマ区切り、例: 愛知県,東京都,大阪府）'),
+          .describe('Comma-separated prefectures to compare (e.g. "Tokyo,Osaka,Aichi") | 比較する都道府県（カンマ区切り、例: 愛知県,東京都,大阪府）'),
       }),
     },
     withPromptTierCheck('prefecture_comparison', (args) => ({
@@ -1153,11 +1293,11 @@ export function createServer(
   server.registerPrompt(
     'market_trend_forecast',
     {
-      description: '地価・人口将来予測テンプレート',
+      description: 'Land price & demographic trend forecast workflow | 地価・人口将来予測テンプレート',
       argsSchema: z.object({
-        prefecture: completable(z.string().describe('都道府県'), completePrefecture).optional(),
-        area: completable(z.string().describe('市区町村'), completeArea).optional(),
-        horizon: z.enum(['3y', '5y', '10y']).optional().describe('予測期間'),
+        prefecture: completable(z.string().describe('Prefecture name (JA/EN) | 都道府県'), completePrefecture).optional(),
+        area: completable(z.string().describe('Municipality or ward (JA/EN) | 市区町村'), completeArea).optional(),
+        horizon: z.enum(['3y', '5y', '10y']).optional().describe('Forecast horizon (3y/5y/10y) | 予測期間'),
       }),
     },
     withPromptTierCheck('market_trend_forecast', (args) => ({
@@ -1176,12 +1316,12 @@ export function createServer(
   server.registerPrompt(
     'portfolio_optimization',
     {
-      description: 'ポートフォリオ最適化テンプレート',
+      description: 'Multi-property portfolio optimization workflow | ポートフォリオ最適化テンプレート',
       argsSchema: z.object({
         goal: z
           .enum(['yield_max', 'risk_min', 'balanced'])
           .optional()
-          .describe('最適化目標'),
+          .describe('Optimization goal (yield_max/risk_min/balanced) | 最適化目標'),
       }),
     },
     withPromptTierCheck('portfolio_optimization', (args) => ({

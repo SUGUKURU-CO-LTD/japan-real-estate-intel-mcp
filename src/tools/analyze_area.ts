@@ -1,5 +1,5 @@
 import type { AnalyzeAreaInput, AnalyzeAreaOutput } from '../schemas.js';
-import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 import { getLoader } from '../data-loaders/index.js';
 import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { computeCompositeValueScore } from '../analysis/composite_value.js';
@@ -28,13 +28,40 @@ const FOCUS_WEIGHTS: Record<
 };
 
 export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaOutput> {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
-  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loc = resolveLocation(input.prefecture, input.area);
+  const { prefKey, prefDisplay } = loc;
+  const resolvedArea = (loc.area || input.area).trim();
   const loader = getLoader(prefKey);
+
+  if (!resolvedArea) {
+    const commute = await analyzeCommuteAccessibility({ prefecture: prefDisplay });
+    const primaryHub = commute.destinations[0];
+    const hint = `${prefDisplay}: 対象エリア名が空です（対応例: ${loc.sampleCities.slice(0, 4).join('・')}）。search ツールで対象エリアIDを確認してください。`;
+    return {
+      prefecture: prefDisplay,
+      area: '',
+      ...(input.neighborhood ? { neighborhood: input.neighborhood } : {}),
+      focus: input.focus,
+      compositeScore: 0,
+      tier: 'C',
+      investmentScore: 0,
+      riskScore: 0,
+      landPricePerSqm: 0,
+      priceChangeRate: 0,
+      vacancyRate: null,
+      commuteHubStation: primaryHub?.name ?? commute.closestStation,
+      commuteMinutes: primaryHub?.estimatedTimeMin ?? commute.closestStationWalkMin,
+      axes: [],
+      keyInsights: [hint],
+      commuteDestinations: commute.destinations,
+      summary: hint,
+      attribution: buildAttribution(prefKey),
+    };
+  }
 
   const cross = crossAnalyze({
     prefecture: prefDisplay,
-    area: input.area,
+    area: resolvedArea,
     neighborhood: input.neighborhood,
     propertyType: input.propertyType,
     timeRange: '3y',
@@ -48,33 +75,39 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
     output_mode: input.output_mode ?? 'compact',
   });
 
-  const composite = computeCompositeValueScore(prefKey, input.area, FOCUS_WEIGHTS[input.focus]);
+  const composite = computeCompositeValueScore(prefKey, resolvedArea, FOCUS_WEIGHTS[input.focus]);
   const commute = await analyzeCommuteAccessibility({
     prefecture: prefDisplay,
-    city: input.area,
+    city: resolvedArea,
   });
 
-  const vacancyMatch = findByCity(loader.getVacancy(), input.area);
+  const vacancyMatch = findByCity(loader.getVacancy(), resolvedArea);
   const vacancyRate = vacancyMatch ? Math.round(vacancyMatch.vacancy_rate * 10) / 10 : null;
 
   const insights = [...cross.keyInsights];
 
+  if (!loc.matched && composite.axes.length === 0) {
+    insights.unshift(
+      `${prefDisplay}内で「${input.area}」に一致する収録市区町村が見つかりませんでした。収録例: ${loc.sampleCities.join('・')} (Municipality "${input.area}" not found in ${prefDisplay}; examples: ${loc.sampleCities.slice(0, 4).join(', ')}).`,
+    );
+  }
+
   if (input.focus === 'family') {
     const fam = computeFamilyFriendlyScore(
-      getSchoolDistrictsForCity(input.area, prefKey),
-      getCrimeStatsForCity(input.area, prefKey),
-      getPopulationForCity(input.area, prefKey),
+      getSchoolDistrictsForCity(resolvedArea, prefKey),
+      getCrimeStatsForCity(resolvedArea, prefKey),
+      getPopulationForCity(resolvedArea, prefKey),
       cross.riskScore,
       cross.priceTrend.current,
-      input.area,
+      resolvedArea,
     );
     insights.push(...fam.insights.slice(0, 2));
   } else if (input.focus === 'corporate') {
     const corp = computeCorporateDemand(
-      getCorporateForCity(input.area, prefKey),
-      getHumanFlowForCity(input.area, prefKey),
+      getCorporateForCity(resolvedArea, prefKey),
+      getHumanFlowForCity(resolvedArea, prefKey),
       input.propertyType,
-      input.area,
+      resolvedArea,
     );
     insights.push(...corp.insights.slice(0, 2));
   }
@@ -89,7 +122,7 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
   if (input.neighborhood) {
     const drill = buildLocalDrillDown({
       prefecture: prefDisplay,
-      city: input.area,
+      city: resolvedArea,
       neighborhood: input.neighborhood,
       focus: 'all',
       exportFormat: 'json',
@@ -101,22 +134,25 @@ export async function analyzeArea(input: AnalyzeAreaInput): Promise<AnalyzeAreaO
   const commuteHubStation = primaryHub?.name ?? commute.closestStation;
   const commuteMinutes = primaryHub?.estimatedTimeMin ?? commute.closestStationWalkMin;
 
-  const summary = [
-    `${prefDisplay} ${input.area}${input.neighborhood ? ` (${input.neighborhood})` : ''}`,
-    `総合スコア ${composite.compositeScore}/100 (Tier ${composite.tier})`,
-    cross.priceTrend.current > 0
-      ? `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`
-      : '地価 データ未収録',
-    `災害リスク ${cross.riskScore}/100`,
-    vacancyRate !== null ? `空き家率 ${vacancyRate}%` : '',
-    `${commuteHubStation}まで約${commuteMinutes}分`,
-  ]
-    .filter(Boolean)
-    .join(' / ');
+  const summary =
+    !loc.matched && composite.axes.length === 0
+      ? `${prefDisplay} ${input.area}: 収録市区町村に未一致（対応例: ${loc.sampleCities.slice(0, 4).join('・')}）。search ツールで対象エリアIDを確認してください。`
+      : [
+          `${prefDisplay} ${resolvedArea}${input.neighborhood ? ` (${input.neighborhood})` : ''}`,
+          `総合スコア ${composite.compositeScore}/100 (Tier ${composite.tier})`,
+          cross.priceTrend.current > 0
+            ? `地価 ¥${cross.priceTrend.current.toLocaleString()}/㎡ (${cross.priceTrend.changeRate >= 0 ? '+' : ''}${cross.priceTrend.changeRate}%)`
+            : '地価 データ未収録',
+          `災害リスク ${cross.riskScore}/100`,
+          vacancyRate !== null ? `空き家率 ${vacancyRate}%` : '',
+          `${commuteHubStation}まで約${commuteMinutes}分`,
+        ]
+          .filter(Boolean)
+          .join(' / ');
 
   return {
     prefecture: prefDisplay,
-    area: input.area,
+    area: resolvedArea,
     ...(input.neighborhood ? { neighborhood: input.neighborhood } : {}),
     focus: input.focus,
     compositeScore: composite.compositeScore,

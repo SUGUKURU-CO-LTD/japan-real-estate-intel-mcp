@@ -1,6 +1,6 @@
 import type { GenerateReportInput, GenerateReportOutput } from '../schemas.js';
-import { assertSupportedPrefecture } from '../prefecture/resolver.js';
-import { getPopulationForCity } from '../data/loader.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
+import { filterByCity, getPopulationForCity } from '../data/loader.js';
 import { getLoader } from '../data-loaders/index.js';
 import { crossAnalyze } from '../analysis/cross_analyze.js';
 import { generateMarkdownReport } from '../analysis/report.js';
@@ -115,14 +115,16 @@ export async function generateAreaReport(
   input: GenerateReportInput,
   onProgress?: ProgressFn,
 ): Promise<GenerateReportOutput & { pdfBase64?: string }> {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
+  const loc = resolveLocation(input.prefecture, input.area);
+  const prefKey = loc.prefKey;
+  const resolvedArea = loc.area || input.area;
   const loader = getLoader(prefKey);
   const notify = onProgress ?? (() => {});
 
   notify(1, 6, 'クロス分析を実行中…');
   const analysis = crossAnalyze({
-    prefecture: input.prefecture,
-    area: input.area,
+    prefecture: loc.prefDisplay,
+    area: resolvedArea,
     propertyType: 'mixed',
     timeRange: '3y',
     includeRisk: true,
@@ -136,11 +138,11 @@ export async function generateAreaReport(
   });
 
   notify(2, 6, '人口データ読み込み中…');
-  const population = getPopulationForCity(input.area, prefKey);
+  const population = getPopulationForCity(resolvedArea, prefKey);
 
   notify(3, 6, 'Markdownレポート生成中…');
   const base = generateMarkdownReport({
-    area: input.area,
+    area: resolvedArea,
     prefecture: prefKey,
     purpose: input.purpose,
     analysis,
@@ -150,7 +152,7 @@ export async function generateAreaReport(
 
   let extendedReport = base.markdownReport;
   if (input.includeLinearImpact && prefKey === 'aichi') {
-    extendedReport += buildLinearImpactSection(input.area);
+    extendedReport += buildLinearImpactSection(resolvedArea);
   }
 
   const baseOutput: GenerateReportOutput = {
@@ -175,14 +177,7 @@ export async function generateAreaReport(
   if (input.includeTransactionComparables && loader.capabilities.transactions) {
     notify(5, 6, '取引事例を収集中…');
     const txns = loader.getTransactions();
-    const filtered = txns
-      .filter((t) => {
-        const city = typeof t.city === 'string' ? t.city : String(t.city);
-        return (
-          input.area.includes(city) || city.includes(input.area.replace('市', '').replace('区', ''))
-        );
-      })
-      .slice(-20);
+    const filtered = filterByCity(txns, resolvedArea).slice(-20);
 
     comparables = filtered.map((t) => ({
       year: String(t.year),
@@ -200,7 +195,7 @@ export async function generateAreaReport(
   notify(5, 6, 'PDF生成中…');
   const pdfBase64 = await markdownToPdfBase64(
     extendedReport,
-    `${input.area} 不動産調査レポート`,
+    `${resolvedArea} 不動産調査レポート`,
     branding,
     comparables,
   );

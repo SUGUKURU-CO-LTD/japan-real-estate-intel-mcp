@@ -68,19 +68,23 @@ describe('MCP Server Level Tiering', () => {
   });
 
   describe('Prompt Tiering', () => {
-    it('free tier allows quick_start_examples and blocks pro prompts', async () => {
+    it('free tier allows all 6 guided prompts (Smart Freemium)', async () => {
       const { client } = await connectTestClient('free');
       const freePrompt = await client.getPrompt({ name: 'quick_start_examples', arguments: {} });
       expect(freePrompt.messages).toBeDefined();
       expect(JSON.stringify(freePrompt.messages[0])).toContain('analyze_area');
 
-      await expect(
-        client.getPrompt({ name: 'investment_report', arguments: {} }),
-      ).rejects.toThrow(/利用できません/);
+      const investmentPrompt = await client.getPrompt({ name: 'investment_report', arguments: {} });
+      expect(investmentPrompt.messages).toBeDefined();
+      expect(JSON.stringify(investmentPrompt.messages[0])).toContain('投資判断レポート');
+
+      const portfolioPrompt = await client.getPrompt({ name: 'portfolio_optimization', arguments: {} });
+      expect(portfolioPrompt.messages).toBeDefined();
+      expect(JSON.stringify(portfolioPrompt.messages[0])).toContain('optimize_portfolio');
       await client.close();
     });
 
-    it('pro tier allows pro prompts', async () => {
+    it('pro tier allows all 6 prompts', async () => {
       const { client } = await connectTestClient('pro');
       const promptResult = await client.getPrompt({ name: 'investment_report', arguments: {} });
       expect(promptResult.messages).toBeDefined();
@@ -89,8 +93,8 @@ describe('MCP Server Level Tiering', () => {
     });
   });
 
-  describe('Tool Tiering', () => {
-    it('free tier allows analyze_area and blocks generate_area_report & optimize_portfolio', async () => {
+  describe('Tool & Export Tiering (Smart Freemium)', () => {
+    it('free tier allows on-screen analysis across all tools and gates PDF/branding/XLSX/CSV exports to Pro', async () => {
       const { client } = await connectTestClient('free');
 
       const allowed = await client.callTool({
@@ -100,37 +104,82 @@ describe('MCP Server Level Tiering', () => {
       expect(allowed.isError).not.toBe(true);
       expect(allowed.structuredContent).toBeDefined();
 
-      const blockedReport = await client.callTool({
+      // Markdown area report works on Free
+      const mdReport = await client.callTool({
         name: 'generate_area_report',
-        arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment' },
+        arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment', format: 'markdown' },
       });
-      expect(blockedReport.isError).toBe(true);
-      expect(JSON.stringify(blockedReport.content)).toContain('利用できません');
+      expect(mdReport.isError).not.toBe(true);
+      expect(JSON.stringify(mdReport.content)).toContain('不動産投資レポート');
 
-      const blockedPortfolio = await client.callTool({
-        name: 'optimize_portfolio',
+      // PDF export is gated on Free
+      const blockedPdf = await client.callTool({
+        name: 'generate_area_report',
+        arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment', format: 'pdf' },
+      });
+      expect(blockedPdf.isError).toBe(true);
+      expect(JSON.stringify(blockedPdf.content)).toContain('利用できません');
+
+      // Custom branding is gated on Free even with markdown format
+      const blockedBranding = await client.callTool({
+        name: 'generate_area_report',
         arguments: {
-          properties: [
-            {
-              name: 'テスト物件',
-              prefecture: '愛知県',
-              city: '名古屋市中区',
-              purchasePriceJpy: 30000000,
-              annualRentJpy: 1800000,
-              propertyType: 'residential',
-            },
-          ],
+          prefecture: '愛知県',
+          area: '名古屋市中区',
+          purpose: 'investment',
+          format: 'markdown',
+          companyName: '株式会社テスト',
         },
       });
-      expect(blockedPortfolio.isError).toBe(true);
-      expect(JSON.stringify(blockedPortfolio.content)).toContain('利用できません');
+      expect(blockedBranding.isError).toBe(true);
+      expect(JSON.stringify(blockedBranding.content)).toContain('利用できません');
+
+      // On-screen portfolio optimization works on Free; CSV export is gated
+      const sampleProperties = [
+        {
+          name: 'テスト物件',
+          prefecture: '愛知県',
+          city: '名古屋市中区',
+          purchasePriceJpy: 30000000,
+          annualRentJpy: 1800000,
+          propertyType: 'residential',
+        },
+      ];
+      const freePortfolio = await client.callTool({
+        name: 'optimize_portfolio',
+        arguments: { properties: sampleProperties, exportCsv: false },
+      });
+      expect(freePortfolio.isError).not.toBe(true);
+      expect(freePortfolio.structuredContent).toBeDefined();
+
+      const blockedCsv = await client.callTool({
+        name: 'optimize_portfolio',
+        arguments: { properties: sampleProperties, exportCsv: true },
+      });
+      expect(blockedCsv.isError).toBe(true);
+      expect(JSON.stringify(blockedCsv.content)).toContain('利用できません');
+
+      // On-screen prefecture comparison works on Free; XLSX export is gated
+      const freeCompare = await client.callTool({
+        name: 'compare_prefectures',
+        arguments: { prefectures: ['愛知県', '東京都'], exportFormat: 'json' },
+      });
+      expect(freeCompare.isError).not.toBe(true);
+
+      const blockedXlsx = await client.callTool({
+        name: 'compare_prefectures',
+        arguments: { prefectures: ['愛知県', '東京都'], exportFormat: 'xlsx' },
+      });
+      expect(blockedXlsx.isError).toBe(true);
+      expect(JSON.stringify(blockedXlsx.content)).toContain('利用できません');
+
       await client.close();
     });
   });
 });
 
 describe('HTTP Server Dynamic Session Tiering', () => {
-  it('anonymous HTTP POST /mcp defaults to free tier (blocks generate_area_report)', async () => {
+  it('anonymous HTTP POST /mcp defaults to free tier (allows markdown report, gates PDF export)', async () => {
     const initRes = await request(app)
       .post('/mcp')
       .set('Host', 'localhost')
@@ -151,7 +200,7 @@ describe('HTTP Server Dynamic Session Tiering', () => {
     const sessionId = initRes.headers['mcp-session-id'];
     expect(sessionId).toBeDefined();
 
-    const res = await request(app)
+    const mdRes = await request(app)
       .post('/mcp')
       .set('Host', 'localhost')
       .set('Content-Type', 'application/json')
@@ -163,15 +212,35 @@ describe('HTTP Server Dynamic Session Tiering', () => {
         id: 2,
         params: {
           name: 'generate_area_report',
-          arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment' },
+          arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment', format: 'markdown' },
         },
       });
 
-    expect(res.status).toBe(200);
-    expect(res.text).toContain('利用できません');
+    expect(mdRes.status).toBe(200);
+    expect(mdRes.text).not.toContain('利用できません');
+    expect(mdRes.text).toContain('不動産投資レポート');
+
+    const pdfRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('mcp-session-id', sessionId)
+      .send({
+        jsonrpc: '2.0',
+        method: 'tools/call',
+        id: 20,
+        params: {
+          name: 'generate_area_report',
+          arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment', format: 'pdf' },
+        },
+      });
+
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.text).toContain('利用できません');
   });
 
-  it('HTTP POST /mcp with a valid Pro license key (X-License-Key) unlocks generate_area_report', async () => {
+  it('HTTP POST /mcp with a valid Pro license key (X-License-Key) unlocks PDF export resource_link', async () => {
     const initRes = await request(app)
       .post('/mcp')
       .set('Host', 'localhost')
@@ -205,24 +274,25 @@ describe('HTTP Server Dynamic Session Tiering', () => {
         id: 4,
         params: {
           name: 'generate_area_report',
-          arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment' },
+          arguments: { prefecture: '愛知県', area: '名古屋市中区', purpose: 'investment', format: 'pdf' },
         },
       });
 
     expect(res.status).toBe(200);
     expect(res.text).not.toContain('利用できません');
-    expect(res.text).toContain('不動産投資レポート');
+    expect(res.text).toContain('application/pdf');
+    expect(res.text).toContain('resource_link');
   });
 });
 
 describe('Security Fixes Audit Verification', () => {
-  it('a forged, unsigned _licenseKey does not unlock Pro/Enterprise', async () => {
+  it('a forged, unsigned _licenseKey does not unlock Pro/Enterprise exports', async () => {
     const { client } = await connectTestClient('free');
     const forged = Buffer.from(
       JSON.stringify({ tier: 'enterprise', expiresAt: '2099-01-01T00:00:00Z' }),
     ).toString('base64');
 
-    const result = await client.callTool({
+    const csvResult = await client.callTool({
       name: 'optimize_portfolio',
       arguments: {
         properties: [
@@ -235,29 +305,53 @@ describe('Security Fixes Audit Verification', () => {
             propertyType: 'residential',
           },
         ],
+        exportCsv: true,
         _licenseKey: forged,
       },
     });
-    expect(JSON.stringify(result.content)).toContain('利用できません');
+    expect(csvResult.isError).toBe(true);
+    expect(JSON.stringify(csvResult.content)).toContain('利用できません');
+
+    const pdfResult = await client.callTool({
+      name: 'generate_area_report',
+      arguments: {
+        prefecture: '愛知県',
+        area: '名古屋市中区',
+        purpose: 'investment',
+        format: 'pdf',
+        _licenseKey: forged,
+      },
+    });
+    expect(pdfResult.isError).toBe(true);
+    expect(JSON.stringify(pdfResult.content)).toContain('利用できません');
     await client.close();
   });
 
-  it('valid inline _licenseKey argument unlocks Pro tools on a free server and HTTP session', async () => {
+  it('valid inline _licenseKey argument unlocks Pro exports on a free server and HTTP session', async () => {
     const { client } = await connectTestClient('free');
-    const unlocked = await client.callTool({
-      name: 'evaluate_store_location',
+    const unlockedCsv = await client.callTool({
+      name: 'optimize_portfolio',
       arguments: {
-        prefecture: '愛知県',
-        city: '名古屋市中区',
-        storeType: 'cafe',
+        properties: [
+          {
+            name: 'テスト物件',
+            prefecture: '愛知県',
+            city: '名古屋市中区',
+            purchasePriceJpy: 30000000,
+            annualRentJpy: 1800000,
+            propertyType: 'residential',
+          },
+        ],
+        exportCsv: true,
         _licenseKey: 'test-valid-pro-key',
       },
     });
-    expect(unlocked.isError).not.toBe(true);
-    expect(unlocked.structuredContent).toBeDefined();
+    expect(unlockedCsv.isError).not.toBe(true);
+    expect(JSON.stringify(unlockedCsv.content)).toContain('text/csv');
+    expect(JSON.stringify(unlockedCsv.content)).toContain('resource_link');
     await client.close();
 
-    // Subsequent HTTP POST /mcp call without X-License-Key can upgrade via _licenseKey
+    // Subsequent HTTP POST /mcp call without X-License-Key can upgrade via _licenseKey to unlock XLSX export
     const initRes = await request(app)
       .post('/mcp')
       .set('Host', 'localhost')
@@ -291,13 +385,15 @@ describe('Security Fixes Audit Verification', () => {
           name: 'compare_prefectures',
           arguments: {
             prefectures: ['愛知県', '東京都'],
+            exportFormat: 'xlsx',
             _licenseKey: 'test-valid-enterprise-key',
           },
         },
       });
     expect(proRes.status).toBe(200);
     expect(proRes.text).not.toContain('利用できません');
-    expect(proRes.text).toContain('愛知県');
+    expect(proRes.text).toContain('spreadsheetml.sheet');
+    expect(proRes.text).toContain('resource_link');
   });
 
   it('GET /mcp with mcp-session-id connects SSE stream', async () => {

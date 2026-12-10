@@ -234,11 +234,9 @@ export function crossAnalyze(input: CrossAnalyzeInput): CrossAnalyzeOutput {
 
   let neighborhoodDetail: CrossAnalyzeOutput['neighborhoodDetail'];
   if (neighborhood && loader.capabilities.neighborhoods) {
-    const neighborhoods: NeighborhoodRecord[] = loader.getNeighborhoods();
+    const neighborhoods: NeighborhoodRecord[] = filterByCity(loader.getNeighborhoods(), area);
     const match = neighborhoods.find(
-      (r) =>
-        (r.city.includes(area) || area.includes(r.city)) &&
-        (r.neighborhood.includes(neighborhood) || neighborhood.includes(r.neighborhood)),
+      (r) => r.neighborhood.includes(neighborhood) || neighborhood.includes(r.neighborhood),
     );
     if (match) {
       neighborhoodDetail = {

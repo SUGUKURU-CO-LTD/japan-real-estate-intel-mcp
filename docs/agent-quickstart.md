@@ -1,8 +1,8 @@
 # 不動産業者向けクイックスタートガイド
 
-**Japan Real Estate Intel**（v8.0.0 — 全16ツール）を 3 分で始められるガイドです。
+**Japan Real Estate Intel**（v8.2.0 — 全16ツール）を 3 分で始められるガイドです。
 
-> **公開デモ・プレゼンでは [free-demo-prompts.md](./free-demo-prompts.md) の3本だけ**を使ってください。Free プラン（10ツール）でそのまま動作します。PDFレポート・購入審査・都道府県比較・店舗出店評価など6ツールは **Pro** です。
+> **Smart Freemium**: 全16ツールの画面・Markdown分析および全6プロンプトが **Free プラン（ログイン不要）** でそのまま動作します（公開デモ用のおすすめ3本は [free-demo-prompts.md](./free-demo-prompts.md)）。**Pro** プランでは PDFレポート・Excel（`.xlsx`）・CSV ダウンロード出力、自社ブランディング、および月間無制限呼び出しが解放されます。
 
 ---
 
@@ -57,10 +57,10 @@ ChatGPT・Claude・Cursor に以下のように聞くと、`analyze_area` や `f
 
 `simulate_leveraged_cashflow` が年次NOI・税引後CF・DSCR・IRR・エクイティ倍率をインラインカードで返します。
 
-### 3. 用途地域・建築法規チェック & 購入審査（Free / Pro）
+### 3. 用途地域・建築法規チェック & 購入審査（Free）
 
-- **Free (`check_zoning`)**: 用途地域・建蔽率・容積率・高さ制限を即時照会
-- **Pro (`review_purchase_recommendation`)**: 売出価格の割安/割高、利回り、災害リスク、将来性、契約条項を5軸審査
+- **`check_zoning`**: 用途地域・建蔽率・容積率・高さ制限を即時照会
+- **`review_purchase_recommendation`**: 売出価格の割安/割高、利回り、災害リスク、将来性、契約条項を5軸審査
 
 ### 4. 現地下見・2D 地図モード（`open_map_dashboard`）
 
@@ -87,7 +87,7 @@ ChatGPT・Claude・Cursor に以下のように聞くと、`analyze_area` や `f
 ## よくある質問
 
 **Q: 無料で使えますか?**
-A: 16ツールのうち10ツール（統合エリア分析・災害リスク・投資機会探索・アービトラージ検出・レバレッジCF試算・将来予測・用途地域チェック・2D地図表示・search/fetch）は認証不要の Free プランでそのまま利用できます。店舗出店評価・購入審査・都道府県比較（Excel）・ポートフォリオ最適化（CSV）・PDFレポートの6ツールは Pro プランです。
+A: はい。全16ツールの画面・Markdown分析および全6プロンプトを認証不要の Free プラン（月50回/セッション）でそのまま利用できます。PDFレポート（`format: "pdf"`・自社ブランディング）・Excel出力（`exportFormat: "xlsx"`）・CSV出力（`exportCsv: true`）および月間無制限呼び出しが Pro プランです。
 
 **Q: データの更新頻度は?**
 A: 公示地価は年 1 回（3 月）、取引データは四半期、人口統計は国勢調査（5 年周期）に基づいています。`MLIT_API_KEY` / `ESTAT_APP_ID` 設定時は最新データも取得できます。

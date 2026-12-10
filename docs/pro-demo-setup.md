@@ -37,7 +37,7 @@ Claude Desktop / Cursor の `mcp.json` では環境変数を渡します:
 
 | 設定 | 用途 |
 |------|------|
-| `DEFAULT_TIER=free`（既定） | 公開デモ・顧客試用（Free 10ツール） |
+| `DEFAULT_TIER=free`（既定） | 公開デモ・顧客試用（全16ツール無料分析・PDF/XLSX/CSV出力はPro） |
 | `DEFAULT_TIER=pro` | 社内・経営会議（全16ツール解放） |
 
 **リモート** `https://realestate-mcp.jp/mcp` の Pro/Enterprise 解放には、署名済みライセンスキーを `X-License-Key` ヘッダーまたは `_licenseKey` 引数で渡します（詳細は [licensing-and-stripe-integration.md](./licensing-and-stripe-integration.md)）。

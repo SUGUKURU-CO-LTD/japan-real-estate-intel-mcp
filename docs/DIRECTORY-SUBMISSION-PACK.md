@@ -118,17 +118,19 @@ Claude の申請ポータル [https://claude.ai/directory/manage](https://claude
 **Description (Copy-paste):**
 
 ```text
-Japan Real Estate Intel provides structured market analysis across 10 major Japanese prefectures (Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 focused, read-only MCP tools (10 Free, 6 Pro) with official MCP Apps inline widgets and an on-demand 2D interactive map powered by Geospatial Information Authority of Japan (GSI) tiles.
+Japan Real Estate Intel provides structured market analysis across 10 major Japanese prefectures (Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba) through 16 focused, read-only MCP tools (all 16 analytical tools and all 6 prompts available on Free tier without login) with official MCP Apps inline widgets and an on-demand 2D interactive map powered by Geospatial Information Authority of Japan (GSI) tiles.
 
-Key Capabilities (Free Tier — No Login Required):
+Key Capabilities (Free Tier — All 16 Tools + 6 Prompts, No Login Required):
 - analyze_area: 5-axis composite scoring, land price trend, disaster risk, vacancy rate, and commute accessibility.
 - assess_property_risk: Flood, landslide, and earthquake risk assessment.
 - discover_opportunities & detect_arbitrage_signals: Municipality investment opportunity ranking and modeled-rosenka (0.80×koji benchmark), official koji land price, and transaction price spread screening.
 - simulate_leveraged_cashflow: 10-year pro-forma NOI, DSCR, after-tax cashflow, IRR, and equity multiple.
 - forecast_market_trend & check_zoning: Land price CAGR + NIPSSR demographic outlook and Japanese zoning compliance audit.
+- evaluate_store_location, get_real_estate_macro_snapshot & review_purchase_recommendation: 8-axis store siting, prefecture macro snapshot, and 5-axis asking price & contract clause audit.
+- compare_prefectures, optimize_portfolio & generate_area_report: On-screen JSON/Markdown comparison, portfolio optimization, and area reports.
 - open_map_dashboard: On-demand 2D Leaflet dashboard with 6 thematic layers and side-by-side prefecture comparison.
 
-Optional Pro Tier (via signed X-License-Key / _licenseKey): store siting (evaluate_store_location), macro snapshot, 5-axis purchase review, multi-prefecture comparison with OOXML Excel export, portfolio optimization (CSV export), and PDF area reports via MCP resource_link.
+Optional Pro Tier (via signed X-License-Key / _licenseKey): downloadable branded PDF reports (`generate_area_report` `format: "pdf"` / custom branding), OOXML Excel export (`compare_prefectures` `exportFormat: "xlsx"`), CSV export (`optimize_portfolio` `exportCsv: true`), and unlimited monthly tool calls.
 ```
 
 **Use cases / Data handling / Reviewer Note (Copy-paste):**
@@ -138,7 +140,7 @@ Use cases: Read-only market research, investment underwriting, hazard screening,
 
 Data handling: Curated open-data snapshots sourced from Japanese public agencies (MLIT, e-Stat, NTA, GSI) with automatic attribution fields. Four open-world tools (analyze_area, discover_opportunities, get_real_estate_macro_snapshot, detect_arbitrage_signals) optionally call MLIT, e-Stat, FRED, Google Maps, or Google Gemini APIs when server keys are configured and gracefully fall back to bundled snapshots when keys are absent. No account, OAuth, or personal data collection is required.
 
-Testing notes: Connect authlessly at https://realestate-mcp.jp/mcp and run any of the 10 Free tools (e.g., analyze_area for 東京 新宿区, discover_opportunities for 愛知県, or simulate_leveraged_cashflow). Free sessions include a 50 calls/month quota per session ID. To test the 6 Pro tools (including generate_area_report PDF resource_link and compare_prefectures Excel export), pass this temporary Enterprise reviewer key via X-License-Key header or _licenseKey argument: <INSERT_REVIEWER_LICENSE_KEY>.
+Testing notes: Connect authlessly at https://realestate-mcp.jp/mcp and run any of the 16 tools on Free tier (e.g., analyze_area for 東京 新宿区, discover_opportunities for 愛知県, compare_prefectures for Tokyo vs Osaka, or simulate_leveraged_cashflow) plus all 6 guided prompts. Free sessions include a 50 calls/month quota per session ID. To test Pro downloadable artifact exports (`generate_area_report` with `format: "pdf"` / custom branding, `compare_prefectures` with `exportFormat: "xlsx"`, `optimize_portfolio` with `exportCsv: true`), pass this temporary Enterprise reviewer key via X-License-Key header or _licenseKey argument: <INSERT_REVIEWER_LICENSE_KEY>.
 ```
 
 ---

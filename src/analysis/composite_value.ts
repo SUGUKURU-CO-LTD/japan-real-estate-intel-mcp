@@ -8,6 +8,7 @@ import { computeRiskComponent, computeTransportComponent } from './opportunity.j
 import { computeTriangulationForCity } from './price_triangulation.js';
 import { getLoader } from '../data-loaders/index.js';
 import type { VacancyRecord, PopulationProjectionRecord } from '../data-loaders/types.js';
+import { filterByCity, findByCity } from '../data/loader.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 
 interface AxisWeights {
@@ -166,20 +167,113 @@ function computeZScore(value: number, mean: number, stdDev: number): number {
   return Math.round(((value - mean) / stdDev) * 100) / 100;
 }
 
+function aggregateMetricsList(area: string, list: CityMetrics[]): CityMetrics {
+  const avgNum = (vals: Array<number | null | undefined>): number | null => {
+    const valid = vals.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (valid.length === 0) return null;
+    return valid.reduce((s, v) => s + v, 0) / valid.length;
+  };
+  const avgPrice = avgNum(list.map((m) => m.avgPricePerSqm));
+  const avgChange = avgNum(list.map((m) => m.avgChangeRate));
+  const eduAvg = avgNum(list.map((m) => m.education?.avgScore));
+  const trList = list.map((m) => m.transport).filter((t): t is NonNullable<typeof t> => t !== null);
+  const hfList = list.map((m) => m.humanFlow).filter((h): h is NonNullable<typeof h> => h !== null);
+  const corpList = list.map((m) => m.corporate).filter((c): c is NonNullable<typeof c> => c !== null);
+  const comList = list.map((m) => m.commercial).filter((c): c is NonNullable<typeof c> => c !== null);
+  const medList = list.map((m) => m.medical).filter((c): c is NonNullable<typeof c> => c !== null);
+  const popList = list.map((m) => m.population).filter((p): p is NonNullable<typeof p> => p !== null);
+  const eqFirst = list.find((m) => m.earthquake !== null)?.earthquake ?? null;
+  const crList = list.map((m) => m.crime).filter((c): c is NonNullable<typeof c> => c !== null);
+
+  return {
+    city: area,
+    avgPricePerSqm: avgPrice !== null ? Math.round(avgPrice) : null,
+    avgChangeRate: avgChange !== null ? Math.round(avgChange * 10) / 10 : null,
+    population:
+      popList.length > 0
+        ? {
+            city: area,
+            population_2020: popList.reduce((s, p) => s + p.population_2020, 0),
+            population_2025: popList.reduce((s, p) => s + p.population_2025, 0),
+            households_2020: popList.reduce((s, p) => s + p.households_2020, 0),
+            households_2025: popList.reduce((s, p) => s + p.households_2025, 0),
+            aging_rate:
+              Math.round((popList.reduce((s, p) => s + p.aging_rate, 0) / popList.length) * 10) / 10,
+            density_per_sqkm: Math.round(
+              popList.reduce((s, p) => s + p.density_per_sqkm, 0) / popList.length,
+            ),
+          }
+        : null,
+    humanFlow:
+      hfList.length > 0
+        ? {
+            weekdayAvg: hfList.reduce((s, h) => s + h.weekdayAvg, 0) / hfList.length,
+            trend: hfList[0]!.trend,
+          }
+        : null,
+    education: eduAvg !== null ? { avgScore: eduAvg } : null,
+    corporate:
+      corpList.length > 0
+        ? {
+            totalEstablishments: corpList.reduce((s, c) => s + c.totalEstablishments, 0),
+            majorCompanies: corpList.reduce((s, c) => s + c.majorCompanies, 0),
+          }
+        : null,
+    transport:
+      trList.length > 0
+        ? {
+            stationCount: trList.reduce((s, t) => s + t.stationCount, 0),
+            avgPassengers: Math.round(
+              trList.reduce((s, t) => s + t.avgPassengers, 0) / trList.length,
+            ),
+          }
+        : null,
+    commercial: comList.length > 0 ? { count: comList.reduce((s, c) => s + c.count, 0) } : null,
+    medical: medList.length > 0 ? { count: medList.reduce((s, c) => s + c.count, 0) } : null,
+    crime:
+      crList.length > 0
+        ? {
+            ...crList[0]!,
+            city: area,
+            safety_score:
+              Math.round((crList.reduce((s, c) => s + c.safety_score, 0) / crList.length) * 10) / 10,
+          }
+        : null,
+    earthquake: eqFirst,
+  };
+}
+
 export function computeCompositeValueScore(
   prefKey: string,
   area: string,
   weights?: Partial<AxisWeights>,
 ): CompositeValueScoreOutput {
+  const trimmedArea = area.trim();
+  if (!trimmedArea) {
+    return {
+      compositeScore: 0,
+      tier: 'C',
+      axes: [],
+      peerComparison: [],
+      narrative: undefined,
+      markdownReport: undefined,
+      attribution: ATTRIBUTION,
+    };
+  }
+
   const provider = new LocalCsvProvider();
   const w = { ...DEFAULT_WEIGHTS, ...weights };
   const totalWeight = w.landPrice + w.education + w.transport + w.futurePlan + w.riskSafety;
 
   const cities = provider.getCities(prefKey);
   const allMetrics = cities.map((c) => provider.getCityMetrics(prefKey, c));
-  const targetMetrics = allMetrics.find(
-    (m) => m.city === area || m.city.includes(area) || area.includes(m.city),
-  );
+  const matchedMetrics = filterByCity(allMetrics, trimmedArea);
+  const targetMetrics =
+    matchedMetrics.length === 1
+      ? matchedMetrics[0]
+      : matchedMetrics.length > 1
+        ? aggregateMetricsList(trimmedArea, matchedMetrics)
+        : undefined;
 
   if (!targetMetrics) {
     return {
@@ -197,13 +291,12 @@ export function computeCompositeValueScore(
   const allVacancy = loader.getVacancy();
   const allPopProj = loader.getPopulationProjection();
 
-  const matchVacancy = (city: string): VacancyRecord | null =>
-    allVacancy.find((v) => v.city.includes(city) || city.includes(v.city)) ?? null;
+  const matchVacancy = (city: string): VacancyRecord | null => findByCity(allVacancy, city) ?? null;
   const matchPopProj = (city: string): PopulationProjectionRecord | null =>
-    allPopProj.find((p) => p.city.includes(city) || city.includes(p.city)) ?? null;
+    findByCity(allPopProj, city) ?? null;
 
-  const targetVacancy = matchVacancy(area);
-  const targetPopProj = matchPopProj(area);
+  const targetVacancy = matchVacancy(trimmedArea);
+  const targetPopProj = matchPopProj(trimmedArea);
 
   const landPriceResult = computeLandPriceAxis(targetMetrics, allMetrics, loader);
   const educationResult = computeEducationAxis(targetMetrics);

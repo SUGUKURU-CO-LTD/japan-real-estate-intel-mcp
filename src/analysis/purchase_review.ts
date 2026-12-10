@@ -5,8 +5,9 @@ import type {
   PurchaseDecision,
 } from '../schemas.js';
 import { ATTRIBUTION } from '../data/attribution.js';
-import { assertSupportedPrefecture } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 import { getLoader } from '../data-loaders/index.js';
+import { filterByCity } from '../data/loader.js';
 
 interface KeyNumbers {
   askingPrice: number;
@@ -422,23 +423,31 @@ ${ATTRIBUTION}
 export async function reviewPurchaseRecommendation(
   input: PurchaseReviewInput,
 ): Promise<PurchaseReviewOutput> {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
+  const loc = resolveLocation(input.prefecture, input.city);
+  const prefKey = loc.prefKey;
   const loader = getLoader(prefKey);
+  const normalizedCity = loc.area || input.city;
+  const normalizedInput: PurchaseReviewInput = {
+    ...input,
+    prefecture: loc.prefDisplay,
+    city: normalizedCity,
+  };
 
   // Auto-populate missing market benchmarks from bundled prefecture data
-  let resolvedInput: PurchaseReviewInput = input;
+  let resolvedInput: PurchaseReviewInput = normalizedInput;
   const needsBenchmark =
-    input.kojiPricePerSqm == null ||
-    input.rosenkaPricePerSqm == null ||
-    input.transactionMedianPerSqm == null;
-  if (needsBenchmark && input.city) {
-    const matchCity = (c: string) => c.includes(input.city) || input.city.includes(c);
-    let autoKoji = input.kojiPricePerSqm;
-    let autoRosenka = input.rosenkaPricePerSqm;
-    let autoTx = input.transactionMedianPerSqm;
+    normalizedInput.kojiPricePerSqm == null ||
+    normalizedInput.rosenkaPricePerSqm == null ||
+    normalizedInput.transactionMedianPerSqm == null;
+  if (needsBenchmark && normalizedInput.city) {
+    let autoKoji = normalizedInput.kojiPricePerSqm;
+    let autoRosenka = normalizedInput.rosenkaPricePerSqm;
+    let autoTx = normalizedInput.transactionMedianPerSqm;
 
     if (autoKoji == null) {
-      const lps = loader.getLandPrices().filter((r) => matchCity(r.city) && r.price_per_sqm > 0);
+      const lps = filterByCity(loader.getLandPrices(), normalizedInput.city).filter(
+        (r) => r.price_per_sqm > 0,
+      );
       if (lps.length > 0) {
         const latestYear = Math.max(...lps.map((r) => r.year));
         const latest = lps.filter((r) => r.year === latestYear);
@@ -446,7 +455,9 @@ export async function reviewPurchaseRecommendation(
       }
     }
     if (autoRosenka == null && loader.capabilities.rosenka) {
-      const rks = loader.getRosenka().filter((r) => matchCity(r.city) && r.median_per_sqm > 0);
+      const rks = filterByCity(loader.getRosenka(), normalizedInput.city).filter(
+        (r) => r.median_per_sqm > 0,
+      );
       if (rks.length > 0) {
         const latestYear = Math.max(...rks.map((r) => r.year));
         const latest = rks.filter((r) => r.year === latestYear);
@@ -454,14 +465,16 @@ export async function reviewPurchaseRecommendation(
       }
     }
     if (autoTx == null && loader.capabilities.transactions) {
-      const txs = loader.getTransactions().filter((r) => matchCity(r.city) && r.price_per_sqm > 0);
+      const txs = filterByCity(loader.getTransactions(), normalizedInput.city).filter(
+        (r) => r.price_per_sqm > 0,
+      );
       if (txs.length > 0) {
         const sorted = txs.map((r) => r.price_per_sqm).sort((a, b) => a - b);
         autoTx = sorted[Math.floor(sorted.length / 2)];
       }
     }
     resolvedInput = {
-      ...input,
+      ...normalizedInput,
       kojiPricePerSqm: autoKoji,
       rosenkaPricePerSqm: autoRosenka,
       transactionMedianPerSqm: autoTx,

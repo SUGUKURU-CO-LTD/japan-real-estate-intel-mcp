@@ -28,12 +28,24 @@ export interface DiscoverOpportunitiesDeps {
   provider?: OpportunityDataProvider;
 }
 
-function buildUiActions(city: string, _goal: string): OpportunityUiAction[] {
+function buildUiActions(city: string, prefDisplay: string, goal: string): OpportunityUiAction[] {
+  const purpose =
+    goal === 'development' ? 'development' : goal === 'family' ? 'rental' : 'investment';
+  const focus =
+    goal === 'investment' || goal === 'family'
+      ? goal
+      : goal === 'office'
+        ? 'corporate'
+        : 'balanced';
   return [
-    { label: '深掘り', tool: 'analyze_area', args: { area: city } },
-    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { city } },
-    { label: 'レポート', tool: 'generate_area_report', args: { area: city } },
-    { label: '地図', tool: 'open_map_dashboard', args: { area: city } },
+    { label: '深掘り', tool: 'analyze_area', args: { prefecture: prefDisplay, area: city, focus } },
+    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { prefecture: prefDisplay, city } },
+    {
+      label: 'レポート',
+      tool: 'generate_area_report',
+      args: { prefecture: prefDisplay, area: city, purpose },
+    },
+    { label: '地図', tool: 'open_map_dashboard', args: { prefecture: prefDisplay, area: city } },
   ];
 }
 
@@ -110,7 +122,7 @@ export async function discoverOpportunitiesTool(
       },
       risks: buildRisks(m),
       recommendedTools: recommendedToolsForGoal(input.goal),
-      uiActions: buildUiActions(m.city, input.goal),
+      uiActions: buildUiActions(m.city, prefDisplay, input.goal),
     };
   });
 

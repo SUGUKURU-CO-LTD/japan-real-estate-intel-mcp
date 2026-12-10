@@ -11,7 +11,7 @@
 - [x] `https://realestate-mcp.jp` に `API_KEY` を設定していないことを確認（`GET /health` → HTTP 200, `"version":"8.2.0"`）
 - [x] カルーセルスクリーンショット4枚を確認済み（`dashboard-overview.png`, `investment-mode.png`, `comparison-mode.png`, `inline-widget.png`）
 - [ ] （審査チームから要望があった場合のみ）Pro/Enterprise確認用の期限付きデモライセンスキー（`enterprise`ティア）を発行して案内（本番の`LICENSE_PRIVATE_KEY_PEM`で`node scripts/generate-license.js "Anthropic Reviewer" enterprise 3`を実行。詳細は[licensing-and-stripe-integration.md](licensing-and-stripe-integration.md)）
-- [ ] npm（現在 `6.16.0` → `8.2.0` 未同期）/ MCP Registry（現在 `6.15.1` → `8.2.0` 未同期）/ GHCR を `8.2.0` へ同期（`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` の GitHub Actions Secrets に `NPM_TOKEN`・`MCP_REGISTRY_TOKEN` が未設定のため未公開。[publish-secrets-setup.md](publish-secrets-setup.md) 参照）
+- [ ] MCP Registry（現在 `6.15.1`・旧リポジトリURL `sugukurukabe/...` → `8.2.0` 未同期）/ GHCR を `8.2.0` へ同期（npm `@sugukuru/japan-real-estate-intel-mcp` は `8.2.0` 公開済み。`SUGUKURU-CO-LTD/japan-real-estate-intel-mcp` の GitHub Actions Secrets に `MCP_REGISTRY_TOKEN` を設定して再発行。[publish-secrets-setup.md](publish-secrets-setup.md) 参照）
 
 ## 2. Anthropic MCP Registry (Official)
 

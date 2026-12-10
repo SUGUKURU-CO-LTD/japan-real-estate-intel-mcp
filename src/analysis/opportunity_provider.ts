@@ -13,7 +13,7 @@ import type {
 import { getLoader } from '../data-loaders/index.js';
 import type { FreshTransactionSignal } from '../schemas.js';
 import { summarizeLandPrices } from './price_trend.js';
-import { filterByCity } from '../data/loader.js';
+import { filterByCity, findByCity } from '../data/loader.js';
 
 export interface CityMetrics {
   city: string;
@@ -47,10 +47,6 @@ export interface OpportunityDataProvider {
   };
   getFreshTransactionSignal?(prefKey: string, city: string): Promise<FreshTransactionSignal | null>;
   readonly sourceLabel: string;
-}
-
-function matchCity(a: string, b: string): boolean {
-  return a.includes(b) || b.includes(a);
 }
 
 function majorityTrend(records: HumanFlowRecord[]): string {
@@ -87,9 +83,9 @@ function aggregateByCity(
   const avgPrice = lp.length > 0 ? lpSummary.medianPricePerSqm : null;
   const avgChange = lp.length > 0 ? lpSummary.avgChangeRate : null;
 
-  const pop = population.find((r) => matchCity(r.city, city)) ?? null;
+  const pop = findByCity(population, city) ?? null;
 
-  const hf = humanFlow.filter((r) => matchCity(r.city, city));
+  const hf = filterByCity(humanFlow, city);
   const hfAgg =
     hf.length > 0
       ? {
@@ -98,13 +94,13 @@ function aggregateByCity(
         }
       : null;
 
-  const edu = education.filter((r) => matchCity(r.city, city));
+  const edu = filterByCity(education, city);
   const eduAgg =
     edu.length > 0
       ? { avgScore: edu.reduce((s, r) => s + r.education_score, 0) / edu.length }
       : null;
 
-  const corp = corporate.filter((r) => matchCity(r.city, city));
+  const corp = filterByCity(corporate, city);
   const corpAgg =
     corp.length > 0
       ? {
@@ -113,7 +109,7 @@ function aggregateByCity(
         }
       : null;
 
-  const tr = transport.filter((r) => matchCity(r.city, city));
+  const tr = filterByCity(transport, city);
   const trAgg =
     tr.length > 0
       ? {
@@ -122,10 +118,10 @@ function aggregateByCity(
         }
       : null;
 
-  const com = commercial.filter((r) => matchCity(r.city, city));
-  const med = medical.filter((r) => matchCity(r.city, city));
-  const cr = crime.find((r) => matchCity(r.city, city)) ?? null;
-  const eq = earthquake.find((r) => matchCity(r.city, city)) ?? null;
+  const com = filterByCity(commercial, city);
+  const med = filterByCity(medical, city);
+  const cr = findByCity(crime, city) ?? null;
+  const eq = findByCity(earthquake, city) ?? null;
 
   return {
     city,

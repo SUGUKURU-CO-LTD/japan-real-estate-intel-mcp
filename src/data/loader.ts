@@ -17,23 +17,72 @@ export type {
   PlateauBuildingRecord,
 } from '../data-loaders/types.js';
 
+const PREF_PREFIX_RE = /^(?:北海道|東京都|京都府|大阪府|[^\s市区町村]{2,3}県)/;
+
 export function filterByCity<T extends { city: string }>(records: T[], city: string): T[] {
   const target = city.trim();
   if (!target) return records;
 
-  const exact = records.filter((r) => r.city === target);
+  const cleaned = target.replace(PREF_PREFIX_RE, '').trim() || target;
+
+  // 1. Exact match
+  const exact = records.filter((r) => r.city === target || r.city === cleaned);
   if (exact.length > 0) return exact;
 
+  // 2. Designated-city ward match:
+  //    - query "中区" matches "名古屋市中区", query "北区" matches "大阪市北区"
+  //    - query "大阪市北区" matches bare Osaka City ward "北区" (never strips "堺市" -> "北区")
+  const osakaStripped = cleaned.startsWith('大阪市') ? cleaned.slice(3) : '';
   const suffix = records.filter(
     (r) =>
       r.city.length >= 2 &&
-      (r.city.endsWith(`市${target}`) ||
-        r.city.endsWith(`郡${target}`) ||
-        target.endsWith(r.city)),
+      (r.city.endsWith(`市${cleaned}`) ||
+        r.city.endsWith(`郡${cleaned}`) ||
+        (osakaStripped.length >= 2 && r.city === osakaStripped)),
   );
   if (suffix.length > 0) return suffix;
 
-  return records.filter((r) => r.city.includes(target) || target.includes(r.city));
+  // 3. Umbrella designated-city query (e.g. "名古屋市", "大阪市", "堺市", "福岡市"):
+  //    Match wards starting with that city prefix; never match "東大阪市" for "大阪市".
+  if (cleaned.endsWith('市')) {
+    const prefix = records.filter((r) => r.city.startsWith(cleaned));
+    if (prefix.length > 0) return prefix;
+    // Osaka land_price/population CSVs list Osaka City wards without the "大阪市" prefix (e.g. "北区", "中央区")
+    if (cleaned === '大阪市') {
+      const osakaWards = records.filter((r) => r.city.endsWith('区') && !r.city.includes('市'));
+      if (osakaWards.length > 0) return osakaWards;
+    }
+    return [];
+  }
+
+  // 4. Full address or ward matching a city/ward record prefix (prefer longest r.city first):
+  //    - "福岡市博多区" -> city-level zoning "福岡市"
+  //    - "名古屋市中区栄3丁目" -> "名古屋市中区"
+  //    - "大阪市北区梅田1-1" -> bare Osaka ward "北区"
+  //    - "中区栄3丁目" -> "名古屋市中区" (via ward suffix after "市")
+  const prefixCandidates = records.filter((r) => {
+    if (r.city.length < 2) return false;
+    if (cleaned.startsWith(r.city)) return true;
+    if (osakaStripped.length >= 2 && osakaStripped.startsWith(r.city)) return true;
+    const shiIdx = r.city.indexOf('市');
+    if (shiIdx > 0 && shiIdx < r.city.length - 1) {
+      const wardPart = r.city.slice(shiIdx + 1);
+      if (wardPart.length >= 2 && cleaned.startsWith(wardPart)) return true;
+    }
+    return false;
+  });
+  if (prefixCandidates.length > 0) {
+    const maxLen = prefixCandidates.reduce((m, r) => Math.max(m, r.city.length), 0);
+    return prefixCandidates.filter((r) => r.city.length === maxLen);
+  }
+
+  // 5. Partial prefix for short stem queries (e.g. "新宿" -> "新宿区", "豊田" -> "豊田市")
+  if (cleaned.length >= 2 && !cleaned.endsWith('区')) {
+    const partial = records.filter((r) => r.city.startsWith(cleaned));
+    if (partial.length > 0) return partial;
+  }
+
+  return [];
 }
 
 export function findByCity<T extends { city: string }>(

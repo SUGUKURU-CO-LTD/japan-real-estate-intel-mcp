@@ -1,5 +1,5 @@
 import type { OpenMapDashboardInput, OpenMapDashboardOutput } from '../schemas.js';
-import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 import { geocode } from '../data/geocode.js';
 import { getLoader } from '../data-loaders/index.js';
 import { ATTRIBUTION } from '../data/attribution.js';
@@ -18,10 +18,10 @@ const PREF_DEFAULTS: Record<string, { area: string; lat: number; lng: number }> 
 };
 
 export function openMapDashboard(input: OpenMapDashboardInput): OpenMapDashboardOutput {
-  const prefKey = assertSupportedPrefecture(input.prefecture ?? '愛知県');
-  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loc = resolveLocation(input.prefecture, input.area);
+  const { prefKey, prefDisplay } = loc;
   const fallback = PREF_DEFAULTS[prefKey] ?? PREF_DEFAULTS.aichi;
-  const area = input.area?.trim() || fallback.area;
+  const area = loc.area || input.area?.trim() || fallback.area;
   const layer = input.layer ?? 'land_price';
 
   const coords = geocode(area, prefKey);

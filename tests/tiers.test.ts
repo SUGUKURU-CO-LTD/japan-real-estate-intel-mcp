@@ -1,10 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { isToolAllowed, isResourceAllowed, isPromptAllowed, getTierDisplayInfo, TIER_CONFIG } from '../src/tiers.js';
+import {
+  isToolAllowed,
+  isBrandedExportAllowed,
+  isResourceAllowed,
+  isPromptAllowed,
+  getTierDisplayInfo,
+  TIER_CONFIG,
+} from '../src/tiers.js';
 
-describe('Tiering', () => {
+describe('Tiering (Smart Freemium)', () => {
   describe('isToolAllowed', () => {
-    it('free tier allows free tools (10)', () => {
-      expect(TIER_CONFIG.free.tools).toHaveLength(10);
+    it('free tier allows all 16 analytical tools on-screen', () => {
+      expect(TIER_CONFIG.free.tools).toHaveLength(16);
       expect(isToolAllowed('free', 'search')).toBe(true);
       expect(isToolAllowed('free', 'fetch')).toBe(true);
       expect(isToolAllowed('free', 'analyze_area')).toBe(true);
@@ -15,19 +22,18 @@ describe('Tiering', () => {
       expect(isToolAllowed('free', 'forecast_market_trend')).toBe(true);
       expect(isToolAllowed('free', 'check_zoning')).toBe(true);
       expect(isToolAllowed('free', 'open_map_dashboard')).toBe(true);
+      expect(isToolAllowed('free', 'generate_area_report')).toBe(true);
+      expect(isToolAllowed('free', 'optimize_portfolio')).toBe(true);
+      expect(isToolAllowed('free', 'evaluate_store_location')).toBe(true);
+      expect(isToolAllowed('free', 'get_real_estate_macro_snapshot')).toBe(true);
+      expect(isToolAllowed('free', 'review_purchase_recommendation')).toBe(true);
+      expect(isToolAllowed('free', 'compare_prefectures')).toBe(true);
     });
 
-    it('free tier blocks pro-only tools', () => {
-      expect(isToolAllowed('free', 'generate_area_report')).toBe(false);
-      expect(isToolAllowed('free', 'optimize_portfolio')).toBe(false);
-      expect(isToolAllowed('free', 'evaluate_store_location')).toBe(false);
-      expect(isToolAllowed('free', 'get_real_estate_macro_snapshot')).toBe(false);
-      expect(isToolAllowed('free', 'review_purchase_recommendation')).toBe(false);
-      expect(isToolAllowed('free', 'compare_prefectures')).toBe(false);
-    });
-
-    it('pro tier allows all 16 tools', () => {
+    it('pro tier allows all 16 tools with unlimited monthly calls', () => {
       expect(TIER_CONFIG.pro.tools).toHaveLength(16);
+      expect(TIER_CONFIG.pro.monthlyToolCalls).toBe(Infinity);
+      expect(TIER_CONFIG.free.monthlyToolCalls).toBe(50);
       expect(isToolAllowed('pro', 'generate_area_report')).toBe(true);
       expect(isToolAllowed('pro', 'optimize_portfolio')).toBe(true);
       expect(isToolAllowed('pro', 'evaluate_store_location')).toBe(true);
@@ -43,6 +49,14 @@ describe('Tiering', () => {
     });
   });
 
+  describe('isBrandedExportAllowed', () => {
+    it('gates downloadable PDF/XLSX/CSV and branded exports to Pro/Enterprise', () => {
+      expect(isBrandedExportAllowed('free')).toBe(false);
+      expect(isBrandedExportAllowed('pro')).toBe(true);
+      expect(isBrandedExportAllowed('enterprise')).toBe(true);
+    });
+  });
+
   describe('isResourceAllowed', () => {
     it('free tier allows public and UI resources', () => {
       expect(isResourceAllowed('free', 'realestate://land-price/aichi/名古屋市中区')).toBe(true);
@@ -55,10 +69,14 @@ describe('Tiering', () => {
   });
 
   describe('isPromptAllowed', () => {
-    it('free tier allows quick_start_examples only', () => {
+    it('free tier allows all 6 guided prompts', () => {
+      expect(TIER_CONFIG.free.prompts).toHaveLength(6);
       expect(isPromptAllowed('free', 'quick_start_examples')).toBe(true);
-      expect(isPromptAllowed('free', 'investment_report')).toBe(false);
-      expect(isPromptAllowed('free', 'portfolio_optimization')).toBe(false);
+      expect(isPromptAllowed('free', 'investment_report')).toBe(true);
+      expect(isPromptAllowed('free', 'store_location_evaluation')).toBe(true);
+      expect(isPromptAllowed('free', 'prefecture_comparison')).toBe(true);
+      expect(isPromptAllowed('free', 'market_trend_forecast')).toBe(true);
+      expect(isPromptAllowed('free', 'portfolio_optimization')).toBe(true);
     });
 
     it('pro tier allows all 6 prompts', () => {

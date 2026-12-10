@@ -24,4 +24,14 @@ describe('tier-usage', () => {
     for (let i = 0; i < 60; i++) recordToolCall('pro');
     expect(checkToolCallBudget('pro')).toBeNull();
   });
+
+  it('ephemeral modern stateless client IDs do not accumulate or persist usage rows while honoring limit=0', () => {
+    process.env.TIER_MONTHLY_TOOL_CALLS = '2';
+    for (let i = 0; i < 5; i++) {
+      expect(checkToolCallBudget('free', 'ephemeral:modern')).toBeNull();
+      recordToolCall('free', 'ephemeral:modern');
+    }
+    process.env.TIER_MONTHLY_TOOL_CALLS = '0';
+    expect(checkToolCallBudget('free', 'ephemeral:modern')).toMatch(/上限/);
+  });
 });

@@ -31,13 +31,13 @@
   </div>
 
   <div id="en" class="section active">
-    <p class="effective">Effective: 2026-05-11 &mdash; Last updated: 2026-11-30 (v8.1.0)</p>
+    <p class="effective">Effective: 2026-05-11 &mdash; Last updated: 2026-12-10 (v8.2.0)</p>
 
     <h2>1. Acceptance</h2>
     <p>By using Japan Real Estate Intel MCP ("Service"), you agree to these Terms. If you do not agree, do not use the Service.</p>
 
     <h2>2. Service Description</h2>
-    <p>The Service provides Japanese real estate market data analysis via 16 Model Context Protocol (MCP) tools (10 Free tier, 6 Pro tier) with MCP Apps inline UI widgets. It aggregates publicly available government data (land prices, population, hazard maps, zoning, etc.) for informational purposes only. The public endpoint (<code>https://realestate-mcp.jp/mcp</code>) is an authless connector — no account or login is required for Free-tier tools. Some tools additionally generate downloadable artifacts (Excel/Markdown/HTML reports), which are retained temporarily and then deleted (see <a href="privacy-policy.html">Privacy Policy</a>).</p>
+    <p>The Service provides Japanese real estate market data analysis via 16 Model Context Protocol (MCP) tools and 6 guided prompts with MCP Apps inline UI widgets. It aggregates publicly available government data (land prices, population, hazard maps, zoning, etc.) for informational purposes only. The public endpoint (<code>https://realestate-mcp.jp/mcp</code>) is an authless connector — all 16 analytical tools (on-screen JSON/Markdown/UI analysis) and all 6 prompts are available on the Free tier with no account or login required. Pro/Enterprise plans additionally unlock downloadable artifacts (PDF, Excel <code>.xlsx</code>, and CSV exports), custom report branding, and unlimited monthly tool calls; generated artifacts are retained temporarily and then deleted (see <a href="privacy-policy.html">Privacy Policy</a>).</p>
 
     <h2>3. No Investment Advice</h2>
     <p><strong>The Service does NOT constitute financial, legal, or investment advice.</strong> All data, scores, forecasts, and recommendations are for informational and research purposes only. Always consult qualified professionals before making investment or real estate decisions.</p>
@@ -59,7 +59,7 @@
     </ul>
 
     <h2>6. Service Tiers &amp; License Keys</h2>
-    <p>Access is tiered (Free / Pro / Enterprise). The Free tier requires no account and is subject to a monthly tool-call limit. Pro and Enterprise tools are unlocked by a cryptographically signed license key, issued after payment (via Stripe Checkout) and supplied via the <code>X-License-Key</code> header or <code>_licenseKey</code> tool argument — never via the connector's own authentication mechanism. Tier-restricted tools return an upgrade prompt when called without a valid key. We reserve the right to modify tier configurations.</p>
+    <p>Access is tiered (Free / Pro / Enterprise). The Free tier requires no account, includes all 16 analytical tools (on-screen JSON/Markdown/UI widgets) and all 6 guided prompts, and is subject to a monthly tool-call limit per session. Pro and Enterprise features (downloadable PDF/Excel/CSV exports, custom branding, and unlimited monthly calls) are unlocked by a cryptographically signed license key, issued after payment (via Stripe Checkout) and supplied via the <code>X-License-Key</code> header or <code>_licenseKey</code> tool argument — never via the connector's own authentication mechanism. Export features return an upgrade prompt (with Free on-screen alternatives) when called without a valid key. We reserve the right to modify tier configurations.</p>
 
     <h2>7. Availability</h2>
     <p>We provide the Service on an "as-is" basis. We do not guarantee uptime and may modify or discontinue the Service at any time.</p>
@@ -78,13 +78,13 @@
   </div>
 
   <div id="ja" class="section">
-    <p class="effective">発効日: 2026-05-11 &mdash; 最終更新: 2026-11-30（v8.1.0）</p>
+    <p class="effective">発効日: 2026-05-11 &mdash; 最終更新: 2026-12-10（v8.2.0）</p>
 
     <h2>1. 同意</h2>
     <p>Japan Real Estate Intel MCP（以下「本サービス」）をご利用になることで、本利用規約に同意したものとみなされます。同意いただけない場合は、本サービスをご利用にならないでください。</p>
 
     <h2>2. サービスの説明</h2>
-    <p>本サービスは、16のModel Context Protocol（MCP）ツール（Freeティア10個、Proティア6個）とMCP Appsインラインウィジェットを通じて日本の不動産市場データ分析を提供します。政府公開データ（地価・人口・ハザードマップ・用途地域等）を集約し、情報提供のみを目的としています。公開エンドポイント（<code>https://realestate-mcp.jp/mcp</code>）は認証不要（authless）のコネクタであり、Freeティアのツール利用にアカウント登録は不要です。一部のツールはダウンロード可能なアーティファクト（Excel・Markdown・HTMLレポート）を生成しますが、これらは一定期間後に削除されます（詳細は<a href="privacy-policy.html">プライバシーポリシー</a>参照）。</p>
+    <p>本サービスは、16のModel Context Protocol（MCP）ツールおよび6つのガイド付きプロンプトとMCP Appsインラインウィジェットを通じて日本の不動産市場データ分析を提供します。政府公開データ（地価・人口・ハザードマップ・用途地域等）を集約し、情報提供のみを目的としています。公開エンドポイント（<code>https://realestate-mcp.jp/mcp</code>）は認証不要（authless）のコネクタであり、全16ツールの画面・Markdown分析および全6プロンプトをアカウント登録不要のFreeティアでご利用いただけます。Pro・Enterpriseプランではダウンロード可能なアーティファクト（PDF・Excel・CSVファイル）、カスタムブランディング、および月間無制限呼び出しが解放されます。生成されたアーティファクトは一定期間後に削除されます（詳細は<a href="privacy-policy.html">プライバシーポリシー</a>参照）。</p>
 
     <h2>3. 投資助言の非該当性</h2>
     <p><strong>本サービスは、金融・法律・投資に関する助言を構成するものではありません。</strong>すべてのデータ、スコア、予測、および推奨事項は情報提供および調査目的のみです。投資や不動産に関する意思決定を行う前に、必ず有資格の専門家にご相談ください。</p>
@@ -105,7 +105,7 @@
     </ul>
 
     <h2>6. サービスティア・ライセンスキー</h2>
-    <p>アクセスはティア（Free / Pro / Enterprise）で分かれます。Freeティアはアカウント登録不要で、月間ツール呼び出し数に上限があります。Pro・Enterprise限定ツールは、決済（Stripe Checkout）後に発行される署名済みライセンスキーを<code>X-License-Key</code>ヘッダーまたは<code>_licenseKey</code>ツール引数で渡すことで解放されます（コネクタ自体の認証機構とは無関係です）。有効なキーなしで制限付きツールを呼び出すとアップグレードを促すメッセージが返されます。ティア構成は変更される場合があります。</p>
+    <p>アクセスはティア（Free / Pro / Enterprise）で分かれます。Freeティアはアカウント登録不要で全16ツール（画面・Markdown分析）および全6プロンプトを利用でき、セッションごとの月間ツール呼び出し数に上限があります。Pro・Enterprise機能（PDF・Excel・CSVファイル出力、カスタムブランディング、月間無制限呼び出し）は、決済（Stripe Checkout）後に発行される署名済みライセンスキーを<code>X-License-Key</code>ヘッダーまたは<code>_licenseKey</code>ツール引数で渡すことで解放されます（コネクタ自体の認証機構とは無関係です）。有効なキーなしでPro限定エクスポートを呼び出すとアップグレード案内（Free代替オプション付き）が返されます。ティア構成は変更される場合があります。</p>
 
     <h2>7. 可用性</h2>
     <p>本サービスは「現状のまま」で提供されます。稼働時間を保証せず、随時変更または中止する場合があります。</p>

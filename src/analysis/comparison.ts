@@ -5,6 +5,7 @@ import type {
 } from '../schemas.js';
 import { getLoader } from '../data-loaders/index.js';
 import { assertSupportedPrefecture } from '../prefecture/resolver.js';
+import { resolveCityAlias } from '../prefecture/location-normalizer.js';
 import { computeRisk } from './risk_score.js';
 import { summarizeLandPrices } from './price_trend.js';
 import { geocode } from '../data/geocode.js';
@@ -66,9 +67,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // human flow
   let humanFlowScore: number | null = null;
   if (loader.capabilities.humanFlow) {
-    const flows = loader
-      .getHumanFlow()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const flows = filterByCity(loader.getHumanFlow(), area);
     if (flows.length > 0) {
       const avg = flows.reduce((s, r) => s + r.weekday_avg_flow, 0) / flows.length;
       humanFlowScore = Math.min(100, Math.round(avg / 2000));
@@ -80,9 +79,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // education
   let educationScore: number | null = null;
   if (loader.capabilities.education) {
-    const schools = loader
-      .getSchoolDistricts()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const schools = filterByCity(loader.getSchoolDistricts(), area);
     if (schools.length > 0) {
       educationScore = Math.round(
         schools.reduce((s, r) => s + r.education_score, 0) / schools.length,
@@ -95,9 +92,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // corporate
   let corporateScore: number | null = null;
   if (loader.capabilities.corporate) {
-    const corps = loader
-      .getCorporateLocations()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const corps = filterByCity(loader.getCorporateLocations(), area);
     if (corps.length > 0) {
       const totalEst = corps.reduce((s, r) => s + r.total_establishments, 0);
       corporateScore = Math.min(100, Math.round(totalEst / 200));
@@ -109,9 +104,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // transport
   let transportScore: number | null = null;
   if (loader.capabilities.transport) {
-    const stations = loader
-      .getTransport()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const stations = filterByCity(loader.getTransport(), area);
     if (stations.length > 0) {
       const totalPassengers = stations.reduce((s, r) => s + r.daily_passengers, 0);
       transportScore = Math.min(100, Math.round(totalPassengers / 10000));
@@ -123,9 +116,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // commercial
   let commercialScore: number | null = null;
   if (loader.capabilities.commercial) {
-    const facilities = loader
-      .getCommercialFacilities()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const facilities = filterByCity(loader.getCommercialFacilities(), area);
     if (facilities.length > 0) {
       commercialScore = Math.min(100, Math.round(facilities.length / 5));
     }
@@ -136,9 +127,7 @@ function extractMetrics(prefKey: string, area: string): { raw: RawMetrics; notes
   // medical
   let medicalScore: number | null = null;
   if (loader.capabilities.medical) {
-    const medicals = loader
-      .getMedicalFacilities()
-      .filter((r) => r.city.includes(area) || area.includes(r.city));
+    const medicals = filterByCity(loader.getMedicalFacilities(), area);
     if (medicals.length > 0) {
       const hospitalCount = medicals.filter((r) => r.type === 'hospital').length;
       medicalScore = Math.min(100, Math.round((medicals.length + hospitalCount * 2) / 3));
@@ -368,12 +357,26 @@ export function analyzePrefecturesForComparison(
   input: ComparePrefecturesInput,
 ): ComparePrefecturesOutput {
   const dedup = Array.from(new Set(input.prefectures.map((p) => assertSupportedPrefecture(p))));
-  const area = input.area ?? '';
+  const area = input.area?.trim() ?? '';
 
   const allNotes: string[] = [];
+  if (dedup.length < 2) {
+    allNotes.push(
+      '指定された都道府県が同一県に重複していたため1県のみ集計しました（異なる2県以上を指定すると比較差分が出力されます）。',
+    );
+  }
   const raws: RawMetrics[] = dedup.map((prefKey) => {
-    const resolvedArea = area || defaultArea(prefKey);
-    const { raw, notes } = extractMetrics(prefKey, resolvedArea);
+    const resolvedArea = area ? (resolveCityAlias(prefKey, area) ?? area) : defaultArea(prefKey);
+    let { raw, notes } = extractMetrics(prefKey, resolvedArea);
+    if (area && raw.price === null && raw.riskScore === null) {
+      const fallback = defaultArea(prefKey);
+      const fallbackRes = extractMetrics(prefKey, fallback);
+      raw = fallbackRes.raw;
+      notes = [
+        `${raw.displayName}: 指定エリア「${area}」が該当しなかったため代表エリア（${fallback}）で集計しました`,
+        ...fallbackRes.notes,
+      ];
+    }
     allNotes.push(...notes.filter((n) => !allNotes.includes(n)));
     return raw;
   });

@@ -9,6 +9,7 @@ import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resol
 import { getLoader } from '../data-loaders/index.js';
 import type { VacancyRecord } from '../data-loaders/types.js';
 import { computeTriangulationForCity } from './price_triangulation.js';
+import { findByCity } from '../data/loader.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 
 export type { CityMetrics };
@@ -319,12 +320,24 @@ export function scoreOpportunity(m: CityMetrics, allMetrics: CityMetrics[], goal
   return scoreCity(m, allMetrics, goal);
 }
 
-function buildUiActions(city: string, _goal: string) {
+function buildUiActions(city: string, prefDisplay: string, goal: string) {
+  const purpose =
+    goal === 'development' ? 'development' : goal === 'family' ? 'rental' : 'investment';
+  const focus =
+    goal === 'investment' || goal === 'family'
+      ? goal
+      : goal === 'office'
+        ? 'corporate'
+        : 'balanced';
   return [
-    { label: '深掘り', tool: 'analyze_area', args: { area: city } },
-    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { city } },
-    { label: 'レポート', tool: 'generate_area_report', args: { area: city } },
-    { label: '地図', tool: 'open_map_dashboard', args: { area: city } },
+    { label: '深掘り', tool: 'analyze_area', args: { prefecture: prefDisplay, area: city, focus } },
+    { label: 'トレンド予測', tool: 'forecast_market_trend', args: { prefecture: prefDisplay, city } },
+    {
+      label: 'レポート',
+      tool: 'generate_area_report',
+      args: { prefecture: prefDisplay, area: city, purpose },
+    },
+    { label: '地図', tool: 'open_map_dashboard', args: { prefecture: prefDisplay, area: city } },
   ];
 }
 
@@ -346,8 +359,7 @@ export function discoverOpportunities(
 
   const loader = getLoader(prefKey);
   const allVacancy = loader.getVacancy();
-  const matchVacancy = (city: string): VacancyRecord | null =>
-    allVacancy.find((v) => v.city.includes(city) || city.includes(v.city)) ?? null;
+  const matchVacancy = (city: string): VacancyRecord | null => findByCity(allVacancy, city) ?? null;
 
   const available: string[] = [];
   const missing: string[] = [];
@@ -405,7 +417,7 @@ export function discoverOpportunities(
       },
       risks: buildRisks(m, cityVacancy),
       recommendedTools: recommendedToolsForGoal(input.goal),
-      uiActions: buildUiActions(m.city, input.goal),
+      uiActions: buildUiActions(m.city, prefDisplay, input.goal),
     };
   });
 

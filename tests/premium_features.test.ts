@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isToolAllowed } from '../src/tiers.js';
+import { isToolAllowed, isBrandedExportAllowed } from '../src/tiers.js';
 import { optimizePortfolio } from '../src/analysis/portfolio_optimization.js';
 import { auditZoningCompliance } from '../src/analysis/zoning_compliance.js';
 import { forecastDemographicShift } from '../src/analysis/demographic_forecast.js';
@@ -7,14 +7,17 @@ import type { OptimizePortfolioInput, AuditZoningComplianceInput, ForecastDemogr
 
 // ── Tier access control tests ──────────────────────────────────────────────
 
-describe('Tier access controls for consolidated tools', () => {
-  it('free tier allows forecast_market_trend and check_zoning', () => {
+describe('Tier access controls for consolidated tools (Smart Freemium)', () => {
+  it('free tier allows on-screen analysis across optimize_portfolio, forecast_market_trend, and check_zoning', () => {
     expect(isToolAllowed('free', 'forecast_market_trend')).toBe(true);
     expect(isToolAllowed('free', 'check_zoning')).toBe(true);
+    expect(isToolAllowed('free', 'optimize_portfolio')).toBe(true);
   });
 
-  it('free tier blocks optimize_portfolio', () => {
-    expect(isToolAllowed('free', 'optimize_portfolio')).toBe(false);
+  it('free tier gates downloadable/branded exports to Pro and Enterprise', () => {
+    expect(isBrandedExportAllowed('free')).toBe(false);
+    expect(isBrandedExportAllowed('pro')).toBe(true);
+    expect(isBrandedExportAllowed('enterprise')).toBe(true);
   });
 
   it('pro tier allows optimize_portfolio, forecast_market_trend, and check_zoning', () => {

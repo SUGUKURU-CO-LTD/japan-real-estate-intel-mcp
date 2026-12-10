@@ -5,7 +5,7 @@ import type {
   LeveragedPaymentType,
 } from '../schemas.js';
 import { ATTRIBUTION } from '../data/attribution.js';
-import { resolvePrefecture } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 
 interface ProjectionParams {
   input: LeveragedCashflowInput;
@@ -316,8 +316,15 @@ function buildRedFlags(
   rows: LeveragedCashflowYear[],
   minDscr: number | null,
   year1CashOnCashPct: number | null,
+  loanAmountValue: number,
+  input: LeveragedCashflowInput,
 ): string[] {
   const flags: string[] = [];
+  if (loanAmountValue > 0 && input.loan.interestOnlyYears >= input.loan.termYears) {
+    flags.push(
+      `元金据置年数（${input.loan.interestOnlyYears}年）が返済期間（${input.loan.termYears}年）以上のため元金返済が発生せず、満期時に残債一括返済（バルーン返済）リスクがある`,
+    );
+  }
   if (minDscr != null && minDscr < 1.1) flags.push(`最低DSCRが${minDscr}倍で返済余力が薄い`);
   if (rows.some((row) => row.afterTaxCashflow < 0))
     flags.push('税引後キャッシュフローが赤字の年がある');
@@ -332,6 +339,11 @@ function buildRedFlags(
 
 function buildRecommendations(redFlags: string[], input: LeveragedCashflowInput): string[] {
   const recommendations: string[] = [];
+  if (redFlags.some((flag) => flag.includes('バルーン'))) {
+    recommendations.push(
+      '元金据置年数を返済期間より短く見直すか、満期時の一括返済・リファイナンス計画を事前に織り込む',
+    );
+  }
   if (redFlags.some((flag) => flag.includes('DSCR'))) {
     recommendations.push('LTVを下げる、返済期間を延ばす、または金利条件を再交渉する');
   }
@@ -423,11 +435,18 @@ ${ATTRIBUTION}
 export async function simulateLeveragedCashflow(
   input: LeveragedCashflowInput,
 ): Promise<LeveragedCashflowOutput> {
-  const yr = input.assumptions.simulationYears;
+  const loc = resolveLocation(input.prefecture, input.city);
+  const resolvedCity = loc.area || input.city;
+  const normalizedInput: LeveragedCashflowInput = {
+    ...input,
+    prefecture: loc.prefDisplay,
+    city: resolvedCity,
+  };
+  const yr = normalizedInput.assumptions.simulationYears;
   const projection = projectRows({
-    input,
-    interestRatePct: input.loan.interestRatePct,
-    vacancyRate: input.vacancyRate,
+    input: normalizedInput,
+    interestRatePct: normalizedInput.loan.interestRatePct,
+    vacancyRate: normalizedInput.vacancyRate,
   });
   const rows = projection.rows;
   const dscrs = rows.map((row) => row.dscr).filter((v): v is number => v != null);
@@ -438,23 +457,29 @@ export async function simulateLeveragedCashflow(
     projection.initialEquity > 0 && year1
       ? roundPct((year1.afterTaxCashflow / projection.initialEquity) * 100)
       : null;
-  const redFlags = buildRedFlags(rows, minDscr, year1CashOnCashPct);
-  const recommendations = buildRecommendations(redFlags, input);
-  const ltvPct = roundPct((projection.loanAmount / input.askingPrice) * 100);
-  const prefKey = resolvePrefecture(input.prefecture) || input.prefecture;
+  const redFlags = buildRedFlags(
+    rows,
+    minDscr,
+    year1CashOnCashPct,
+    projection.loanAmount,
+    normalizedInput,
+  );
+  const recommendations = buildRecommendations(redFlags, normalizedInput);
+  const ltvPct = roundPct((projection.loanAmount / normalizedInput.askingPrice) * 100);
+  const prefKey = loc.prefKey;
   const dashParams = new URLSearchParams({
     prefecture: prefKey,
-    area: input.city,
+    area: resolvedCity,
     mode: 'cashflow',
     years: String(yr),
   });
   const dashboardUri = publicDashboardDeepLink(dashParams.toString());
 
   const baseOutput = {
-    prefecture: input.prefecture,
-    city: input.city,
-    district: input.district ?? null,
-    summary: `${input.city}: ${yr}年期間IRR ${projection.irr ?? 'N/A'}%、最低DSCR ${minDscr ?? 'N/A'}倍、税引後CF累計 ${formatYen(totalAfterTaxCashflow)}`,
+    prefecture: loc.prefDisplay,
+    city: resolvedCity,
+    district: normalizedInput.district ?? null,
+    summary: `${resolvedCity}: ${yr}年期間IRR ${projection.irr ?? 'N/A'}%、最低DSCR ${minDscr ?? 'N/A'}倍、税引後CF累計 ${formatYen(totalAfterTaxCashflow)}`,
     summaryKpis: {
       initialEquity: projection.initialEquity,
       loanAmount: projection.loanAmount,
@@ -470,18 +495,18 @@ export async function simulateLeveragedCashflow(
       equityMultiple: projection.equityMultiple,
     },
     assumptions: {
-      simulationYears: input.assumptions.simulationYears,
-      interestRatePct: input.loan.interestRatePct,
-      termYears: input.loan.termYears,
-      paymentType: input.loan.paymentType,
-      rentGrowthPct: input.assumptions.rentGrowthPct,
-      expenseGrowthPct: input.assumptions.expenseGrowthPct,
-      vacancyRate: roundPct(input.vacancyRate * 100),
-      depreciationYears: depreciationYears(input),
-      marginalTaxRatePct: input.assumptions.marginalTaxRatePct,
+      simulationYears: normalizedInput.assumptions.simulationYears,
+      interestRatePct: normalizedInput.loan.interestRatePct,
+      termYears: normalizedInput.loan.termYears,
+      paymentType: normalizedInput.loan.paymentType,
+      rentGrowthPct: normalizedInput.assumptions.rentGrowthPct,
+      expenseGrowthPct: normalizedInput.assumptions.expenseGrowthPct,
+      vacancyRate: roundPct(normalizedInput.vacancyRate * 100),
+      depreciationYears: depreciationYears(normalizedInput),
+      marginalTaxRatePct: normalizedInput.assumptions.marginalTaxRatePct,
     },
     yearlyRows: rows,
-    sensitivity: buildSensitivity(input),
+    sensitivity: buildSensitivity(normalizedInput),
     redFlags,
     recommendations,
     dashboardUri,
@@ -490,6 +515,6 @@ export async function simulateLeveragedCashflow(
 
   return {
     ...baseOutput,
-    markdownReport: buildMarkdownReport(input, baseOutput),
+    markdownReport: buildMarkdownReport(normalizedInput, baseOutput),
   };
 }

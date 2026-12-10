@@ -18,12 +18,12 @@
 
 ### プレゼン前に必ず確認（プランとデモの落とし穴）
 
-サーバー既定は **`DEFAULT_TIER=free`**（未設定時）。ツールは **Free（10ツール）/ Pro（追加6ツール）** に分かれており、資料の一部は **Pro 前提** です（設定は [pro-demo-setup.md](./pro-demo-setup.md)）。
+サーバー既定は **`DEFAULT_TIER=free`**（未設定時）。**Smart Freemium** により全16ツールの画面・Markdown分析と全6プロンプトが **Free** でそのまま動作します。PDF・Excel（`.xlsx`）・CSV のダウンロード出力や月間無制限呼び出しを実演する場合は **Pro** 設定を行ってください（[pro-demo-setup.md](./pro-demo-setup.md)）。
 
-| プラン | ツール一覧（計16ツール） |
+| プラン | 利用できる範囲 |
 |--------|-------------------------|
-| **Free (10)** | `search`, `fetch`, `analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard` |
-| **Pro (+6)** | `evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures`, `optimize_portfolio`, `generate_area_report` |
+| **Free（全16ツール＋全6プロンプト）** | 全16ツールの画面・Markdown・UIウィジェット分析（月50回/セッション） |
+| **Pro / Enterprise** | PDF出力（`generate_area_report` `format: "pdf"`・自社ブランディング）、Excel出力（`compare_prefectures` `exportFormat: "xlsx"`）、CSV出力（`optimize_portfolio` `exportCsv: true`）、月間呼び出し無制限 |
 
 **Free のみのプレゼンおすすめ 3 本**
 

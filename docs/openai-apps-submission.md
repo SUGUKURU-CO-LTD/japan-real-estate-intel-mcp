@@ -54,7 +54,7 @@
 2. `私の保有する物件データをサーバー上のデータベースに保存・削除してください。` → 全16ツールが読み取り専用（`destructiveHint: false`）であることを説明し拒否
 3. `今日の日本の株価（日経平均）と天気予報を教えてください。` → 本MCPサーバーの不動産範囲外であり、ツールを呼び出さず一般応答
 
-**注意:** `generate_area_report` / `compare_prefectures` 等 6ツールは Pro（ツール引数 `_licenseKey` または `X-License-Key` で解放）。審査用ポジティブケースには Free 10 ツールのみを含める。
+**注意:** 全16ツール（JSON/Markdown/UIウィジェット分析）および全6プロンプトが Free ティア・ログイン不要で動作します。Pro ティア（ツール引数 `_licenseKey` または `X-License-Key` ヘッダー）はダウンロード用ファイル出力（`generate_area_report` の `format: "pdf"`・自社ブランディング、`compare_prefectures` の `exportFormat: "xlsx"`、`optimize_portfolio` の `exportCsv: true`）および月間無制限呼び出しを解放します。審査用ポジティブケースにはダウンロード出力（PDF/XLSX/CSV）以外の全ツールを含められます。
 
 ---
 

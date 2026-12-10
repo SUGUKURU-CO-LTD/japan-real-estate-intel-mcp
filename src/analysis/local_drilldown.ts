@@ -19,11 +19,9 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   let neighborhoodMatch: NeighborhoodRecord | undefined;
   const neighborhoodDataAvailable = !!(loader.capabilities.neighborhoods && neighborhood);
   if (neighborhoodDataAvailable) {
-    const neighborhoods = loader.getNeighborhoods();
+    const neighborhoods = filterByCity(loader.getNeighborhoods(), city);
     neighborhoodMatch = neighborhoods.find(
-      (r) =>
-        (r.city.includes(city) || city.includes(r.city)) &&
-        (r.neighborhood.includes(neighborhood!) || neighborhood!.includes(r.neighborhood)),
+      (r) => r.neighborhood.includes(neighborhood!) || neighborhood!.includes(r.neighborhood),
     );
   }
 
@@ -84,9 +82,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   // --- human flow ---
   let humanFlowScore: number | null = null;
   if ((focus === 'all' || focus === 'demand') && loader.capabilities.humanFlow) {
-    const flows = loader
-      .getHumanFlow()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const flows = filterByCity(loader.getHumanFlow(), city);
     if (flows.length > 0) {
       const avg = flows.reduce((s, r) => s + r.weekday_avg_flow, 0) / flows.length;
       humanFlowScore = Math.min(100, Math.round(avg / 2000));
@@ -96,9 +92,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   // --- competitor density ---
   let competitorDensity = '情報なし';
   if (loader.capabilities.corporate) {
-    const corps = loader
-      .getCorporateLocations()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const corps = filterByCity(loader.getCorporateLocations(), city);
     if (corps.length > 0) {
       const avg = corps.reduce((s, r) => s + r.total_establishments, 0) / corps.length;
       competitorDensity =
@@ -109,9 +103,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   // --- transport ---
   let transportScore: number | null = null;
   if (loader.capabilities.transport) {
-    const stations = loader
-      .getTransport()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const stations = filterByCity(loader.getTransport(), city);
     if (stations.length > 0) {
       const totalPassengers = stations.reduce((s, r) => s + r.daily_passengers, 0);
       transportScore = Math.min(100, Math.round(totalPassengers / 10000));
@@ -121,9 +113,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   // --- commercial ---
   let commercialDensity: string | null = null;
   if (loader.capabilities.commercial) {
-    const facilities = loader
-      .getCommercialFacilities()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const facilities = filterByCity(loader.getCommercialFacilities(), city);
     if (facilities.length > 0) {
       commercialDensity =
         facilities.length > 100
@@ -139,9 +129,7 @@ export function buildLocalDrillDown(input: DrillDownInput): DrillDownOutput {
   // --- medical ---
   let medicalDensity: string | null = null;
   if (loader.capabilities.medical) {
-    const medicals = loader
-      .getMedicalFacilities()
-      .filter((r) => r.city.includes(city) || city.includes(r.city));
+    const medicals = filterByCity(loader.getMedicalFacilities(), city);
     if (medicals.length > 0) {
       medicalDensity =
         medicals.length > 50

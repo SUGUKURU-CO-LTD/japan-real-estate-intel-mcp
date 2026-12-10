@@ -3,11 +3,11 @@ import { z } from 'zod';
 const prefectureField = z
   .string()
   .default('愛知県')
-  .describe('都道府県名（和名/英名/ISO 3166-2 コード対応）');
+  .describe('Prefecture (10 regions, JA/EN/ISO; auto-inferred)');
 const neighborhoodField = z
   .string()
   .optional()
-  .describe("町丁目（例: '名駅南1丁目'）。v2.4 では町丁目レベル実データに対応（対応都道府県のみ）");
+  .describe('Optional cho-me (e.g. 西新宿1丁目)');
 
 // ── ChatGPT Apps SDK compatibility tools (search / fetch) ──
 
@@ -38,16 +38,12 @@ export const outputModeField = z
   .enum(['compact', 'detailed'])
   .optional()
   .default('compact')
-  .describe(
-    'Output verbosity. compact=TL;DR + key numbers only (default), detailed=full Markdown report | 出力詳細度。compact=主要数値のみ（デフォルト）、detailed=全文レポート付き',
-  );
+  .describe('compact (TL;DR) or detailed (full MD)');
 
 export const licenseKeyField = z
   .string()
   .optional()
-  .describe(
-    'Optional Pro/Enterprise license key to unlock Pro tools without HTTP headers | 無認証コネクタ経由でPro機能を解放する任意のライセンスキー',
-  );
+  .describe('Optional Pro key (exports/unlimited)');
 
 // ── cross_analyze_real_estate_market (v2.0 unified) ──
 
@@ -153,10 +149,19 @@ export type CrossAnalyzeOutput = z.infer<typeof CrossAnalyzeOutput>;
 
 export const AssessRiskInput = z.object({
   prefecture: prefectureField,
-  address: z.string().describe('住所または地番'),
+  address: z.string().describe('Address, ward, or hub (JA/EN)'),
   neighborhood: neighborhoodField,
-  latlng: z.object({ lat: z.number(), lng: z.number() }).optional(),
-  riskTypes: z.array(z.enum(['flood', 'landslide', 'earthquake', 'all'])).default(['all']),
+  latlng: z
+    .object({
+      lat: z.number().describe('Latitude'),
+      lng: z.number().describe('Longitude'),
+    })
+    .optional()
+    .describe('Optional coordinates'),
+  riskTypes: z
+    .array(z.enum(['flood', 'landslide', 'earthquake', 'all']).describe('Hazard category'))
+    .default(['all'])
+    .describe('Hazard categories to assess'),
 });
 export type AssessRiskInput = z.infer<typeof AssessRiskInput>;
 
@@ -168,10 +173,12 @@ export const FloodRisk = z.object({
 export type FloodRisk = z.infer<typeof FloodRisk>;
 
 export const AssessRiskOutput = z.object({
+  prefecture: z.string().optional(),
+  city: z.string().optional(),
   floodRisk: FloodRisk,
   overallRiskScore: z.number().min(0).max(100),
   recommendations: z.array(z.string()),
-  adjustedPriceImpact: z.number().describe('リスク考慮後の価格調整率(%)'),
+  adjustedPriceImpact: z.number(),
   attribution: z.string().optional(),
 });
 export type AssessRiskOutput = z.infer<typeof AssessRiskOutput>;
@@ -180,29 +187,29 @@ export type AssessRiskOutput = z.infer<typeof AssessRiskOutput>;
 
 export const GenerateReportInput = z.object({
   prefecture: prefectureField,
-  area: z.string(),
+  area: z.string().describe('Municipality or district (JA/EN)'),
   neighborhood: neighborhoodField,
-  purpose: z.enum(['investment', 'development', 'rental', 'management']),
-  includeCharts: z.boolean().default(true),
+  purpose: z
+    .enum(['investment', 'development', 'rental', 'management'])
+    .describe('Report purpose'),
+  includeCharts: z.boolean().default(true).describe('Include chart series'),
   format: z
     .enum(['markdown', 'pdf'])
     .default('markdown')
-    .describe(
-      '出力フォーマット。pdf を指定すると生成されたPDFを resource_link（ダウンロードURL）として返す',
-    ),
+    .describe('markdown (Free) or pdf (Pro)'),
   // ── v6.0 branding & client-ready fields ──
-  companyName: z.string().optional().describe('会社名（PDFヘッダーに表示）'),
-  agentName: z.string().optional().describe('担当者名（PDFヘッダーに表示）'),
-  disclaimer: z.string().optional().describe('免責文言（PDF末尾に追加）'),
-  footerContact: z.string().optional().describe('連絡先（PDF末尾フッター）'),
+  companyName: z.string().optional().describe('PDF header company (Pro)'),
+  agentName: z.string().optional().describe('PDF header author (Pro)'),
+  disclaimer: z.string().optional().describe('PDF disclaimer (Pro)'),
+  footerContact: z.string().optional().describe('PDF footer contact (Pro)'),
   includeTransactionComparables: z
     .boolean()
     .default(false)
-    .describe('過去取引事例テーブルを含めるか'),
+    .describe('Include transaction comparables'),
   includeLinearImpact: z
     .boolean()
     .default(false)
-    .describe('リニア中央新幹線の影響試算を含めるか（愛知県のみ）'),
+    .describe('Include Linear Chuo estimate (Aichi)'),
   _licenseKey: licenseKeyField,
 });
 export type GenerateReportInput = z.infer<typeof GenerateReportInput>;
@@ -228,14 +235,9 @@ export const MapLayerEnum = z.enum([
 export type MapLayerEnum = z.infer<typeof MapLayerEnum>;
 
 export const OpenMapDashboardInput = z.object({
-  prefecture: z
-    .string()
-    .optional()
-    .describe('都道府県名またはキー（例: 東京都, tokyo, 愛知県）'),
-  area: z.string().optional().describe('市区町村名（例: 千代田区, 名古屋市中区）'),
-  layer: MapLayerEnum.optional()
-    .default('land_price')
-    .describe('初期表示マップレイヤー'),
+  prefecture: z.string().optional().describe('Prefecture (JA/EN/key)'),
+  area: z.string().optional().describe('City or ward (JA/EN)'),
+  layer: MapLayerEnum.optional().default('land_price').describe('Initial map layer'),
 });
 export type OpenMapDashboardInput = z.infer<typeof OpenMapDashboardInput>;
 
@@ -254,16 +256,16 @@ export type OpenMapDashboardOutput = z.infer<typeof OpenMapDashboardOutput>;
 
 export const AnalyzeAreaInput = z.object({
   prefecture: prefectureField,
-  area: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '世田谷区'）"),
+  area: z.string().default('名古屋市中区').describe('City, ward, or hub (JA/EN)'),
   neighborhood: neighborhoodField,
   focus: z
     .enum(['balanced', 'investment', 'family', 'corporate'])
     .default('balanced')
-    .describe('分析視点: balanced=総合, investment=投資, family=ファミリー居住, corporate=法人需要'),
+    .describe('Scoring focus'),
   propertyType: z
     .enum(['residential', 'commercial', 'office', 'logistics', 'mixed'])
     .default('mixed')
-    .describe('対象用途'),
+    .describe('Property type'),
   output_mode: outputModeField,
 });
 export type AnalyzeAreaInput = z.infer<typeof AnalyzeAreaInput>;
@@ -310,40 +312,39 @@ export type AnalyzeAreaOutput = z.infer<typeof AnalyzeAreaOutput>;
 
 export const ComparePrefecturesInput = z.object({
   prefectures: z
-    .array(z.string())
+    .array(z.string().describe('Prefecture (JA/EN/ISO)'))
     .min(2)
     .max(5)
-    .describe('比較対象都道府県（2-5県）。例: ["愛知県", "東京都"]'),
-  area: z
-    .string()
-    .optional()
-    .describe('各都道府県の代表エリア（省略時は県庁所在地相当。愛知=名古屋市中区、東京=千代田区）'),
+    .describe('2-5 prefectures to compare'),
+  area: z.string().optional().describe('Optional area override'),
   neighborhood: neighborhoodField,
   propertyType: z
     .enum(['residential', 'commercial', 'logistics', 'office', 'mixed'])
-    .default('mixed'),
+    .default('mixed')
+    .describe('Property type'),
   metrics: z
     .array(
-      z.enum([
-        'price',
-        'risk',
-        'humanFlow',
-        'education',
-        'corporate',
-        'investment',
-        'transport',
-        'commercial',
-        'medical',
-      ]),
+      z
+        .enum([
+          'price',
+          'risk',
+          'humanFlow',
+          'education',
+          'corporate',
+          'investment',
+          'transport',
+          'commercial',
+          'medical',
+        ])
+        .describe('Metric key'),
     )
-    .default(['price', 'risk', 'investment']),
-  includeMarkdown: z.boolean().default(true),
+    .default(['price', 'risk', 'investment'])
+    .describe('Metrics to compare'),
+  includeMarkdown: z.boolean().default(true).describe('Include Markdown table'),
   exportFormat: z
     .enum(['json', 'markdown', 'xlsx'])
     .default('json')
-    .describe(
-      '出力フォーマット。xlsx を指定すると生成されたExcelを resource_link（ダウンロードURL）として返す',
-    ),
+    .describe('json, markdown, or xlsx'),
   _licenseKey: licenseKeyField,
 });
 export type ComparePrefecturesInput = z.infer<typeof ComparePrefecturesInput>;
@@ -465,17 +466,17 @@ export type DrillDownOutput = z.infer<typeof DrillDownOutput>;
 
 export const StoreLocationInput = z.object({
   prefecture: prefectureField,
-  city: z.string().describe("市区町村（例: '名古屋市中村区'）"),
+  city: z.string().describe('City or ward (JA/EN)'),
   neighborhood: neighborhoodField,
   storeType: z
     .enum(['convenience', 'family_restaurant', 'cafe', 'drugstore', 'supermarket'])
-    .describe('出店を検討する店舗タイプ'),
-  radiusM: z.number().default(500).describe('競合・施設を検索する半径（メートル）'),
+    .describe('Store category'),
+  radiusM: z.number().default(500).describe('Search radius (m)'),
   customWeights: z
     .record(z.string(), z.number())
     .optional()
-    .describe('カスタム重み付け（省略時はタイプ別デフォルト）'),
-  includeMarkdown: z.boolean().default(true),
+    .describe('Optional custom axis weights'),
+  includeMarkdown: z.boolean().default(true).describe('Include Markdown report'),
   _licenseKey: licenseKeyField,
 });
 export type StoreLocationInput = z.infer<typeof StoreLocationInput>;
@@ -483,7 +484,7 @@ export type StoreLocationInput = z.infer<typeof StoreLocationInput>;
 export const KeyCompetitor = z.object({
   name: z.string(),
   chainBrand: z.string(),
-  distance: z.number().describe('メートル'),
+  distance: z.number(),
   type: z.string(),
   strength: z.number().min(0).max(100),
   weakness: z.string(),
@@ -563,25 +564,15 @@ export const DiscoverOpportunitiesInput = z.object({
   goal: z
     .enum(['investment', 'store', 'family', 'office', 'development'])
     .default('investment')
-    .describe('探索目的'),
+    .describe('Screening goal'),
   budgetLevel: z
     .enum(['low', 'middle', 'high', 'any'])
     .default('any')
-    .describe('想定予算帯。low=㎡15万以下, middle=15-50万, high=50万超'),
-  limit: z.number().int().min(1).max(10).default(5).describe('返却する候補数'),
-  includeMarkdown: z.boolean().default(true),
-  includeExternalFreshness: z
-    .boolean()
-    .default(false)
-    .describe(
-      'true かつ MLIT_API_KEY 環境変数があるとき、MLIT API から最新取引を取得しシグナルに反映',
-    ),
-  useGeminiNarrative: z
-    .boolean()
-    .default(false)
-    .describe(
-      'true かつ GOOGLE_GENAI_API_KEY があるとき、Gemini でカードに creativeAngle と質問候補を追加',
-    ),
+    .describe('Price band (low/middle/high/any)'),
+  limit: z.number().int().min(1).max(10).default(5).describe('Max cards (1-10)'),
+  includeMarkdown: z.boolean().default(true).describe('Include Markdown'),
+  includeExternalFreshness: z.boolean().default(false).describe('Enrich via MLIT API'),
+  useGeminiNarrative: z.boolean().default(false).describe('Enrich via Gemini API'),
   output_mode: outputModeField,
 });
 export type DiscoverOpportunitiesInput = z.infer<typeof DiscoverOpportunitiesInput>;
@@ -603,7 +594,7 @@ export const FreshTransactionSignal = z
   .object({
     sampleCount: z.number(),
     medianPricePerSqm: z.number(),
-    deltaVsHistorical: z.number().describe('CSV履歴比の乖離率(%)'),
+    deltaVsHistorical: z.number(),
     fetchedAt: z.string(),
   })
   .nullable();
@@ -617,11 +608,11 @@ export const OpportunityUiAction = z.object({
 export type OpportunityUiAction = z.infer<typeof OpportunityUiAction>;
 
 export const OpportunityCard = z.object({
-  title: z.string().describe('仮説タイトル'),
+  title: z.string(),
   city: z.string(),
-  score: z.number().min(0).max(100).describe('機会スコア'),
+  score: z.number().min(0).max(100),
   signalType: OpportunitySignalType,
-  why: z.array(z.string()).describe('この仮説の根拠（3-5点）'),
+  why: z.array(z.string()),
   evidence: z.object({
     pricePerSqm: z.number().nullable(),
     priceChangeRate: z.number().nullable(),
@@ -638,13 +629,10 @@ export const OpportunityCard = z.object({
     freshTransactionSignal: FreshTransactionSignal.optional(),
   }),
   risks: z.array(z.string()),
-  recommendedTools: z.array(z.string()).describe('深掘り用の推奨ツール名'),
-  uiActions: z.array(OpportunityUiAction).describe('UIボタン定義'),
-  creativeAngle: z.string().nullable().optional().describe('Gemini生成の独創的洞察'),
-  userQuestionSuggestions: z
-    .array(z.string())
-    .optional()
-    .describe('Gemini生成のフォローアップ質問候補'),
+  recommendedTools: z.array(z.string()),
+  uiActions: z.array(OpportunityUiAction),
+  creativeAngle: z.string().nullable().optional(),
+  userQuestionSuggestions: z.array(z.string()).optional(),
 });
 export type OpportunityCard = z.infer<typeof OpportunityCard>;
 
@@ -678,43 +666,39 @@ export type PurchasePropertyType = z.infer<typeof PurchasePropertyType>;
 
 export const PurchaseReviewInput = z.object({
   prefecture: prefectureField,
-  city: z.string().describe("市区町村（例: '名古屋市中区', '新宿区'）"),
-  district: z.string().optional().describe('町丁目・地区名（販売図面から分かる範囲で可）'),
-  addressMemo: z.string().optional().describe('販売図面・物件資料に記載された住所メモ'),
-  propertyType: PurchasePropertyType.default('mansion').describe('物件種別'),
-  askingPrice: z.number().positive().describe('売出価格・購入打診価格（円）'),
-  negotiablePrice: z.number().positive().optional().describe('交渉後に狙う価格（円）'),
-  landAreaSqm: z.number().positive().optional().describe('土地面積（㎡）'),
-  buildingAreaSqm: z.number().positive().optional().describe('建物面積（㎡）'),
-  exclusiveAreaSqm: z.number().positive().optional().describe('専有面積（㎡）'),
-  buildingAge: z.number().min(0).max(120).optional().describe('築年数'),
-  structure: z.string().optional().describe('構造（RC/SRC/S/木造など）'),
-  floors: z.number().int().positive().optional().describe('階数'),
-  currentAnnualRent: z.number().min(0).optional().describe('現況年間賃料（円）'),
-  expectedAnnualRent: z.number().min(0).optional().describe('想定年間賃料（円）'),
-  occupancyRate: z.number().min(0).max(1).optional().describe('想定稼働率（0-1）'),
-  operatingExpenseAnnual: z
-    .number()
-    .min(0)
-    .optional()
-    .describe('年間運営費・管理費・修繕費等（円）'),
-  renovationCost: z.number().min(0).optional().describe('想定リノベ/修繕費（円）'),
-  propertyTaxAnnual: z.number().min(0).optional().describe('固定資産税等（円/年）'),
-  kojiPricePerSqm: z.number().positive().optional().describe('参考公示地価（円/㎡）'),
-  rosenkaPricePerSqm: z.number().positive().optional().describe('参考路線価（円/㎡）'),
-  transactionMedianPerSqm: z.number().positive().optional().describe('近隣取引相場中央値（円/㎡）'),
-  recommenderClaim: z.string().optional().describe('仲介会社・営業担当などが勧めている理由'),
+  city: z.string().describe('City or ward (JA/EN)'),
+  district: z.string().optional().describe('District / cho-me'),
+  addressMemo: z.string().optional().describe('Listing address memo'),
+  propertyType: PurchasePropertyType.default('mansion').describe('Property type'),
+  askingPrice: z.number().positive().describe('Asking price (JPY)'),
+  negotiablePrice: z.number().positive().optional().describe('Target price (JPY)'),
+  landAreaSqm: z.number().positive().optional().describe('Land area (sqm)'),
+  buildingAreaSqm: z.number().positive().optional().describe('Building area (sqm)'),
+  exclusiveAreaSqm: z.number().positive().optional().describe('Floor area (sqm)'),
+  buildingAge: z.number().min(0).max(120).optional().describe('Building age (yr)'),
+  structure: z.string().optional().describe('Structure (RC/SRC/S/Wood)'),
+  floors: z.number().int().positive().optional().describe('Floors'),
+  currentAnnualRent: z.number().min(0).optional().describe('Current annual rent (JPY)'),
+  expectedAnnualRent: z.number().min(0).optional().describe('Expected annual rent (JPY)'),
+  occupancyRate: z.number().min(0).max(1).optional().describe('Occupancy rate (0-1)'),
+  operatingExpenseAnnual: z.number().min(0).optional().describe('Annual OpEx (JPY)'),
+  renovationCost: z.number().min(0).optional().describe('Renovation cost (JPY)'),
+  propertyTaxAnnual: z.number().min(0).optional().describe('Annual property tax (JPY)'),
+  kojiPricePerSqm: z.number().positive().optional().describe('Ref koji price (JPY/sqm)'),
+  rosenkaPricePerSqm: z.number().positive().optional().describe('Ref rosenka (JPY/sqm)'),
+  transactionMedianPerSqm: z.number().positive().optional().describe('Ref tx median (JPY/sqm)'),
+  recommenderClaim: z.string().optional().describe('Broker pitch/claim'),
   proposedTerms: z
     .object({
-      financingDays: z.number().int().min(0).max(90).optional(),
-      buildingInspection: z.boolean().optional(),
-      defectLiabilityMonths: z.number().int().min(0).max(60).optional(),
-      handoverCondition: z.string().optional(),
-      existingLease: z.boolean().optional(),
-      earlyTerminationPenalty: z.boolean().optional(),
+      financingDays: z.number().int().min(0).max(90).optional().describe('Financing clause (days)'),
+      buildingInspection: z.boolean().optional().describe('Inspection clause'),
+      defectLiabilityMonths: z.number().int().min(0).max(60).optional().describe('Defect liability (mo)'),
+      handoverCondition: z.string().optional().describe('Handover condition'),
+      existingLease: z.boolean().optional().describe('Existing tenant lease'),
+      earlyTerminationPenalty: z.boolean().optional().describe('Early termination penalty'),
     })
     .optional()
-    .describe('提案中の契約条件'),
+    .describe('Proposed contract terms'),
   output_mode: outputModeField,
   _licenseKey: licenseKeyField,
 });
@@ -780,67 +764,38 @@ export type LeveragedPaymentType = z.infer<typeof LeveragedPaymentType>;
 
 export const LeveragedCashflowInput = z.object({
   prefecture: prefectureField,
-  city: z.string().describe("市区町村（例: '名古屋市中区', '新宿区'）"),
-  district: z.string().optional().describe('町丁目・地区名（任意）'),
-  propertyType: PurchasePropertyType.default('mansion').describe('物件種別'),
-  askingPrice: z.number().positive().describe('購入価格・売出価格（円）'),
-  purchaseCost: z.number().min(0).default(0).describe('仲介手数料・登記費用など初期取得費用（円）'),
-  renovationCost: z.number().min(0).default(0).describe('初期修繕・リノベーション費用（円）'),
-  landValueRatio: z
-    .number()
-    .min(0)
-    .max(1)
-    .default(0.4)
-    .describe('土地按分比率。建物減価償却のために使用（0-1）'),
-  annualRent: z.number().positive().describe('初年度の想定年間賃料収入（円）'),
-  otherIncomeAnnual: z.number().min(0).default(0).describe('駐車場・看板等のその他年間収入（円）'),
-  vacancyRate: z.number().min(0).max(1).default(0.05).describe('初年度の想定空室率（0-1）'),
-  operatingExpenseAnnual: z
-    .number()
-    .min(0)
-    .default(0)
-    .describe('管理費・修繕費・保険料など年間運営費（円）'),
-  propertyTaxAnnual: z.number().min(0).default(0).describe('固定資産税・都市計画税等（円/年）'),
-  annualCapex: z
-    .number()
-    .min(0)
-    .default(0)
-    .describe('毎年の資本的支出・大規模修繕積立相当（円/年）'),
+  city: z.string().describe('City or ward (JA/EN)'),
+  district: z.string().optional().describe('Optional district'),
+  propertyType: PurchasePropertyType.default('mansion').describe('Property type'),
+  askingPrice: z.number().positive().describe('Purchase price (JPY)'),
+  purchaseCost: z.number().min(0).default(0).describe('Closing cost (JPY)'),
+  renovationCost: z.number().min(0).default(0).describe('Initial CapEx (JPY)'),
+  landValueRatio: z.number().min(0).max(1).default(0.4).describe('Land ratio (0-1)'),
+  annualRent: z.number().positive().describe('Year-1 annual rent (JPY)'),
+  otherIncomeAnnual: z.number().min(0).default(0).describe('Other annual income (JPY)'),
+  vacancyRate: z.number().min(0).max(1).default(0.05).describe('Vacancy rate (0-1)'),
+  operatingExpenseAnnual: z.number().min(0).default(0).describe('Annual OpEx (JPY)'),
+  propertyTaxAnnual: z.number().min(0).default(0).describe('Annual tax (JPY)'),
+  annualCapex: z.number().min(0).default(0).describe('Annual CapEx (JPY)'),
   loan: z
     .object({
-      ltvPct: z.number().min(0).max(100).default(70).describe('借入比率 LTV（%）'),
-      loanAmount: z.number().positive().optional().describe('借入額（円）。指定時はLTVより優先'),
-      interestRatePct: z.number().min(0).max(20).describe('年利（%）'),
-      termYears: z.number().int().min(1).max(50).default(25).describe('返済期間（年）'),
-      paymentType: LeveragedPaymentType.default('equal_payment').describe('返済方式'),
-      interestOnlyYears: z.number().int().min(0).max(10).default(0).describe('元金据置年数'),
+      ltvPct: z.number().min(0).max(100).default(70).describe('LTV (%)'),
+      loanAmount: z.number().positive().optional().describe('Loan amount (JPY)'),
+      interestRatePct: z.number().min(0).max(20).describe('Annual interest (%)'),
+      termYears: z.number().int().min(1).max(50).default(25).describe('Term (years)'),
+      paymentType: LeveragedPaymentType.default('equal_payment').describe('Repayment type'),
+      interestOnlyYears: z.number().int().min(0).max(10).default(0).describe('IO years'),
     })
-    .describe('銀行借入条件'),
+    .describe('Loan terms'),
   assumptions: z
     .object({
-      simulationYears: z.number().int().min(1).max(30).default(10).describe('シミュレーション年数'),
-      rentGrowthPct: z.number().min(-20).max(20).default(1).describe('年間賃料成長率（%）'),
-      expenseGrowthPct: z.number().min(-20).max(20).default(1).describe('年間経費上昇率（%）'),
-      exitCapRatePct: z
-        .number()
-        .min(0.1)
-        .max(30)
-        .optional()
-        .describe('売却時キャップレート（%）。未指定なら売却益を含めない'),
-      exitCostPct: z.number().min(0).max(20).default(3).describe('売却時費用率（%）'),
-      depreciationYears: z
-        .number()
-        .int()
-        .min(1)
-        .max(60)
-        .optional()
-        .describe('建物減価償却年数。未指定なら物件種別から推定'),
-      marginalTaxRatePct: z
-        .number()
-        .min(0)
-        .max(55)
-        .default(20)
-        .describe('所得税・住民税の簡易限界税率（%）'),
+      simulationYears: z.number().int().min(1).max(30).default(10).describe('Horizon (yr)'),
+      rentGrowthPct: z.number().min(-20).max(20).default(1).describe('Rent growth (%/yr)'),
+      expenseGrowthPct: z.number().min(-20).max(20).default(1).describe('OpEx growth (%/yr)'),
+      exitCapRatePct: z.number().min(0.1).max(30).optional().describe('Exit cap rate (%)'),
+      exitCostPct: z.number().min(0).max(20).default(3).describe('Exit cost (%)'),
+      depreciationYears: z.number().int().min(1).max(60).optional().describe('Depreciation (yr)'),
+      marginalTaxRatePct: z.number().min(0).max(55).default(20).describe('Tax rate (%)'),
     })
     .default({
       simulationYears: 10,
@@ -849,7 +804,7 @@ export const LeveragedCashflowInput = z.object({
       exitCostPct: 3,
       marginalTaxRatePct: 20,
     })
-    .describe('10年収支・税務前提'),
+    .describe('Pro-forma assumptions'),
   output_mode: outputModeField,
 });
 export type LeveragedCashflowInput = z.infer<typeof LeveragedCashflowInput>;
@@ -931,16 +886,11 @@ export type LeveragedCashflowOutput = z.infer<typeof LeveragedCashflowOutput>;
 
 export const MacroSnapshotInput = z.object({
   prefecture: prefectureField,
-  area: z
-    .string()
-    .optional()
-    .describe("Optional city filter (e.g. '名古屋市中区') | 市区町村で絞り込み"),
+  area: z.string().optional().describe('Optional city filter'),
   includeExternalSeries: z
     .boolean()
     .default(true)
-    .describe(
-      'If true, fetch construction starts (e-Stat, needs ESTAT_APP_ID) and policy-rate proxy (FRED CSV, no key). | e-Stat着工・FRED金利系列を併記',
-    ),
+    .describe('Fetch e-Stat starts & FRED policy rate'),
   _licenseKey: licenseKeyField,
 });
 export type MacroSnapshotInput = z.infer<typeof MacroSnapshotInput>;
@@ -1091,51 +1041,38 @@ export type ArbitrageSignalType = z.infer<typeof ArbitrageSignalType>;
 
 export const ArbitrageScanInput = z.object({
   prefecture: prefectureField,
-  signalType: ArbitrageSignalType.optional().describe(
-    "Filter by signal type: 'discount' | 'inheritance_edge' | 'overheated' | 'fair' | omit for all | シグナル種別フィルター",
-  ),
-  limit: z
-    .number()
-    .int()
-    .min(1)
-    .max(20)
-    .default(10)
-    .describe('Max cities to return | 最大返却市区町村数'),
-  includeLive: z
-    .boolean()
-    .default(false)
-    .describe('Fetch latest MLIT transactions live (requires MLIT_API_KEY) | ライブ取引価格取得'),
+  signalType: ArbitrageSignalType.optional().describe('Filter by signal type'),
+  limit: z.number().int().min(1).max(20).default(10).describe('Max cities (1-20)'),
+  includeLive: z.boolean().default(false).describe('Fetch live MLIT data'),
   output_mode: outputModeField,
 });
 export type ArbitrageScanInput = z.infer<typeof ArbitrageScanInput>;
 
 export const ArbitrageSignalItem = z.object({
-  city: z.string().describe('市区町村名'),
-  rosenka: z.number().describe('路線価中央値 (円/㎡)'),
-  koji: z.number().describe('公示地価中央値 (円/㎡)'),
-  transactionMedian: z.number().describe('取引価格中央値 (円/㎡)'),
-  rosenkaKojiRatio: z.number().describe('路線価/公示比 (基準: ≈0.80)'),
-  transactionKojiRatio: z.number().describe('取引/公示比 (基準: ≈1.05)'),
-  assessmentGap: z.number().describe('取引vs路線価の差 (正=取引が路線価超)'),
-  signal: ArbitrageSignalType.describe('シグナル分類'),
-  interpretation: z.string().describe('日本語解釈テキスト'),
+  city: z.string(),
+  rosenka: z.number(),
+  koji: z.number(),
+  transactionMedian: z.number(),
+  rosenkaKojiRatio: z.number(),
+  transactionKojiRatio: z.number(),
+  assessmentGap: z.number(),
+  signal: ArbitrageSignalType,
+  interpretation: z.string(),
 });
 export type ArbitrageSignalItem = z.infer<typeof ArbitrageSignalItem>;
 
 export const ArbitrageScanOutput = z.object({
   prefecture: z.string(),
-  scannedCities: z.number().describe('スキャンした市区町村数'),
-  items: z.array(ArbitrageSignalItem).describe('検出シグナル一覧'),
-  benchmark: z
-    .object({
-      nationalRosenkaKojiRatio: z.number().describe('全国標準: 路線価/公示比 ≈ 0.80'),
-      nationalTxKojiRatio: z.number().describe('全国標準: 取引/公示比 ≈ 1.05'),
-    })
-    .describe('比較用ベンチマーク'),
-  dataMethodologyNote: z.string().describe('推計手法・路線価基準に関する注記'),
-  markdownReport: z.string().describe('Markdown 形式の分析レポート'),
-  dataYear: z.number().describe('データ年次'),
-  liveDataUsed: z.boolean().describe('MLIT ライブ取引データ使用'),
+  scannedCities: z.number(),
+  items: z.array(ArbitrageSignalItem),
+  benchmark: z.object({
+    nationalRosenkaKojiRatio: z.number(),
+    nationalTxKojiRatio: z.number(),
+  }),
+  dataMethodologyNote: z.string(),
+  markdownReport: z.string(),
+  dataYear: z.number(),
+  liveDataUsed: z.boolean(),
   attribution: z.string(),
 });
 export type ArbitrageScanOutput = z.infer<typeof ArbitrageScanOutput>;
@@ -1175,43 +1112,50 @@ export const AnalyzeCommuteAccessibilityOutput = z.object({
 export type AnalyzeCommuteAccessibilityOutput = z.infer<typeof AnalyzeCommuteAccessibilityOutput>;
 
 // ── optimize_portfolio_allocation (v2.8 premium) ──
-export const PortfolioProperty = z.object({
-  name: z.string().describe('物件名または識別子'),
-  prefecture: z.string().describe('都道府県名'),
-  city: z.string().describe('市区町村'),
-  purchasePriceJpy: z.number().describe('購入価格または想定価格（円）'),
-  annualRentJpy: z.number().describe('年間想定賃料収入（円）'),
-  propertyType: z.enum(['residential', 'commercial', 'office', 'mixed']),
-  latitude: z.number().optional().describe('緯度（オプション）'),
-  longitude: z.number().optional().describe('経度（オプション）'),
-});
+export const PortfolioProperty = z
+  .object({
+    name: z.string().describe('Property name'),
+    prefecture: z.string().describe('Prefecture (JA/EN)'),
+    city: z.string().describe('City or ward (JA/EN)'),
+    purchasePriceJpy: z.number().describe('Price (JPY)'),
+    annualRentJpy: z.number().describe('Annual rent (JPY)'),
+    propertyType: z
+      .enum(['residential', 'commercial', 'office', 'mixed'])
+      .describe('Asset class'),
+    latitude: z.number().optional().describe('Optional latitude'),
+    longitude: z.number().optional().describe('Optional longitude'),
+  })
+  .describe('Portfolio property');
 
 export const OptimizePortfolioInput = z.object({
-  properties: z.array(PortfolioProperty).describe('ポートフォリオ物件一覧'),
-  targetGoal: z.enum(['yield_max', 'risk_min', 'balanced']).default('balanced').describe('最適化の目的'),
-  exportCsv: z.boolean().optional().default(false).describe('true時はCSVアーティファクトを生成'),
+  properties: z.array(PortfolioProperty).describe('Properties to optimize'),
+  targetGoal: z
+    .enum(['yield_max', 'risk_min', 'balanced'])
+    .default('balanced')
+    .describe('Optimization goal'),
+  exportCsv: z.boolean().optional().default(false).describe('Export CSV artifact'),
   _licenseKey: licenseKeyField,
 });
 export type OptimizePortfolioInput = z.infer<typeof OptimizePortfolioInput>;
 
 export const PortfolioAnalysisItem = z.object({
   name: z.string(),
-  currentYield: z.number().describe('現在の表面利回り（%）'),
-  hazardRiskScore: z.number().describe('災害リスクスコア (0-100)'),
-  landPriceTrendCagr: z.number().describe('予測地価CAGR（%）'),
-  riskAdjustedReturnScore: z.number().describe('リスク調整後リターンスコア (0-100)'),
-  actionRecommendation: z.string().describe('推奨アクション JA'),
+  currentYield: z.number(),
+  hazardRiskScore: z.number(),
+  landPriceTrendCagr: z.number(),
+  riskAdjustedReturnScore: z.number(),
+  actionRecommendation: z.string(),
 });
 export type PortfolioAnalysisItem = z.infer<typeof PortfolioAnalysisItem>;
 
 export const OptimizePortfolioOutput = z.object({
-  totalAssetsJpy: z.number().describe('ポートフォリオ総資産額'),
-  overallYield: z.number().describe('ポートフォリオ全体の平均表面利回り'),
-  portfolioRiskScore: z.number().min(0).max(100).describe('全体のリスクスコア (0-100)'),
-  diversificationScore: z.number().min(0).max(100).describe('地域・用途分散度スコア (0-100)'),
-  items: z.array(PortfolioAnalysisItem).describe('物件ごとの個別分析評価'),
-  optimizationStrategyJa: z.string().describe('全体最適化戦略アドバイス JA'),
-  markdownReport: z.string().describe('Markdown形式の詳細レポート'),
+  totalAssetsJpy: z.number(),
+  overallYield: z.number(),
+  portfolioRiskScore: z.number().min(0).max(100),
+  diversificationScore: z.number().min(0).max(100),
+  items: z.array(PortfolioAnalysisItem),
+  optimizationStrategyJa: z.string(),
+  markdownReport: z.string(),
   attribution: z.string(),
 });
 export type OptimizePortfolioOutput = z.infer<typeof OptimizePortfolioOutput>;
@@ -1266,11 +1210,11 @@ export type ForecastDemographicShiftInput = z.infer<typeof ForecastDemographicSh
 
 export const DemographicForecastYear = z.object({
   year: z.number(),
-  estimatedPopulation: z.number().describe('推計人口（人）'),
-  estimatedHouseholds: z.number().describe('推計世帯数（世帯）'),
-  agingRate: z.number().describe('高齢化率（%）'),
-  familyRatio: z.number().describe('ファミリー世帯比率（%）'),
-  pedestrianFlowIndex: z.number().describe('人流指数（基準100）'),
+  estimatedPopulation: z.number(),
+  estimatedHouseholds: z.number(),
+  agingRate: z.number(),
+  familyRatio: z.number(),
+  pedestrianFlowIndex: z.number(),
 });
 export type DemographicForecastYear = z.infer<typeof DemographicForecastYear>;
 
@@ -1290,18 +1234,18 @@ export type ForecastDemographicShiftOutput = z.infer<typeof ForecastDemographicS
 
 export const CheckZoningInput = z.object({
   prefecture: prefectureField,
-  city: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '新宿区'）"),
-  district: z.string().optional().describe('地区名（例: 栄, 西新宿）'),
+  city: z.string().default('名古屋市中区').describe('City or ward (JA/EN)'),
+  district: z.string().optional().describe('Optional district filter'),
   proposedUse: z
     .enum(['residential', 'commercial', 'office', 'industrial', 'mixed'])
     .optional()
-    .describe('適合チェック時の計画用途'),
-  siteAreaSqm: z.number().positive().optional().describe('敷地面積 (㎡) — 建築計画チェック時'),
-  proposedBuildingAreaSqm: z.number().positive().optional().describe('建築面積 (㎡)'),
-  proposedTotalFloorAreaSqm: z.number().positive().optional().describe('延床面積 (㎡)'),
-  proposedHeightM: z.number().positive().optional().describe('計画高さ (m)'),
-  proposedFloors: z.number().int().positive().optional().describe('計画階数'),
-  frontRoadWidthM: z.number().positive().optional().describe('前面道路幅員 (m)'),
+    .describe('Proposed building use'),
+  siteAreaSqm: z.number().positive().optional().describe('Site area (sqm; enables audit)'),
+  proposedBuildingAreaSqm: z.number().positive().optional().describe('Footprint area (sqm)'),
+  proposedTotalFloorAreaSqm: z.number().positive().optional().describe('Total floor area (sqm)'),
+  proposedHeightM: z.number().positive().optional().describe('Building height (m)'),
+  proposedFloors: z.number().int().positive().optional().describe('Building floors'),
+  frontRoadWidthM: z.number().positive().optional().describe('Front road width (m)'),
 });
 export type CheckZoningInput = z.infer<typeof CheckZoningInput>;
 
@@ -1344,9 +1288,9 @@ export type CheckZoningOutput = z.infer<typeof CheckZoningOutput>;
 
 export const ForecastMarketTrendInput = z.object({
   prefecture: prefectureField,
-  city: z.string().default('名古屋市中区').describe("対象市区町村（例: '名古屋市中区', '新宿区'）"),
-  neighborhood: z.string().optional().describe('町丁目（任意）'),
-  horizon: z.enum(['3y', '5y', '10y']).default('5y').describe('地価予測ホライズン'),
+  city: z.string().default('名古屋市中区').describe('City or ward (JA/EN)'),
+  neighborhood: z.string().optional().describe('Optional cho-me'),
+  horizon: z.enum(['3y', '5y', '10y']).default('5y').describe('Forecast horizon'),
   output_mode: outputModeField,
 });
 export type ForecastMarketTrendInput = z.infer<typeof ForecastMarketTrendInput>;
@@ -1375,3 +1319,144 @@ export const ForecastMarketTrendOutput = z.object({
   attribution: z.string(),
 });
 export type ForecastMarketTrendOutput = z.infer<typeof ForecastMarketTrendOutput>;
+
+// ── Compact wire outputSchemas (full top-level validation, reduced tools/list JSON overhead) ──
+
+export const DiscoverOpportunitiesWireOutput = z.object({
+  summary: z.string(),
+  cards: z.array(
+    z.object({
+      title: z.string(),
+      city: z.string(),
+      score: z.number().min(0).max(100),
+      signalType: OpportunitySignalType,
+      why: z.array(z.string()),
+      evidence: z.record(z.string(), z.unknown()),
+      risks: z.array(z.string()),
+      recommendedTools: z.array(z.string()),
+      uiActions: z.array(OpportunityUiAction),
+      creativeAngle: z.string().nullable().optional(),
+      userQuestionSuggestions: z.array(z.string()).optional(),
+    }),
+  ),
+  dataCoverage: z.object({
+    prefecture: z.string(),
+    citiesScanned: z.number(),
+    availableMetrics: z.array(z.string()),
+    missingMetrics: z.array(z.string()),
+  }),
+  nextActions: z.array(z.string()),
+  attribution: z.string(),
+  markdownReport: z.string().optional(),
+});
+
+export const ComparePrefecturesWireOutput = z.object({
+  summary: z.string(),
+  scores: z.array(
+    z.object({
+      prefecture: z.string(),
+      prefectureKey: z.string(),
+      area: z.string(),
+      capabilities: z.record(z.string(), z.boolean()),
+      metrics: z.record(z.string(), z.number().nullable()),
+      rank: z.number(),
+    }),
+  ),
+  ranking: z.array(z.object({ rank: z.number(), prefecture: z.string(), score: z.number() })),
+  radarData: z.array(z.record(z.string(), z.unknown())),
+  diffs: z.array(z.record(z.string(), z.unknown())),
+  bestFor: z.object({ investment: z.string(), safety: z.string(), growth: z.string() }),
+  markdownReport: z.string().optional(),
+  unsupportedNotes: z.array(z.string()),
+  attribution: z.string().optional(),
+});
+
+export const PurchaseReviewWireOutput = z.object({
+  decision: PurchaseDecision,
+  decisionLabel: z.string(),
+  overallScore: z.number().min(0).max(100),
+  priceScore: z.number().min(0).max(100),
+  yieldScore: z.number().min(0).max(100),
+  riskScore: z.number().min(0).max(100),
+  futureScore: z.number().min(0).max(100),
+  contractScore: z.number().min(0).max(100),
+  keyNumbers: z.record(z.string(), z.number().nullable()),
+  axes: z.array(PurchaseReviewAxis),
+  redFlags: z.array(z.string()),
+  negotiationPoints: z.array(z.string()),
+  missingInformation: z.array(z.string()),
+  recommendedClauses: z.array(
+    z.object({
+      clause: z.string(),
+      rationale: z.string(),
+      priority: z.enum(['must', 'recommended', 'optional']),
+    }),
+  ),
+  dataSources: z.array(z.string()),
+  markdownReport: z.string(),
+  dashboardUri: z.string(),
+  attribution: z.string(),
+});
+
+export const LeveragedCashflowWireOutput = z.object({
+  prefecture: z.string(),
+  city: z.string(),
+  district: z.string().nullable(),
+  summary: z.string(),
+  summaryKpis: z.record(z.string(), z.number().nullable()),
+  assumptions: z.record(z.string(), z.union([z.number(), z.string()])),
+  yearlyRows: z.array(
+    z
+      .object({
+        year: z.number(),
+        noi: z.number(),
+        debtService: z.number(),
+        afterTaxCashflow: z.number(),
+        loanBalance: z.number(),
+        dscr: z.number().nullable(),
+      })
+      .catchall(z.number().nullable()),
+  ),
+  sensitivity: z.array(
+    z.object({
+      label: z.string(),
+      interestRatePct: z.number(),
+      vacancyRate: z.number(),
+      tenYearIrrPct: z.number().nullable(),
+      totalAfterTaxCashflow: z.number(),
+      minDscr: z.number().nullable(),
+    }),
+  ),
+  redFlags: z.array(z.string()),
+  recommendations: z.array(z.string()),
+  markdownReport: z.string(),
+  dashboardUri: z.string(),
+  attribution: z.string(),
+});
+
+export const MacroSnapshotWireOutput = z.object({
+  prefectureKey: z.string(),
+  prefectureDisplay: z.string(),
+  areaFilter: z.string().nullable(),
+  landPrice: z.record(z.string(), z.number().nullable()),
+  transactions: z.object({
+    years: z.array(
+      z.object({
+        year: z.number(),
+        count: z.number(),
+        medianPricePerSqm: z.number().nullable(),
+      }),
+    ),
+    definition: z.string(),
+  }),
+  population: z.object({
+    avgDecline2050: z.number().nullable(),
+    municipalityCount: z.number(),
+    definition: z.string(),
+  }),
+  construction: z.record(z.string(), z.unknown()).nullable(),
+  policyRate: z.record(z.string(), z.unknown()).nullable(),
+  externalWarnings: z.array(z.string()),
+  summary: z.string(),
+  attribution: z.array(z.string()),
+});

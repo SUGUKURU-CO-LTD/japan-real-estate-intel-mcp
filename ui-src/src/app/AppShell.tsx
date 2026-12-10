@@ -126,18 +126,41 @@ export function AppShell() {
     };
   }, [showInlineOnly]);
 
+  const dataCoveragePref =
+    activeTool.result?.dataCoverage &&
+    typeof activeTool.result.dataCoverage === 'object' &&
+    'prefecture' in activeTool.result.dataCoverage
+      ? ((activeTool.result.dataCoverage as { prefecture?: unknown }).prefecture as
+          | string
+          | undefined)
+      : undefined;
+  const firstCardCity =
+    Array.isArray(activeTool.result?.cards) &&
+    activeTool.result.cards.length > 0 &&
+    typeof activeTool.result.cards[0] === 'object' &&
+    activeTool.result.cards[0] !== null &&
+    'city' in activeTool.result.cards[0]
+      ? ((activeTool.result.cards[0] as { city?: unknown }).city as string | undefined)
+      : undefined;
+
   const initialTarget = {
     prefecture:
       (activeTool.result?.prefKey as string | undefined) ??
+      (activeTool.result?.prefectureKey as string | undefined) ??
       (activeTool.result?.prefecture as string | undefined) ??
+      dataCoveragePref ??
       (lastArgs.prefecture as string | undefined),
     area:
       (activeTool.result?.area as string | undefined) ??
       (activeTool.result?.city as string | undefined) ??
+      firstCardCity ??
       (lastArgs.area as string | undefined) ??
-      (lastArgs.city as string | undefined),
+      (lastArgs.city as string | undefined) ??
+      (lastArgs.address as string | undefined),
     layer:
-      (activeTool.result?.layer as string | undefined) ?? (lastArgs.layer as string | undefined),
+      (activeTool.result?.layer as string | undefined) ??
+      (lastArgs.layer as string | undefined) ??
+      (effectiveToolName === 'assess_property_risk' ? 'flood_risk' : undefined),
   };
 
   if (showInlineOnly) {

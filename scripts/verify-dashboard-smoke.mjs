@@ -38,14 +38,32 @@ const WIDGET_TEST_PAYLOAD = {
   },
 };
 
-const WIDGET_HOST_HTML = `<!DOCTYPE html>
+const RISK_WIDGET_STRUCTURED_PAYLOAD = {
+  prefecture: '東京都',
+  city: '港区',
+  floodRisk: { level: 'medium', probability: 0.25, description: '中程度の浸水リスク' },
+  overallRiskScore: 38,
+  recommendations: ['浸水ハザードと避難経路を事前確認してください。'],
+  adjustedPriceImpact: -2.5,
+};
+
+const RISK_WIDGET_ADDRESS_ONLY_PAYLOAD = {
+  floodRisk: { level: 'medium', probability: 0.25, description: '中程度の浸水リスク' },
+  overallRiskScore: 38,
+  recommendations: ['浸水ハザードと避難経路を事前確認してください。'],
+  adjustedPriceImpact: -2.5,
+};
+
+function buildWidgetHostHtml({ toolName, toolDescription, toolInput, payload }) {
+  return `<!DOCTYPE html>
 <html lang="ja">
 <head><meta charset="UTF-8"><title>Widget Smoke Host</title></head>
 <body>
 <iframe id="app-frame" style="width:900px;height:600px;border:0"></iframe>
 <script>
 const iframe = document.getElementById('app-frame');
-const payload = ${JSON.stringify(WIDGET_TEST_PAYLOAD)};
+const toolInput = ${JSON.stringify(toolInput ?? null)};
+const payload = ${JSON.stringify(payload)};
 window.addEventListener('message', (event) => {
   const msg = event.data;
   if (!msg || msg.jsonrpc !== '2.0') return;
@@ -62,8 +80,8 @@ window.addEventListener('message', (event) => {
           availableDisplayModes: ['inline'],
           toolInfo: {
             tool: {
-              name: 'simulate_leveraged_cashflow',
-              description: 'Leveraged cashflow',
+              name: ${JSON.stringify(toolName)},
+              description: ${JSON.stringify(toolDescription)},
               inputSchema: { type: 'object', properties: {} }
             }
           }
@@ -71,11 +89,18 @@ window.addEventListener('message', (event) => {
       }
     }, '*');
   } else if (msg.method === 'ui/notifications/initialized') {
+    if (toolInput) {
+      iframe.contentWindow.postMessage({
+        jsonrpc: '2.0',
+        method: 'ui/notifications/tool-input',
+        params: { arguments: toolInput }
+      }, '*');
+    }
     iframe.contentWindow.postMessage({
       jsonrpc: '2.0',
       method: 'ui/notifications/tool-result',
       params: {
-        content: [{ type: 'text', text: payload.summary }],
+        content: [{ type: 'text', text: payload.summary ?? JSON.stringify(payload) }],
         structuredContent: payload
       }
     }, '*');
@@ -85,6 +110,27 @@ iframe.src = '/dashboard.html';
 </script>
 </body>
 </html>`;
+}
+
+const WIDGET_HOST_HTML = buildWidgetHostHtml({
+  toolName: 'simulate_leveraged_cashflow',
+  toolDescription: 'Leveraged cashflow',
+  payload: WIDGET_TEST_PAYLOAD,
+});
+
+const RISK_STRUCTURED_HOST_HTML = buildWidgetHostHtml({
+  toolName: 'assess_property_risk',
+  toolDescription: 'Assess property risk',
+  toolInput: { address: '東京都港区六本木' },
+  payload: RISK_WIDGET_STRUCTURED_PAYLOAD,
+});
+
+const RISK_ADDRESS_FALLBACK_HOST_HTML = buildWidgetHostHtml({
+  toolName: 'assess_property_risk',
+  toolDescription: 'Assess property risk',
+  toolInput: { address: '東京都港区六本木' },
+  payload: RISK_WIDGET_ADDRESS_ONLY_PAYLOAD,
+});
 
 function startStaticServer(root) {
   return new Promise((resolvePromise) => {
@@ -93,6 +139,16 @@ function startStaticServer(root) {
       if (path === '/smoke-widget-host.html') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(WIDGET_HOST_HTML);
+        return;
+      }
+      if (path === '/smoke-risk-structured.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(RISK_STRUCTURED_HOST_HTML);
+        return;
+      }
+      if (path === '/smoke-risk-address-fallback.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(RISK_ADDRESS_FALLBACK_HOST_HTML);
         return;
       }
       const file = join(root, path === '/' ? 'dashboard.html' : path.replace(/^\//, ''));
@@ -248,6 +304,53 @@ async function main() {
         : fail('Clicking 地図で開く did not mount Leaflet map');
     }
     await widgetPage.close();
+
+    // 2b & 2c. assess_property_risk -> 地図で開く opens analyzed prefecture/ward on flood_risk layer
+    // (both with structured prefecture/city and via lastArgs.address fallback without defaulting to Aichi)
+    for (const riskCase of [
+      { route: '/smoke-risk-structured.html', label: 'assess_property_risk (structured prefecture/city)' },
+      { route: '/smoke-risk-address-fallback.html', label: 'assess_property_risk (lastArgs.address fallback)' },
+    ]) {
+      const riskPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      riskPage.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(`[${riskCase.label}] ${msg.text()}`);
+      });
+      riskPage.on('pageerror', (err) => errors.push(`[${riskCase.label}] ${String(err)}`));
+
+      await riskPage.goto(`http://127.0.0.1:${PORT}${riskCase.route}`, {
+        waitUntil: 'networkidle',
+        timeout: 30000,
+      });
+      const riskFrame = riskPage.frameLocator('#app-frame');
+      const riskWidgetReady = await riskFrame
+        .locator('.rei-widget-inline .rei-widget')
+        .waitFor({ state: 'visible', timeout: 10000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!riskWidgetReady) {
+        fail(`${riskCase.label}: inline widget did not render`);
+      } else {
+        await riskFrame.locator('button:has-text("地図で開く")').click();
+        await riskFrame.locator('.leaflet-container').waitFor({ state: 'visible', timeout: 10000 });
+        await riskPage.waitForTimeout(400);
+        const prefSelected = await riskFrame.locator('#pref-select').inputValue();
+        const areaSelected = await riskFrame.locator('#area-select').inputValue();
+        const floodActive = await riskFrame
+          .locator('.layer-control .layer-btn.active[data-layer="flood_risk"]')
+          .count();
+        const insight = await riskFrame.locator('#insight-panel').innerText();
+        prefSelected === 'tokyo' &&
+        areaSelected === '港区' &&
+        floodActive === 1 &&
+        insight.includes('東京都') &&
+        insight.includes('港区')
+          ? pass(`${riskCase.label} → 地図で開く targets tokyo / 港区 on flood_risk layer`)
+          : fail(
+              `${riskCase.label} → 地図で開く wrong target (pref=${prefSelected}, area=${areaSelected}, floodActive=${floodActive})`,
+            );
+      }
+      await riskPage.close();
+    }
 
     // 3. Legal Pages (CSP script-src-attr 'none' language toggle + no stale tools)
     for (const legalFile of ['privacy-policy.html', 'terms.html']) {

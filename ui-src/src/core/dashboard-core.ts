@@ -117,13 +117,48 @@ function pref(key?: string): PrefectureConfig {
   return PREFECTURES[key ?? currentPrefecture] ?? PREFECTURES['aichi']!;
 }
 
+const ISO_PREF_MAP: Record<string, string> = {
+  'jp-01': 'hokkaido',
+  jp01: 'hokkaido',
+  'jp-11': 'saitama',
+  jp11: 'saitama',
+  'jp-12': 'chiba',
+  jp12: 'chiba',
+  'jp-13': 'tokyo',
+  jp13: 'tokyo',
+  'jp-14': 'kanagawa',
+  jp14: 'kanagawa',
+  'jp-23': 'aichi',
+  jp23: 'aichi',
+  'jp-26': 'kyoto',
+  jp26: 'kyoto',
+  'jp-27': 'osaka',
+  jp27: 'osaka',
+  'jp-28': 'hyogo',
+  jp28: 'hyogo',
+  'jp-40': 'fukuoka',
+  jp40: 'fukuoka',
+};
+
 function normalizePrefKey(raw?: string): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
-  const lower = trimmed.toLowerCase();
+  if (!trimmed) return undefined;
+  const lower = trimmed
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/,?\s*japan$/g, '')
+    .replace(/(-to|-fu|-ken|\s+prefecture|\s+metropolis)$/g, '')
+    .trim();
+  if (ISO_PREF_MAP[lower]) return ISO_PREF_MAP[lower];
   if (PREFECTURES[lower]) return lower;
   for (const [k, cfg] of Object.entries(PREFECTURES)) {
-    if (cfg.displayName === trimmed || cfg.displayName.startsWith(trimmed)) {
+    if (
+      cfg.displayName === trimmed ||
+      trimmed.startsWith(cfg.displayName) ||
+      (trimmed.length >= 2 && cfg.displayName.startsWith(trimmed))
+    ) {
       return k;
     }
   }
@@ -133,9 +168,52 @@ function normalizePrefKey(raw?: string): string | undefined {
 function resolveAreaName(prefKey: string, rawArea?: string): string | undefined {
   if (!rawArea) return undefined;
   const trimmed = rawArea.trim();
+  if (!trimmed) return undefined;
+  const prefDisplay = pref(prefKey).displayName;
+  const cleaned =
+    trimmed.startsWith(prefDisplay) && trimmed.length > prefDisplay.length
+      ? trimmed.slice(prefDisplay.length).trim()
+      : trimmed;
+  if (!cleaned) return undefined;
   const municipalities = Object.keys(pref(prefKey).municipalities);
-  if (municipalities.includes(trimmed)) return trimmed;
-  return municipalities.find((m) => m.includes(trimmed) || trimmed.includes(m));
+  const byLen = [...municipalities].sort((a, b) => b.length - a.length);
+  if (municipalities.includes(cleaned)) return cleaned;
+  // Explicit Osaka City ward prefix ("大阪市北区" / "大阪市北区梅田" -> "北区") without colliding "堺市北区" -> "北区"
+  if (prefKey === 'osaka' && cleaned.startsWith('大阪市')) {
+    const ward = cleaned.slice(3).trim();
+    if (ward) {
+      if (municipalities.includes(ward)) return ward;
+      const wardPrefix = byLen.find((m) => ward.startsWith(m));
+      if (wardPrefix) return wardPrefix;
+    }
+    if (cleaned === '大阪市' && municipalities.includes('北区')) return '北区';
+  }
+  // Suffix match ("北区" -> "名古屋市北区", "中区" -> "名古屋市中区")
+  const suffix = municipalities.find(
+    (m) => m.endsWith(`市${cleaned}`) || m.endsWith(`郡${cleaned}`),
+  );
+  if (suffix) return suffix;
+  // Prefix match ("大阪市" must NOT match "東大阪市")
+  if (cleaned.endsWith('市')) {
+    return municipalities.find((m) => m.startsWith(cleaned));
+  }
+  return byLen.find((m) => cleaned.startsWith(m)) ?? byLen.find((m) => m.startsWith(cleaned));
+}
+
+function inferPrefKeyFromArea(rawArea?: string): string | undefined {
+  if (!rawArea) return undefined;
+  const trimmed = rawArea.trim();
+  if (!trimmed) return undefined;
+  const byPrefix = normalizePrefKey(trimmed);
+  if (byPrefix) return byPrefix;
+  const matchedPrefs: string[] = [];
+  for (const k of Object.keys(PREFECTURES)) {
+    const resolved = resolveAreaName(k, trimmed);
+    if (resolved) {
+      matchedPrefs.push(k);
+    }
+  }
+  return matchedPrefs.length === 1 ? matchedPrefs[0] : undefined;
 }
 
 function isValidLayer(layer?: string): layer is MapLayerKey {
@@ -1192,6 +1270,7 @@ async function showReport(area: string): Promise<void> {
       const res = (await window.__mcpBridge.callServerTool('generate_area_report', {
         prefecture: currentPrefecture,
         area,
+        purpose: 'investment',
       })) as McpToolCallResult | undefined;
       if (res && !res.isError) {
         const sc = res.structuredContent;
@@ -1282,7 +1361,7 @@ const QUICK_EXAMPLES = [
     desc: '梅田エリアの商業集積・人流・浸水リスクを比較。',
     tag: 'リスク分析',
     prefecture: 'osaka',
-    area: '大阪市北区',
+    area: '北区',
   },
   {
     icon: '🏪',
@@ -1451,7 +1530,7 @@ function initReportOverlay(): void {
 
 function applyTargetState(target?: MapInitialTarget): void {
   if (!target) return;
-  const nextPref = normalizePrefKey(target.prefecture);
+  const nextPref = normalizePrefKey(target.prefecture) ?? inferPrefKeyFromArea(target.area);
   if (nextPref && nextPref !== currentPrefecture) {
     switchPrefecture(nextPref);
   }
@@ -1472,7 +1551,8 @@ function handleToolPayload(detail: Record<string, unknown> | null | undefined): 
       (typeof detail.prefecture === 'string' ? detail.prefecture : undefined),
     area:
       (typeof detail.area === 'string' ? detail.area : undefined) ??
-      (typeof detail.city === 'string' ? detail.city : undefined),
+      (typeof detail.city === 'string' ? detail.city : undefined) ??
+      (typeof detail.address === 'string' ? detail.address : undefined),
     layer: typeof detail.layer === 'string' ? detail.layer : undefined,
   };
   applyTargetState(target);
@@ -1510,7 +1590,8 @@ export function initDashboardCore(initialTarget?: MapInitialTarget): void {
     secondaryOverlayGroup = null;
   }
 
-  const normalizedInitialPref = normalizePrefKey(initialTarget?.prefecture);
+  const normalizedInitialPref =
+    normalizePrefKey(initialTarget?.prefecture) ?? inferPrefKeyFromArea(initialTarget?.area);
   if (normalizedInitialPref) {
     currentPrefecture = normalizedInitialPref;
   }

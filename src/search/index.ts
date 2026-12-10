@@ -33,19 +33,37 @@ function tokenize(text: string): string[] {
   return tokens;
 }
 
+function collapseQuery(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[\s\-_,./()（）・]+/g, '')
+    .trim();
+}
+
 function scoreEntry(entry: CatalogEntry, queryTokens: string[], rawQuery: string): number {
-  const lower = rawQuery.toLowerCase();
+  const lower = rawQuery.trim().toLowerCase();
+  const collapsed = collapseQuery(rawQuery);
+  if (!lower && !collapsed) return 1;
   let score = 0;
 
   // Exact substring in title (strong signal)
-  if (entry.title.toLowerCase().includes(lower)) score += 100;
-  if (entry.description.toLowerCase().includes(lower)) score += 50;
+  if (lower && entry.title.toLowerCase().includes(lower)) score += 100;
+  if (lower && entry.description.toLowerCase().includes(lower)) score += 50;
 
-  // Per-keyword matching
+  // Per-keyword matching (including collapsed compound Romaji like "Shin-Osaka" -> "shinosaka", "Tokyo Station" -> "tokyostation")
   for (const kw of entry.keywords) {
     const kwLower = kw.toLowerCase();
-    if (lower.includes(kwLower) || kwLower.includes(lower)) score += 30;
-    if (lower === kwLower) score += 40;
+    const kwCollapsed = collapseQuery(kw);
+    if (lower === kwLower || (collapsed.length >= 2 && collapsed === kwCollapsed)) {
+      score += 120;
+    } else if (
+      (collapsed.length >= 4 && kwCollapsed.length >= 4 && (collapsed.includes(kwCollapsed) || kwCollapsed.includes(collapsed))) ||
+      (lower.length >= 2 && (lower.includes(kwLower) || kwLower.includes(lower)))
+    ) {
+      score += 30;
+    }
   }
 
   // Token overlap scoring

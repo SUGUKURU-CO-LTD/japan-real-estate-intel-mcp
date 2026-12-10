@@ -4,6 +4,7 @@ import type {
   PrefectureLoader,
   TransactionRecord,
 } from '../data-loaders/types.js';
+import { filterByCity } from '../data/loader.js';
 
 export function median(nums: number[]): number | null {
   const vals = nums.filter((n) => typeof n === 'number' && !Number.isNaN(n));
@@ -16,7 +17,7 @@ export function median(nums: number[]): number | null {
 export function cityMatches(recordCity: string, filter?: string): boolean {
   const f = filter?.trim();
   if (!f) return true;
-  return recordCity.includes(f) || f.includes(recordCity);
+  return filterByCity([{ city: recordCity }], f).length > 0;
 }
 
 export interface LandPriceYoYSummary {
@@ -36,7 +37,7 @@ export function computeLandPriceYoY(
   records: LandPriceRecord[],
   cityFilter?: string,
 ): LandPriceYoYSummary {
-  const rows = records.filter((r) => cityMatches(r.city, cityFilter));
+  const rows = cityFilter?.trim() ? filterByCity(records, cityFilter) : records;
   const byYear = new Map<number, number[]>();
   const changeByYear = new Map<number, number[]>();
   for (const r of rows) {
@@ -102,7 +103,7 @@ export function computeTransactionRecentSummary(
   cityFilter: string | undefined,
   yearSpan = 3,
 ): TransactionRecentSummary {
-  const rows = records.filter((r) => cityMatches(r.city, cityFilter));
+  const rows = cityFilter?.trim() ? filterByCity(records, cityFilter) : records;
   const byYear = new Map<number, number[]>();
   const countByYear = new Map<number, number>();
   for (const r of rows) {
@@ -146,7 +147,7 @@ export function computePopulationDeclineAvg(
   records: PopulationProjectionRecord[],
   cityFilter?: string,
 ): PopulationMacroSummary {
-  const rows = records.filter((r) => cityMatches(r.city, cityFilter));
+  const rows = cityFilter?.trim() ? filterByCity(records, cityFilter) : records;
   if (rows.length === 0) {
     return { avgDecline2050: null, municipalityCount: 0, definition: POP_DEF };
   }

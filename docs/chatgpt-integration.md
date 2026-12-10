@@ -16,7 +16,7 @@ Japan Real Estate Intel MCP は ChatGPT Apps (MCP Apps) に対応しています
    - **Server URL**: `https://realestate-mcp.jp/mcp`
    - **Authentication**: None（認証不要のまま。何も入力しない）
 4. **Connect** をクリック
-5. `search`・`fetch`・`analyze_area`・`open_map_dashboard` など **合計 16 ツール**（Free 10 / Pro 6）が表示されれば成功
+5. `search`・`fetch`・`analyze_area`・`open_map_dashboard` など **合計 16 ツール**（全16ツール画面分析無料・PDF/XLSX/CSV出力は Pro）が表示されれば成功
 
 > **Pro/Enterprise限定ツールを試す場合のみ**: ツール引数 `_licenseKey`（またはHTTPヘッダー `X-License-Key`）にStripe決済後発行のライセンスキーを渡してください。ChatGPT Appsの「Authentication」欄はこの仕組みとは無関係です。
 

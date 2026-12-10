@@ -36,7 +36,7 @@ discover_opportunities で愛知県の investment 向けエリアを探して。
 
 Interactive 2D Map: [Dashboard (Aichi)](https://realestate-mcp.jp/dashboard.html?prefecture=aichi)
 
-> Free plan includes 10 core tools (up to 50 tool calls / month UTC) and 1 prompt (`quick_start_examples`). Pro unlocks all **16 tools** and **6 prompts** (PDF/Excel/CSV artifact exports, multi-prefecture comparison, purchase review, portfolio optimization, store site scoring) via signed `X-License-Key` / `_licenseKey`.
+> **Smart Freemium — Zero dead-end paywalls:** Free tier includes **all 16 analytical tools** (on-screen JSON/Markdown/UI widgets) and **all 6 guided prompts** with no login required (up to 50 tool calls / month per session UTC). **Pro / Enterprise** (`X-License-Key` header or `_licenseKey` argument) unlocks downloadable **PDF** (`generate_area_report` `format: "pdf"` & custom branding), **Excel `.xlsx`** (`compare_prefectures` `exportFormat: "xlsx"`), **CSV** (`optimize_portfolio` `exportCsv: true`) artifacts, and **unlimited** monthly tool calls.
 
 ## Data Freshness & Trust
 
@@ -45,7 +45,7 @@ Interactive 2D Map: [Dashboard (Aichi)](https://realestate-mcp.jp/dashboard.html
 | **Coverage** | 10 prefectures: Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba |
 | **Bundled Data** | Curated representative snapshots (`data/<prefecture>/` CSV / JSON / GeoJSON / TopoJSON) for fast, offline-capable analysis and demonstrations |
 | **Live Refresh** | Run `npm run data:fetch` with `MLIT_API_KEY` / `ESTAT_APP_ID` to refresh official government data locally |
-| **Optional Live Enrichment** | `detect_arbitrage_signals` (`includeExternalFreshness: true` with `MLIT_API_KEY`) and `get_real_estate_macro_snapshot` (`includeExternalSeries: true` with `ESTAT_APP_ID` / `FRED_API_KEY`) enrich bundled snapshots with live public statistics |
+| **Optional Live Enrichment** | `detect_arbitrage_signals` (`includeLive: true` with `MLIT_API_KEY`), `discover_opportunities` (`includeExternalFreshness: true` with `MLIT_API_KEY`), and `get_real_estate_macro_snapshot` (`includeExternalSeries: true` with optional `ESTAT_APP_ID` / keyless FRED CSV) enrich bundled snapshots with live public statistics |
 | **SQLite Runtime** | Uses `better-sqlite3` when available, with automatic fallback to Node built-in `node:sqlite` (`DatabaseSync`) |
 
 ## Quick Install
@@ -81,7 +81,7 @@ npx @sugukuru/japan-real-estate-intel-mcp
 
 ## Key Features
 
-- **16 Consolidated Tools** (10 Free, 6 Pro) with strict Zod `inputSchema` / `outputSchema`, `output_mode` (`compact` default for token efficiency, or `detailed`), bilingual descriptions (`EN | JA`), and official MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- **16 Consolidated Tools (All 16 Free On-Screen; Pro Unlocks PDF/XLSX/CSV Exports & Unlimited Calls)** with strict Zod `inputSchema` / `outputSchema`, `output_mode` (`compact` default for token efficiency, or `detailed`), bilingual descriptions (`EN | JA`), and official MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
 - **6 Guided Prompts** with `completable()` prefecture and city auto-completion.
 - **5 Resources** (`realestate://land-price/{prefecture}/{area}`, `hazard://flood/{prefecture}/{area}`, `stats://population-trend/{prefecture}/{area}`, `artifact://{id}`, and `ui://japan-real-estate-intel/dashboard`).
 - **Inline-First MCP Apps UI (`@modelcontextprotocol/ext-apps`)**:
@@ -94,40 +94,35 @@ npx @sugukuru/japan-real-estate-intel-mcp
 
 正確なツール一覧は [`server.json`](server.json) の `_meta["io.modelcontextprotocol.registry/publisher-provided"].tools` および [`src/tiers.ts`](src/tiers.ts) で定義されています。
 
-### Free プラン（10 ツール）
+### 全 16 ツール（Free プランで全ツール画面・Markdown分析が利用可能）
 
-| ツール名 | 役割 |
-|---|---|
-| `search` | 10都府県・市区町村・町丁目・データソース・ツールカタログを横断検索 |
-| `fetch` | `search` で取得した ID（`area:...`, `pref:...`, `tool:...` 等）の詳細を取得 |
-| `analyze_area` | 地価・総合5軸スコア・災害リスク・空き家率・人流・教育・企業・通勤アクセスを一括統合分析（ウィジェット対応） |
-| `assess_property_risk` | 浸水・土砂災害・想定地震震度による物件リスク評価と価格調整率を算出（ウィジェット対応） |
-| `discover_opportunities` | 投資・店舗出店・ファミリー・オフィスの目的に応じて有望エリアを発掘（ウィジェット対応） |
-| `detect_arbitrage_signals` | 路線価（推計/NTA）× 公示地価 × 実勢取引価格の乖離から割安・過熱シグナルを検知（ウィジェット対応） |
-| `forecast_market_trend` | 地価CAGR予測とNIPSSR将来人口推計・高齢化率推移を統合予測（ウィジェット対応） |
-| `check_zoning` | 用途地域・建蔽率・容積率・高さ制限の照会と建築計画適合チェックを一括実行（ウィジェット対応） |
-| `simulate_leveraged_cashflow` | 借入条件を含む10年レバレッジキャッシュフロー（NOI・DSCR・IRR・税引後CF・感応度）を試算（ウィジェット対応） |
-| `open_map_dashboard` | 10都府県・6レイヤー対応のインタラクティブ2D Leaflet地図ダッシュボードを開く |
+| ツール名 | 役割 | Pro 拡張 |
+|---|---|---|
+| `search` | 10都府県・市区町村・町丁目・データソース・ツールカタログを横断検索 | 月間上限解除 |
+| `fetch` | `search` で取得した ID（`area:...`, `pref:...`, `tool:...` 等）の詳細を取得 | 月間上限解除 |
+| `analyze_area` | 地価・総合5軸スコア・災害リスク・空き家率・人流・教育・企業・通勤アクセスを一括統合分析（ウィジェット対応） | 月間上限解除 |
+| `assess_property_risk` | 浸水・土砂災害・想定地震震度による物件リスク評価と価格調整率を算出（ウィジェット対応） | 月間上限解除 |
+| `discover_opportunities` | 投資・店舗出店・ファミリー・オフィスの目的に応じて有望エリアを発掘（ウィジェット対応） | 月間上限解除 |
+| `detect_arbitrage_signals` | 路線価（推計/NTA）× 公示地価 × 実勢取引価格の乖離から割安・過熱シグナルを検知（ウィジェット対応） | 月間上限解除 |
+| `forecast_market_trend` | 地価CAGR予測とNIPSSR将来人口推計・高齢化率推移を統合予測（ウィジェット対応） | 月間上限解除 |
+| `check_zoning` | 用途地域・建蔽率・容積率・高さ制限の照会と建築計画適合チェックを一括実行（ウィジェット対応） | 月間上限解除 |
+| `simulate_leveraged_cashflow` | 借入条件を含む10年レバレッジキャッシュフロー（NOI・DSCR・IRR・税引後CF・感応度）を試算（ウィジェット対応） | 月間上限解除 |
+| `open_map_dashboard` | 10都府県・6レイヤー対応のインタラクティブ2D Leaflet地図ダッシュボードを開く | 月間上限解除 |
+| `evaluate_store_location` | コンビニ・カフェ・ファミレス・ドラッグストア・スーパーの出店適地を8軸で評価（ウィジェット対応） | 月間上限解除 |
+| `get_real_estate_macro_snapshot` | 都道府県単位のマクロ不動産指標（地価YoY・取引・人口動態・任意でe-Stat/FRED）を取得（ウィジェット対応） | 月間上限解除 |
+| `review_purchase_recommendation` | 売出価格・利回り・災害リスク・契約条項（違約金・現況引渡し等）を5軸で審査（ウィジェット対応） | 月間上限解除 |
+| `compare_prefectures` | 2〜5都道府県を横並び比較し、レーダーチャート・ランキング・Markdown比較表を出力（ウィジェット対応） | **Excel (`.xlsx`) 出力** |
+| `optimize_portfolio` | 複数保有・検討物件のポートフォリオ配分・リスク調整後リターンを最適化（ウィジェット対応） | **CSV 出力** |
+| `generate_area_report` | 投資・開発・賃貸・管理向けの包括的エリアレポート（Markdown）を生成 | **PDF 出力・自社ブランディング** |
 
-### Pro プラン（+6 ツール、計 16 ツール）
+## プロンプト一覧（全 6 種・Free プラン対応）
 
-| ツール名 | 役割 |
-|---|---|
-| `evaluate_store_location` | コンビニ・カフェ・ファミレス・ドラッグストア・スーパーの出店適地を8軸で評価（ウィジェット対応） |
-| `get_real_estate_macro_snapshot` | 都道府県単位のマクロ不動産指標（地価YoY・取引・人口動態・任意でe-Stat/FRED）を取得（ウィジェット対応） |
-| `review_purchase_recommendation` | 売出価格・利回り・災害リスク・契約条項（違約金・現況引渡し等）を5軸で審査（ウィジェット対応） |
-| `compare_prefectures` | 2〜5都道府県を横並び比較し、レーダーチャート・ランキング・Excel(`xlsx`)アーティファクトを出力（ウィジェット対応） |
-| `optimize_portfolio` | 複数保有・検討物件のポートフォリオ配分・リスク調整後リターンを最適化し、CSV出力に対応（ウィジェット対応） |
-| `generate_area_report` | 投資・開発・賃貸・管理向けのMarkdown / PDFエリアレポートを生成し `resource_link` で提供 |
-
-## プロンプト一覧（6 種）
-
-- `quick_start_examples` (Free): ユースケース別の実践プロンプト例を案内
-- `investment_report` (Pro): 都道府県・市区町村の投資判断レポート作成フロー
-- `store_location_evaluation` (Pro): 店舗出店適地評価テンプレート
-- `prefecture_comparison` (Pro): 都道府県比較テンプレート
-- `market_trend_forecast` (Pro): 地価・人口動態の将来予測テンプレート
-- `portfolio_optimization` (Pro): ポートフォリオ最適化テンプレート
+- `quick_start_examples`: ユースケース別の実践プロンプト例を案内
+- `investment_report`: 都道府県・市区町村の投資判断レポート作成フロー
+- `store_location_evaluation`: 店舗出店適地評価テンプレート
+- `prefecture_comparison`: 都道府県比較テンプレート
+- `market_trend_forecast`: 地価・人口動態の将来予測テンプレート
+- `portfolio_optimization`: ポートフォリオ最適化テンプレート
 
 ## リソース URI（5 種）
 

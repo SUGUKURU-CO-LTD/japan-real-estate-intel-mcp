@@ -3,12 +3,19 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
+import http from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { Express } from 'express';
+import {
+  PROTOCOL_VERSION_META_KEY,
+  CLIENT_INFO_META_KEY,
+  CLIENT_CAPABILITIES_META_KEY,
+} from '@modelcontextprotocol/server';
 
 let app: Express;
+let sessions: Map<string, unknown>;
 
 beforeAll(async () => {
   delete process.env.API_KEY;
@@ -17,6 +24,7 @@ beforeAll(async () => {
     mod.httpServer.close();
   }
   app = mod.app;
+  sessions = mod.sessions;
 }, 30000);
 
 afterAll(() => {
@@ -324,7 +332,7 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
     expect(evilLocalRes.status).toBe(403);
   });
 
-  it('completes initialize -> tools/list (16 tools) -> Free tool ok -> Pro tool gated -> DELETE /mcp', async () => {
+  it('completes initialize -> tools/list (16 tools) -> Free tools ok -> Pro export gated -> DELETE /mcp', async () => {
     const initRes = await request(app)
       .post('/mcp')
       .set('Host', 'realestate-mcp.jp')
@@ -382,7 +390,8 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
     expect(callResult.isError).not.toBe(true);
     expect(typeof callResult.structuredContent?.compositeScore).toBe('number');
 
-    const proCallRes = await request(app)
+    // On-screen compare_prefectures (json/markdown) works on Free
+    const freeCompareRes = await request(app)
       .post('/mcp')
       .set('Host', 'realestate-mcp.jp')
       .set('mcp-session-id', sid)
@@ -394,9 +403,29 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
         id: 13,
         params: { name: 'compare_prefectures', arguments: { prefectures: ['愛知県', '東京都'] } },
       });
-    expect(proCallRes.status).toBe(200);
-    const proRpc = parseMcpBody(proCallRes.text);
-    expect((proRpc.result as { isError?: boolean }).isError).toBe(true);
+    expect(freeCompareRes.status).toBe(200);
+    const freeCompareRpc = parseMcpBody(freeCompareRes.text);
+    expect((freeCompareRpc.result as { isError?: boolean }).isError).not.toBe(true);
+
+    // Downloadable XLSX export is gated to Pro
+    const proExportRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('mcp-session-id', sid)
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({
+        jsonrpc: '2.0',
+        method: 'tools/call',
+        id: 14,
+        params: {
+          name: 'compare_prefectures',
+          arguments: { prefectures: ['愛知県', '東京都'], exportFormat: 'xlsx' },
+        },
+      });
+    expect(proExportRes.status).toBe(200);
+    const proExportRpc = parseMcpBody(proExportRes.text);
+    expect((proExportRpc.result as { isError?: boolean }).isError).toBe(true);
 
     const delRes = await request(app)
       .delete('/mcp')
@@ -460,6 +489,285 @@ describe('Directory readiness: CORS, Origin policy, Streamable HTTP lifecycle, a
       } else {
         process.env.OPENAI_APPS_CHALLENGE_TOKEN = prev;
       }
+    }
+  });
+});
+
+describe('MCP 2026-07-28 modern protocol, SSE rollover, session rate-limiting, and AI discovery endpoints', () => {
+  const modernMeta = {
+    [PROTOCOL_VERSION_META_KEY]: '2026-07-28',
+    [CLIENT_INFO_META_KEY]: { name: 'Claude-User', version: '1.0.0' },
+    [CLIENT_CAPABILITIES_META_KEY]: {},
+  };
+
+  it('handles 2026-07-28 server/discover, stateless tools/list, and stateless tools/call with CORS and tier resolution', async () => {
+    const sessionsBefore = sessions.size;
+
+    const discoverRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('Origin', 'https://claude.ai')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2026-07-28')
+      .set('Mcp-Method', 'server/discover')
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'server/discover',
+        params: { _meta: modernMeta },
+      });
+    expect(discoverRes.status).toBe(200);
+    expect(discoverRes.headers['access-control-allow-origin']).toBe('*');
+    expect(discoverRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(discoverRes.body.result?.supportedVersions).toContain('2026-07-28');
+    expect(sessions.size).toBe(sessionsBefore);
+
+    const listRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2026-07-28')
+      .set('Mcp-Method', 'tools/list')
+      .send({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/list',
+        params: { _meta: modernMeta },
+      });
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.result?.tools).toHaveLength(16);
+    expect(sessions.size).toBe(sessionsBefore);
+
+    // Stateless Free tools/call succeeds without session
+    const callRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2026-07-28')
+      .set('Mcp-Method', 'tools/call')
+      .set('Mcp-Name', 'analyze_area')
+      .send({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: {
+          name: 'analyze_area',
+          arguments: { prefecture: 'Tokyo', area: 'Shinjuku' },
+          _meta: modernMeta,
+        },
+      });
+    expect(callRes.status).toBe(200);
+    expect(callRes.body.result?.isError).not.toBe(true);
+    expect(callRes.body.result?.structuredContent?.area).toBe('新宿区');
+    expect(sessions.size).toBe(sessionsBefore);
+
+    // Stateless Pro export is gated without key, unlocked with X-License-Key
+    const gatedExport = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2026-07-28')
+      .set('Mcp-Method', 'tools/call')
+      .set('Mcp-Name', 'compare_prefectures')
+      .send({
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: {
+          name: 'compare_prefectures',
+          arguments: { prefectures: ['Tokyo', 'Osaka'], exportFormat: 'xlsx' },
+          _meta: modernMeta,
+        },
+      });
+    expect(gatedExport.status).toBe(200);
+    expect(gatedExport.body.result?.isError).toBe(true);
+
+    const unlockedExport = await request(app)
+      .post('/mcp')
+      .set('Host', 'realestate-mcp.jp')
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2026-07-28')
+      .set('Mcp-Method', 'tools/call')
+      .set('Mcp-Name', 'compare_prefectures')
+      .set('X-License-Key', 'test-valid-pro-key')
+      .send({
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: {
+          name: 'compare_prefectures',
+          arguments: { prefectures: ['Tokyo', 'Osaka'], exportFormat: 'xlsx' },
+          _meta: modernMeta,
+        },
+      });
+    expect(unlockedExport.status).toBe(200);
+    expect(unlockedExport.body.result?.isError).not.toBe(true);
+    expect(JSON.stringify(unlockedExport.body.result?.content)).toContain('resource_link');
+    expect(sessions.size).toBe(sessionsBefore);
+  });
+
+  it('gracefully closes GET /mcp SSE after SSE_MAX_DURATION_MS while keeping session alive for subsequent POST /mcp', async () => {
+    const prevMax = process.env.SSE_MAX_DURATION_MS;
+    const prevKa = process.env.SSE_KEEPALIVE_MS;
+    process.env.SSE_MAX_DURATION_MS = '220';
+    process.env.SSE_KEEPALIVE_MS = '60';
+
+    const server = app.listen(0, '127.0.0.1');
+    try {
+      await new Promise<void>((resolve) => server.once('listening', resolve));
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 3100;
+
+      const initRes = await request(app)
+        .post('/mcp')
+        .set('Host', 'localhost')
+        .set('Content-Type', 'application/json')
+        .set('Accept', 'application/json, text/event-stream')
+        .send({
+          jsonrpc: '2.0',
+          method: 'initialize',
+          id: 50,
+          params: {
+            protocolVersion: '2025-03-26',
+            clientInfo: { name: 'sse-rollover-test', version: '1.0.0' },
+            capabilities: {},
+          },
+        });
+      expect(initRes.status).toBe(200);
+      const sid = initRes.headers['mcp-session-id'] as string;
+      expect(sid).toBeTruthy();
+
+      const sseResult = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
+        const chunks: string[] = [];
+        const req = http.get(
+          `http://127.0.0.1:${port}/mcp`,
+          {
+            headers: {
+              Host: 'localhost',
+              Accept: 'text/event-stream',
+              'mcp-session-id': sid,
+            },
+          },
+          (res) => {
+            res.setEncoding('utf8');
+            res.on('data', (chunk: string) => chunks.push(chunk));
+            res.on('end', () => {
+              resolve({ statusCode: res.statusCode ?? 0, body: chunks.join('') });
+            });
+            res.on('error', reject);
+          },
+        );
+        req.on('error', reject);
+      });
+
+      expect(sseResult.statusCode).toBe(200);
+      expect(sseResult.body).toContain(': keepalive');
+      expect(sessions.has(sid)).toBe(true);
+
+      // Session must still process POST /mcp cleanly after SSE rollover
+      const postRes = await request(app)
+        .post('/mcp')
+        .set('Host', 'localhost')
+        .set('mcp-session-id', sid)
+        .set('Content-Type', 'application/json')
+        .set('Accept', 'application/json, text/event-stream')
+        .send({ jsonrpc: '2.0', method: 'tools/list', id: 51, params: {} });
+      expect(postRes.status).toBe(200);
+      const rpc = parseMcpBody(postRes.text);
+      expect((rpc.result as { tools: unknown[] }).tools).toHaveLength(16);
+
+      // Clean up session
+      await request(app).delete('/mcp').set('Host', 'localhost').set('mcp-session-id', sid);
+    } finally {
+      server.close();
+      if (prevMax === undefined) delete process.env.SSE_MAX_DURATION_MS;
+      else process.env.SSE_MAX_DURATION_MS = prevMax;
+      if (prevKa === undefined) delete process.env.SSE_KEEPALIVE_MS;
+      else process.env.SSE_KEEPALIVE_MS = prevKa;
+    }
+  });
+
+  it('keys rate limiter by mcp-session-id so distinct sessions on shared proxy IP have separate buckets', async () => {
+    const mkInit = (id: number) =>
+      request(app)
+        .post('/mcp')
+        .set('Host', 'localhost')
+        .set('Content-Type', 'application/json')
+        .set('Accept', 'application/json, text/event-stream')
+        .send({
+          jsonrpc: '2.0',
+          method: 'initialize',
+          id,
+          params: {
+            protocolVersion: '2025-03-26',
+            clientInfo: { name: `rl-client-${id}`, version: '1.0.0' },
+            capabilities: {},
+          },
+        });
+
+    const initA = await mkInit(61);
+    const initB = await mkInit(62);
+    const sidA = initA.headers['mcp-session-id'] as string;
+    const sidB = initB.headers['mcp-session-id'] as string;
+    expect(sidA).toBeTruthy();
+    expect(sidB).toBeTruthy();
+
+    const rA1 = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('mcp-session-id', sidA)
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', method: 'tools/list', id: 63, params: {} });
+    const rA2 = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('mcp-session-id', sidA)
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', method: 'tools/list', id: 64, params: {} });
+    const rB1 = await request(app)
+      .post('/mcp')
+      .set('Host', 'localhost')
+      .set('mcp-session-id', sidB)
+      .set('Content-Type', 'application/json')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', method: 'tools/list', id: 65, params: {} });
+
+    const remA1 = Number(rA1.headers['ratelimit-remaining']);
+    const remA2 = Number(rA2.headers['ratelimit-remaining']);
+    const remB1 = Number(rB1.headers['ratelimit-remaining']);
+    expect(remA2).toBe(remA1 - 1);
+    expect(remB1).toBe(remA1);
+
+    await request(app).delete('/mcp').set('Host', 'localhost').set('mcp-session-id', sidA);
+    await request(app).delete('/mcp').set('Host', 'localhost').set('mcp-session-id', sidB);
+  });
+
+  it('serves /llms.txt, /.well-known/mcp/server-card.json, and /mcp/server-card aligned with server.json', async () => {
+    const llms = await request(app).get('/llms.txt').set('Host', 'realestate-mcp.jp');
+    expect(llms.status).toBe(200);
+    expect(llms.headers['content-type']).toContain('text/plain');
+    expect(llms.text).toContain('https://realestate-mcp.jp/mcp');
+    expect(llms.text).toContain('10都府県');
+    expect(llms.text).toContain('analyze_area');
+
+    for (const cardPath of ['/.well-known/mcp/server-card.json', '/mcp/server-card']) {
+      const card = await request(app).get(cardPath).set('Host', 'realestate-mcp.jp');
+      expect(card.status).toBe(200);
+      expect(card.headers['content-type']).toContain('application/json');
+      expect(card.body.name).toBe('io.github.sugukurukabe/japan-real-estate-intel-mcp');
+      expect(card.body.version).toBe('8.2.0');
+      expect(card.body.transport?.type).toBe('streamable-http');
+      expect(card.body.transport?.endpoint).toBe('https://realestate-mcp.jp/mcp');
+      expect(card.body.transport?.protocolVersions).toContain('2026-07-28');
+      expect(card.body.authentication?.required).toBe(false);
+      expect(card.body.tools).toHaveLength(16);
     }
   });
 });

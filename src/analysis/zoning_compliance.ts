@@ -2,6 +2,7 @@ import { moduleLogger } from '../logger.js';
 import type { AuditZoningComplianceInput, AuditZoningComplianceOutput } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
 import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { filterByCity } from '../data/loader.js';
 
 const log = moduleLogger('zoning_compliance');
 
@@ -21,8 +22,13 @@ export async function auditZoningCompliance(input: AuditZoningComplianceInput): 
   let legalHeightLimit: number | null = 20;
 
   if (loader && loader.getZoning) {
-    const zoningRecords = loader.getZoning();
-    const cityRecord = zoningRecords.find(r => r.city.includes(input.city));
+    const zoningRecords = filterByCity(loader.getZoning(), input.city);
+    const districtRecords =
+      input.address && zoningRecords.length > 0
+        ? zoningRecords.filter((r) => r.district.includes(input.address!))
+        : [];
+    const matchedRecords = districtRecords.length > 0 ? districtRecords : zoningRecords;
+    const cityRecord = matchedRecords[0];
     if (cityRecord) {
       zoningType = cityRecord.zone_type;
       legalMaxCoverageRatio = cityRecord.coverage_ratio;

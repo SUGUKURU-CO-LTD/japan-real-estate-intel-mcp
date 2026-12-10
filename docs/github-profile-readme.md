@@ -17,7 +17,7 @@
 
 #### Featured
 
-- 🗾 10 prefectures bundled data + **16 focused MCP tools** (10 Free / 6 Pro)
+- 🗾 10 prefectures bundled data + **16 focused MCP tools** (all 16 Free on-screen; Pro unlocks PDF/XLSX/CSV downloads & unlimited calls)
 - 📊 Official **MCP Apps** inline card widgets + on-demand 2D Leaflet dashboard (`open_map_dashboard`)
 - 🔓 Authless public connector (v8.1.0) — no login required, Pro/Enterprise via signed license key
 - 🔺 Price triangulation (`detect_arbitrage_signals`) & 10-year leveraged cashflow (`simulate_leveraged_cashflow`)

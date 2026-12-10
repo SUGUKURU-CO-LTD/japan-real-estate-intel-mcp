@@ -50,7 +50,7 @@ export class InvalidPrefectureError extends McpBaseError {
 
   constructor(prefecture: string) {
     super(
-      `未対応の都道府県です: "${prefecture}"。対応: 愛知県, 東京都, 大阪府, 福岡県, 北海道, 神奈川県, 京都府, 兵庫県, 埼玉県, 千葉県`,
+      `未対応の都道府県です: "${prefecture}"。対応: 愛知県, 東京都, 大阪府, 福岡県, 北海道, 神奈川県, 京都府, 兵庫県, 埼玉県, 千葉県 | Unsupported prefecture: "${prefecture}". Supported (10): Aichi, Tokyo, Osaka, Fukuoka, Hokkaido, Kanagawa, Kyoto, Hyogo, Saitama, Chiba.`,
       400,
     );
     this.prefecture = prefecture;

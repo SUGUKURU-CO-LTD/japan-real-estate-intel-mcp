@@ -2,6 +2,7 @@ import { moduleLogger } from '../logger.js';
 import type { AnalyzeCommuteAccessibilityInput, AnalyzeCommuteAccessibilityOutput, CommuteDestination } from '../schemas.js';
 import { getLoader } from '../data-loaders/registry.js';
 import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { filterByCity } from '../data/loader.js';
 
 const log = moduleLogger('commute_accessibility');
 
@@ -189,7 +190,7 @@ export async function analyzeCommuteAccessibility(
         // Find the unique station with closest proximity
         // Note: stations in database do not have lat/lng directly. We geocode the station based on its district/city.
         // As a fallback, we find transport stations matching the selected city.
-        const cityStations = stations.filter(s => s.city === input.city);
+        const cityStations = input.city ? filterByCity(stations, input.city) : [];
         if (cityStations.length > 0) {
           const mainStation = cityStations[0]!;
           closestStation = mainStation.station_name;

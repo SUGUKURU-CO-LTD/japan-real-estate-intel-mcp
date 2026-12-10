@@ -1,17 +1,18 @@
 import type { CheckZoningInput, CheckZoningOutput } from '../schemas.js';
-import { assertSupportedPrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import { resolveLocation } from '../prefecture/location-normalizer.js';
 import { getLoader } from '../data-loaders/index.js';
+import { filterByCity } from '../data/loader.js';
 import { auditZoningCompliance } from '../analysis/zoning_compliance.js';
 import { ATTRIBUTION } from '../data/attribution.js';
 
 export async function checkZoning(input: CheckZoningInput): Promise<CheckZoningOutput> {
-  const prefKey = assertSupportedPrefecture(input.prefecture);
-  const prefDisplay = getPrefectureDisplayName(prefKey);
+  const loc = resolveLocation(input.prefecture, input.city);
+  const { prefKey, prefDisplay } = loc;
+  const resolvedCity = loc.area || input.city;
   const loader = getLoader(prefKey);
 
-  let records = loader.getZoning().filter(
-    (r) => r.city.includes(input.city) || input.city.includes(r.city),
-  );
+  const allZoning = loader.getZoning();
+  let records = filterByCity(allZoning, resolvedCity);
   if (input.district) {
     records = records.filter((r) => r.district.includes(input.district!));
   }
@@ -32,7 +33,7 @@ export async function checkZoning(input: CheckZoningInput): Promise<CheckZoningO
   if (input.siteAreaSqm !== undefined && input.proposedTotalFloorAreaSqm !== undefined) {
     const audit = await auditZoningCompliance({
       prefecture: prefDisplay,
-      city: input.city,
+      city: resolvedCity,
       address: input.district,
       proposedUse: input.proposedUse ?? 'residential',
       proposedHeightM: input.proposedHeightM ?? 12,
@@ -57,13 +58,16 @@ export async function checkZoning(input: CheckZoningInput): Promise<CheckZoningO
     };
   }
 
+  const coveredCities = [...new Set(allZoning.map((r) => r.city))].slice(0, 5);
   const summary = complianceAudit
-    ? `${prefDisplay} ${input.city}: 主な用途地域「${primaryZoneType}」(建蔽率${legalMaxCoverageRatio}%/容積率${legalMaxFloorAreaRatio}%) — ${complianceAudit.isFullyCompliant ? '建築計画適合' : '要修正'}`
-    : `${prefDisplay} ${input.city}: ${records.length}地区の用途地域データ（最多: ${primaryZoneType}、建蔽率${legalMaxCoverageRatio}%/容積率${legalMaxFloorAreaRatio}%）。`;
+    ? `${prefDisplay} ${resolvedCity}: 主な用途地域「${primaryZoneType}」(建蔽率${legalMaxCoverageRatio}%/容積率${legalMaxFloorAreaRatio}%) — ${complianceAudit.isFullyCompliant ? '建築計画適合' : '要修正'}${records.length === 0 ? '（※対象地区データ未収録のため住居系標準基準で試算）' : ''}`
+    : records.length > 0
+      ? `${prefDisplay} ${resolvedCity}: ${records.length}地区の用途地域データ（最多: ${primaryZoneType}、建蔽率${legalMaxCoverageRatio}%/容積率${legalMaxFloorAreaRatio}%）。`
+      : `${prefDisplay} ${resolvedCity}: 用途地域データ未収録（参考標準値: ${primaryZoneType} 建蔽率${legalMaxCoverageRatio}%/容積率${legalMaxFloorAreaRatio}%。収録例: ${coveredCities.join('・')}）。`;
 
   return {
     prefecture: prefDisplay,
-    city: input.city,
+    city: resolvedCity,
     records: records.map((r) => ({
       city: r.city,
       district: r.district,

@@ -11,6 +11,25 @@ const log = moduleLogger('quota_store');
 
 type UsageState = { month: string; count: number };
 const usageByClient = new Map<string, UsageState>();
+const MAX_IN_MEMORY_CLIENTS = 10_000;
+
+function isEphemeralClientId(clientId?: string): boolean {
+  return Boolean(clientId && clientId.startsWith('ephemeral:'));
+}
+
+function pruneInMemoryUsageIfNeeded(currentMonth: string): void {
+  if (usageByClient.size < MAX_IN_MEMORY_CLIENTS) return;
+  for (const [k, v] of usageByClient) {
+    if (v.month !== currentMonth) {
+      usageByClient.delete(k);
+    }
+  }
+  while (usageByClient.size >= MAX_IN_MEMORY_CLIENTS) {
+    const oldestKey = usageByClient.keys().next().value;
+    if (oldestKey === undefined) break;
+    usageByClient.delete(oldestKey);
+  }
+}
 
 function currentMonthUtc(): string {
   const d = new Date();
@@ -32,8 +51,11 @@ function monthlyLimit(tier: Tier): number {
 
 export function getToolCallUsage(tier: Tier, clientId?: string): { count: number; limit: number; month: string } {
   const month = currentMonthUtc();
-  const key = clientId || clientKey();
   const limit = monthlyLimit(tier);
+  if (isEphemeralClientId(clientId)) {
+    return { count: 0, limit, month };
+  }
+  const key = clientId || clientKey();
   let count = 0;
   try {
     count = getClientUsage(key, month);
@@ -49,6 +71,10 @@ export function getToolCallUsage(tier: Tier, clientId?: string): { count: number
 export function checkToolCallBudget(tier: Tier, clientId?: string): string | null {
   const limit = monthlyLimit(tier);
   if (!Number.isFinite(limit)) return null;
+  if (limit <= 0) {
+    return `Free プランの月間ツール呼び出し上限（${limit} 回）に達しました。翌月（UTC）までお待ちいただくか、Pro プランをご検討ください。`;
+  }
+  if (isEphemeralClientId(clientId)) return null;
   const { count } = getToolCallUsage(tier, clientId);
   if (count >= limit) {
     return `Free プランの月間ツール呼び出し上限（${limit} 回）に達しました。翌月（UTC）までお待ちいただくか、Pro プランをご検討ください。`;
@@ -59,10 +85,12 @@ export function checkToolCallBudget(tier: Tier, clientId?: string): string | nul
 export function recordToolCall(tier: Tier, clientId?: string): void {
   const limit = monthlyLimit(tier);
   if (!Number.isFinite(limit)) return;
+  if (isEphemeralClientId(clientId)) return;
   const month = currentMonthUtc();
   const key = clientId || clientKey();
-  
-  // 1. Update in-memory for tests / fallback
+
+  // 1. Update in-memory for tests / fallback (bounded to prevent unbounded growth)
+  pruneInMemoryUsageIfNeeded(month);
   const state = usageByClient.get(key);
   if (!state || state.month !== month) {
     usageByClient.set(key, { month, count: 1 });

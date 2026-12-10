@@ -54,15 +54,19 @@
 
 ---
 
-## Free / Pro の一覧（[`src/tiers.ts`](../src/tiers.ts) 準拠 — 全16ツール）
+## Free / Pro の一覧（[`src/tiers.ts`](../src/tiers.ts) 準拠 — Smart Freemium / 全16ツール）
 
-### Free ティア（10ツール）
+### Free ティア（全16ツール画面分析 + 全6プロンプト、月50回/セッション）
 
-`search`, `fetch`, `analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard`
+すべての分析ツール（`search`, `fetch`, `analyze_area`, `assess_property_risk`, `discover_opportunities`, `detect_arbitrage_signals`, `simulate_leveraged_cashflow`, `forecast_market_trend`, `check_zoning`, `open_map_dashboard`, `evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures` JSON/Markdown, `optimize_portfolio` JSON/Markdown, `generate_area_report` Markdown）と全6プロンプトを認証不要・無料で実行できます。
 
-### Pro ティア（追加6ツール）
+### Pro / Enterprise ティア（ダウンロード出力 & 無制限呼び出し）
 
-`evaluate_store_location`, `get_real_estate_macro_snapshot`, `review_purchase_recommendation`, `compare_prefectures`（OOXML Excel出力対応）, `optimize_portfolio`（CSV出力対応）, `generate_area_report`（PDF出力対応）
+`X-License-Key` ヘッダーまたは `_licenseKey` 引数で以下を解放:
+- `generate_area_report`: **PDF出力**（`format: "pdf"`）および自社ブランディング（`companyName` / `agentName` / `disclaimer` / `footerContact`）
+- `compare_prefectures`: **OOXML Excel出力**（`exportFormat: "xlsx"`）
+- `optimize_portfolio`: **CSV出力**（`exportCsv: true`）
+- 月間ツール呼び出し上限を **無制限**（`Infinity`）へ解放
 
 サーバー既定は `DEFAULT_TIER=free`。デモ・本番のプラン設定は [pro-demo-setup.md](./pro-demo-setup.md) を参照。
 

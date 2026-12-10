@@ -1,7 +1,25 @@
 import { getLoader, listAvailable } from '../data-loaders/index.js';
-import { resolvePrefecture, getPrefectureDisplayName } from '../prefecture/resolver.js';
+import {
+  resolvePrefecture,
+  getPrefectureDisplayName,
+  isKnownPrefecture,
+} from '../prefecture/resolver.js';
+import { getCitySearchKeywords } from '../prefecture/location-normalizer.js';
 
 const MAX_SUGGESTIONS = 20;
+const PREFECTURE_ALIASES: Record<string, string[]> = {
+  愛知県: ['aichi', 'あいち', 'アイチ', 'nagoya', 'jp-23'],
+  東京都: ['tokyo', 'とうきょう', 'トウキョウ', 'jp-13'],
+  大阪府: ['osaka', 'おおさか', 'オオサカ', 'jp-27'],
+  福岡県: ['fukuoka', 'ふくおか', 'フクオカ', 'hakata', 'jp-40'],
+  北海道: ['hokkaido', 'ほっかいどう', 'ホッカイドウ', 'sapporo', 'jp-01'],
+  神奈川県: ['kanagawa', 'かながわ', 'カナガワ', 'yokohama', 'jp-14'],
+  京都府: ['kyoto', 'きょうと', 'キョウト', 'jp-26'],
+  兵庫県: ['hyogo', 'ひょうご', 'ヒョウゴ', 'kobe', 'jp-28'],
+  埼玉県: ['saitama', 'さいたま', 'サイタマ', 'omiya', 'jp-11'],
+  千葉県: ['chiba', 'ちば', 'チバ', 'jp-12'],
+};
+
 const READING_ALIASES: Record<string, string[]> = {
   名古屋市中村区: ['なごやしなかむらく', 'ナゴヤシナカムラク', 'nagoya nakamura'],
   名古屋市中区: ['なごやしなかく', 'ナゴヤシナカク', 'nagoya naka'],
@@ -27,7 +45,12 @@ const ALL_PREFECTURE_NAMES: string[] = (() => {
 })();
 
 function normalize(input: string): string {
-  return input.trim().toLowerCase().replace(/\s+/g, '');
+  return input
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s\-_]+/g, '');
 }
 
 function prefixMatch(
@@ -52,7 +75,7 @@ function prefixMatch(
 export function completePrefecture(value: string | undefined): string[] {
   const raw = value ?? '';
   const lastToken = raw.split(',').pop()?.trim() ?? raw;
-  return prefixMatch(ALL_PREFECTURE_NAMES, lastToken);
+  return prefixMatch(ALL_PREFECTURE_NAMES, lastToken, PREFECTURE_ALIASES);
 }
 
 export function completeArea(
@@ -61,7 +84,13 @@ export function completeArea(
 ): string[] {
   const prefInput = context?.arguments?.prefecture;
   const prefKey = resolvePrefecture(prefInput);
+  if (!isKnownPrefecture(prefKey)) return [];
   const loader = getLoader(prefKey);
   const cities = loader.getCities();
-  return prefixMatch(cities, value ?? '', READING_ALIASES);
+  const mergedAliases: Record<string, string[]> = {};
+  for (const city of cities) {
+    const kws = [...(READING_ALIASES[city] ?? []), ...getCitySearchKeywords(prefKey, city)];
+    if (kws.length > 0) mergedAliases[city] = kws;
+  }
+  return prefixMatch(cities, value ?? '', mergedAliases);
 }
