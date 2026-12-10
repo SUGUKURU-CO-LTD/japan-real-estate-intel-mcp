@@ -202,7 +202,8 @@ describe('OpenAI Apps SDK & Directory review readiness', () => {
       domain?: string;
       prefersBorder?: boolean;
     };
-    expect(uiMeta?.domain).toBe('https://realestate-mcp.jp');
+    // Omit host-dependent `_meta.ui.domain` so Claude's sandbox validator does not reject custom origins
+    expect(uiMeta?.domain).toBeUndefined();
     expect(uiMeta?.prefersBorder).toBe(false);
     expect(uiMeta?.csp?.resourceDomains).toEqual(['https://cyberjapandata.gsi.go.jp']);
     expect(uiMeta?.csp?.connectDomains).toEqual(['https://cyberjapandata.gsi.go.jp']);

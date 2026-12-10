@@ -1299,8 +1299,9 @@ export function createServer(
         'Unified real estate intelligence UI: declarative A2UI v0.9 inline tool widgets and interactive 2D GSI map dashboard in a single MCP App. | A2UI v0.9 宣言的インラインウィジェットとインタラクティブ2D地図を統合した単一MCP App。',
       _meta: {
         ui: {
+          // Omit host-dependent `ui.domain` so every MCP Apps host (Claude, ChatGPT, Antigravity)
+          // uses its native sandbox origin without host-specific domain hash mismatches.
           csp: DASHBOARD_CSP,
-          domain: WIDGET_DOMAIN,
           prefersBorder: false,
         },
         'openai/widgetCSP': OPENAI_WIDGET_CSP,
@@ -1329,8 +1330,9 @@ export function createServer(
             text: getDashboardHtml(),
             _meta: {
               ui: {
+                // Omit host-dependent `ui.domain` so Claude / ChatGPT / Antigravity assign
+                // their own valid sandbox origin (avoids Claude ui.domain validation errors).
                 csp: DASHBOARD_CSP,
-                domain: WIDGET_DOMAIN,
                 prefersBorder: false,
               },
               'openai/widgetCSP': OPENAI_WIDGET_CSP,
