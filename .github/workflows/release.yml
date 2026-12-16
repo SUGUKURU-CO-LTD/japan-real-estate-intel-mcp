@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   release:
+    # 公開終了のため新規リリースを止める / Stop new releases; this MCP is retired / Hentikan rilis baru
+    # 正本: docs/sunset.md（2026-12-17）
+    if: false
     runs-on: ubuntu-latest
 
     steps:

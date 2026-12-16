@@ -1,3 +1,13 @@
+> **公開終了 / Retired / Dihentikan（2026-12-17）**
+>
+> この MCP の公開は終了しました。`https://realestate-mcp.jp` は停止します。npm パッケージ `@sugukuru/japan-real-estate-intel-mcp` は deprecated です。新しい接続を追加しないでください。出力は鑑定評価ではなく、重要事項説明の代わりにもなりません（不動産の鑑定評価に関する法律第2条・第36条、宅建業法第35条。調査レポート R5、確認日 2026-10-12）。
+>
+> This public MCP is retired. `https://realestate-mcp.jp` is being shut down. The npm package `@sugukuru/japan-real-estate-intel-mcp` is deprecated. Do not add new client connections. Outputs are not a licensed real-estate appraisal and do not replace a statutory disclosure statement.
+>
+> MCP publik ini dihentikan. `https://realestate-mcp.jp` akan dimatikan. Paket npm `@sugukuru/japan-real-estate-intel-mcp` sudah deprecated. Jangan menambah koneksi klien baru. Keluaran ini bukan penilaian resmi dan tidak menggantikan penjelasan penting secara hukum.
+>
+> 詳細 / Details / Rincian: **[docs/sunset.md](docs/sunset.md)**
+
 <p align="center">
   <a href="https://realestate-mcp.jp/dashboard.html?prefecture=aichi">
     <img src="docs/screenshots/dashboard-overview.png" width="900" alt="Japan Real Estate Intel dashboard — land price map and investment score for Aichi">

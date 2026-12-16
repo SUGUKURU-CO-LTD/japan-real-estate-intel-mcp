@@ -1,5 +1,13 @@
 # Growth Playbook — 有名化・採用拡大（90日）
 
+> **公開終了 / Retired / Dihentikan（2026-12-17）**
+>
+> 有名化の作業は止める。正本は [sunset.md](./sunset.md)。
+>
+> Growth work is stopped. Canonical record: [sunset.md](./sunset.md).
+>
+> Pekerjaan growth dihentikan. Catatan resmi: [sunset.md](./sunset.md).
+
 実行チェックリストとコピペ文面のハブ。詳細は [competitive-positioning.md](./competitive-positioning.md) の **Primary / Secondary Target 定義** を基準に訴求を統一する。
 
 **Primary Target:** 収益不動産の投資家・仕入担当・投資系売買仲介  
