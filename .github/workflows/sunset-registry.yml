@@ -1,0 +1,57 @@
+# 公開終了: MCP Registry を deleted にする一度きりのジョブ
+# One-shot job to mark the MCP Registry entry deleted
+# Job sekali jalan untuk menandai entri MCP Registry sebagai deleted
+# 正本: docs/sunset.md（2026-12-17）
+name: Sunset MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  mark-deleted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install mcp-publisher
+        run: |
+          ARCH=amd64
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_${ARCH}.tar.gz" \
+            | tar xz mcp-publisher
+          sudo mv mcp-publisher /usr/local/bin/
+          mcp-publisher --help
+
+      - name: Mark registry entry deleted
+        env:
+          MCP_REGISTRY_TOKEN: ${{ secrets.MCP_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if mcp-publisher login github-oidc; then
+            echo "OIDC login succeeded"
+          elif [ -n "${MCP_REGISTRY_TOKEN:-}" ]; then
+            echo "Using MCP_REGISTRY_TOKEN"
+            export MCP_REGISTRY_TOKEN
+          else
+            echo "::error::OIDC login failed and MCP_REGISTRY_TOKEN is empty. 壁が mcp-publisher login github を実行する。"
+            exit 1
+          fi
+          printf 'y\n' | mcp-publisher status --status deleted --all-versions \
+            --message "Project archived 2026-12-17" \
+            io.github.sugukurukabe/japan-real-estate-intel-mcp
+
+      - name: Deprecate npm package if token present
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::warning::NPM_TOKEN not set — skip npm deprecate. 壁が npm login のあと docs/sunset.md のコマンドを実行する。"
+            exit 0
+          fi
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "${HOME}/.npmrc"
+          npm deprecate @sugukuru/japan-real-estate-intel-mcp \
+            "Retired 2026-12-17. Public MCP shut down. Do not install."

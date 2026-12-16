@@ -42,6 +42,19 @@ GCP プロジェクト `mcp-service-492010` の次は停止対象外。
 
 `docs/deploy.md` の VPS + Caddy は、2026-12-17 に応答していた本番（Cloud Run）ではない。
 
+## 実行記録（2026-12-17）
+
+| 対象 | 結果 | 根拠 |
+|---|---|---|
+| README 告知 | main にマージ済み（PR #84） | https://github.com/SUGUKURU-CO-LTD/japan-real-estate-intel-mcp/pull/84 |
+| 公開ワークフロー / Dependabot | `if: false` と `updates: []`。Dependabot PR #81 #82 #83 を close | 同 PR |
+| Cloud Run `japan-real-estate-intel-mcp` | 削除済み。残: `agriops-market-mcp`、`agriops-mcp-public`、`houjin-bangou-mcp` | `gcloud run services list --project=mcp-service-492010` |
+| ドメインマッピング `realestate-mcp.jp` | 削除済み。残: `mcp.bid-jp.com`、`mcp.suguvisa.com`、`suguvisa.com`、`www.suguvisa.com` | `gcloud beta run domain-mappings list` |
+| `https://realestate-mcp.jp/health` | HTTP 404 | curl 2026-12-17 |
+| Artifact Registry イメージ `japan-real-estate-intel-mcp` | 削除済み。`cloud-run-source-deploy` リポジトリ自体は残す | `gcloud artifacts docker images list` |
+| npm deprecate | この環境のトークンでは PUT 404。未完了 | `npm view` で `deprecated` なし |
+| MCP Registry deleted | 保存済み JWT は 401。OIDC ジョブ `.github/workflows/sunset-registry.yml` を一度実行する | `mcp-publisher status` 401 |
+
 ## 停止手順（本番削除は承認後）
 
 対象（2026-12-17 確認）:
