@@ -1,23 +1,4 @@
+# 公開終了のため Dependabot を止める / Stop Dependabot; this MCP is retired / Hentikan Dependabot
+# 正本: docs/sunset.md（2026-12-17）
 version: 2
-updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 10
-    groups:
-      dev-dependencies:
-        dependency-type: development
-      production-dependencies:
-        dependency-type: production
-    labels:
-      - dependencies
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    labels:
-      - ci
+updates: []

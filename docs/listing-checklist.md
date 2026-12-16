@@ -1,5 +1,13 @@
 # External Listing Submission Checklist
 
+> **公開終了 / Retired / Dihentikan（2026-12-17）**
+>
+> 新規の外部掲載はしない。取り下げと残作業は [sunset.md](./sunset.md) が正。
+>
+> Do not submit new external listings. Withdrawals and remaining work: [sunset.md](./sunset.md).
+>
+> Jangan mengajukan listing baru. Penarikan dan sisa kerja: [sunset.md](./sunset.md).
+
 **Hub:** [growth-playbook.md](growth-playbook.md)  
 **Copy-paste:** [external-listing-copy.md](external-listing-copy.md)  
 **Screenshots:** [screenshots/](screenshots/) — `pnpm run build:ui && pnpm run screenshots`

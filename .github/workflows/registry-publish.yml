@@ -16,7 +16,9 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository == 'SUGUKURU-CO-LTD/japan-real-estate-intel-mcp' || github.repository == 'sugukurukabe/japan-real-estate-intel-mcp'
+    # 公開終了のため Registry 公開を止める / Stop registry publish / Hentikan publikasi registry
+    # 正本: docs/sunset.md（2026-12-17）
+    if: false
     steps:
       - uses: actions/checkout@v7
 

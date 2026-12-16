@@ -1,5 +1,13 @@
 # Contributing Guide
 
+> **公開終了 / Retired / Dihentikan（2026-12-17）**
+>
+> 新規の機能追加・リリース・ディレクトリ申請は受け付けません。正本は [docs/sunset.md](docs/sunset.md) です。
+>
+> We are not accepting new features, releases, or directory submissions. Canonical record: [docs/sunset.md](docs/sunset.md).
+>
+> Kami tidak menerima fitur baru, rilis, atau pengajuan direktori. Catatan resmi: [docs/sunset.md](docs/sunset.md).
+
 Thank you for considering contributing to `@sugukuru/japan-real-estate-intel-mcp`!
 
 ## Prerequisites
